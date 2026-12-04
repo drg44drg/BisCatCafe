@@ -1,0 +1,246 @@
+// Start des Spiels: Bildschirme, 3D-Darstellung, Antippen, Spielstände.
+import * as THREE from './vendor/three.module.min.js';
+import { UI, Labels } from './ui.js';
+import { save, newProfile } from './save.js';
+import { Party } from './people.js';
+import { FIGURES } from './data.js';
+import { Street } from './street.js';
+import { Cafe } from './cafe.js';
+import { unlockAudio, setSound, soundOn, sfx } from './audio.js';
+
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const app = {
+  renderer,
+  profile: null,
+  party: null,
+  current: null,
+  scenes: {},
+  labels: new Labels(document.getElementById('labels')),
+  soundOn,
+  setSound(on) { setSound(on); save.setSetting('sound', on); },
+  saveProfile() { if (app.profile) save.upsert(app.profile); },
+};
+app.ui = new UI(app);
+setSound(save.settings().sound !== false);
+
+// ---------- Vorschau-Renderer (Figurenwahl & Porträts) ----------
+const preview = (() => {
+  const c = document.createElement('canvas');
+  c.className = 'preview-canvas';
+  const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight('#ffffff', '#d8c8b0', 2.0));
+  const d = new THREE.DirectionalLight('#ffffff', 1.8); d.position.set(3, 5, 6); scene.add(d);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+  let party = null, spin = 0, active = false;
+  const api = {
+    canvas: c,
+    set(profile) {
+      if (party) scene.remove(party.group);
+      const fig = FIGURES.find(f => f.id === profile.figure);
+      party = new Party(fig, profile.colors);
+      party.members.forEach((m, i) => { m.position.set(i ? 0.95 : (party.members.length > 1 ? -0.35 : 0), 0, 0); });
+      scene.add(party.group);
+      party.leader.wave(1.2);
+    },
+    start() { active = true; },
+    stop() { active = false; },
+    tick(dt, time) {
+      if (!active || !party) return;
+      const w = c.clientWidth, hgt = c.clientHeight;
+      if (!w || !hgt) return;
+      if (c.width !== Math.floor(w * r.getPixelRatio())) { r.setSize(w, hgt, false); }
+      cam.aspect = w / hgt; cam.updateProjectionMatrix();
+      cam.position.set(0, 1.6, 6.2); cam.lookAt(0.2, 1.05, 0);
+      spin += dt * 0.6;
+      party.group.rotation.y = Math.sin(spin) * 0.5;
+      party.members.forEach(m => m.update(dt, time));
+      r.render(scene, cam);
+    },
+    // Kopf-und-Schulter-Bild als Datenbild
+    snapshot(profile, size = 160) {
+      const fig = FIGURES.find(f => f.id === profile.figure);
+      const p = new Party(fig, profile.colors);
+      p.members.forEach((m, i) => { m.position.set(i ? 0.8 : (p.members.length > 1 ? -0.3 : 0), 0, i ? -0.3 : 0); m.update(0.016, 0); });
+      const s2 = new THREE.Scene();
+      s2.add(new THREE.HemisphereLight('#ffffff', '#d8c8b0', 2.0));
+      const dl = new THREE.DirectionalLight('#ffffff', 1.8); dl.position.set(3, 5, 6); s2.add(dl);
+      s2.add(p.group);
+      const cm = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+      const two = p.members.length > 1;
+      const topY = p.leader.age === 'child' ? 1.3 : 1.9;
+      cm.position.set(two ? 0.25 : 0, topY, two ? 5.2 : 3.6); cm.lookAt(two ? 0.25 : 0, topY - 0.25, 0);
+      const ow = c.width, oh = c.height, opr = r.getPixelRatio();
+      r.setPixelRatio(1); r.setSize(size, size, false);
+      r.render(s2, cm);
+      const url = c.toDataURL('image/png');
+      r.setPixelRatio(opr); r.setSize(ow / opr, oh / opr, false);
+      return url;
+    },
+  };
+  return api;
+})();
+
+// ---------- Bildschirme ----------
+function toProfiles() {
+  leaveWorld();
+  preview.stop();
+  app.ui.showHud(false);
+  app.ui.profilesScreen(save.profiles(), {
+    onPlay: (p) => startGame(p),
+    onNew: () => openCreator(newProfile(), true),
+    onEdit: (p) => openCreator(structuredClone(p), false),
+  });
+}
+app.toProfiles = toProfiles;
+
+let thumbs = null;
+function openCreator(p, isNew) {
+  if (!thumbs) {
+    thumbs = {};
+    for (const f of FIGURES) thumbs[f.id] = preview.snapshot({ figure: f.id, colors: null }, 120);
+  }
+  app.ui.createScreen(p, {
+    thumbs, preview,
+    onBack: () => toProfiles(),
+    onDelete: isNew ? null : () => { save.remove(p.id); toProfiles(); },
+    onSave: (prof) => {
+      prof.portrait = preview.snapshot(prof, 160);
+      save.upsert(prof);
+      startGame(prof);
+    },
+  });
+  preview.start();
+}
+
+function startGame(p) {
+  preview.stop();
+  app.profile = save.get(p.id) || p;
+  const fig = FIGURES.find(f => f.id === app.profile.figure) || FIGURES[0];
+  app.party = new Party(fig, app.profile.colors);
+  app.ui.showScreen('none');
+  app.ui.showHud(true);
+  document.querySelector('#hud-name').textContent = app.profile.name;
+  document.querySelector('#hud-portrait').src = app.profile.portrait || '';
+  app.ui.setCoins(app.profile.coins);
+  if (!app.scenes.street) app.scenes.street = new Street(app);
+  if (!app.scenes.cafe) app.scenes.cafe = new Cafe(app);
+  fade(() => enterScene('street', null));
+}
+
+function leaveWorld() {
+  if (app.current) { app.current.exit(); app.current = null; }
+  app.labels.clear();
+  app.ui.closeAll();
+  if (app.profile) app.saveProfile();
+}
+
+function enterScene(name, from) {
+  if (app.current) app.current.exit();
+  app.current = app.scenes[name];
+  app.current.enter(from);
+  resize();
+  // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
+  if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c));
+  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); app.go('cafe'); });
+}
+
+let fading = false;
+function fade(mid) {
+  const f = document.getElementById('fade');
+  fading = true;
+  f.classList.add('on');
+  setTimeout(() => { mid(); f.classList.remove('on'); setTimeout(() => { fading = false; }, 350); }, 380);
+}
+app.go = (name, from) => {
+  if (fading) return;
+  if (name === 'cafe' && app.current === app.scenes.street) {
+    // erst zur Café-Tür laufen
+    const st = app.scenes.street;
+    if (!app.going) { app.going = true; fade(() => { enterScene('cafe', 'street'); app.going = false; }); }
+    return;
+  }
+  fade(() => enterScene(name, from || (app.current === app.scenes.cafe ? 'cafe' : 'street')));
+};
+
+// HUD-Knöpfe
+document.getElementById('btn-settings').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.settings(); });
+
+// ---------- Antippen in der 3D-Welt ----------
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let down = null;
+canvas.addEventListener('pointerdown', (e) => { unlockAudio(); down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!down || !app.current || fading) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  down = null;
+  if (moved > 20) return;
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, app.current.camera);
+  const hits = ray.intersectObjects(app.current.scene.children, true).filter(h => h.object.visible && !h.object.isSprite && !h.object.isLine);
+  const hit = { object: null, point: null };
+  // Bodenpunkt
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const gp = new THREE.Vector3();
+  if (ray.ray.intersectPlane(ground, gp)) hit.point = gp;
+  // Interessantes Objekt?
+  for (const h of hits) {
+    let o = h.object, interesting = false;
+    for (let p = o; p; p = p.parent) {
+      const u = p.userData;
+      if (u.cat || u.shop || u.kitchen || u.exit || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
+    }
+    if (interesting) { hit.object = o; break; }
+    if (o.userData.ground || o.userData.floor) break;
+  }
+  app.current.onTap(hit);
+});
+document.addEventListener('pointerdown', unlockAudio, { once: false, capture: true });
+
+// ---------- Größe & Schleife ----------
+function resize() {
+  const w = window.innerWidth, hgt = window.innerHeight;
+  renderer.setSize(w, hgt, false);
+  if (app.current) { app.current.camera.aspect = w / hgt; app.current.camera.updateProjectionMatrix(); }
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+resize();
+
+let time = 0, last = performance.now();
+function loop() {
+  const now = performance.now();
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  time += dt;
+  if (app.current) {
+    app.current.update(dt, time);
+    renderer.render(app.current.scene, app.current.camera);
+    app.labels.update(app.current.camera, window.innerWidth, window.innerHeight);
+  }
+  preview.tick(dt, time);
+  requestAnimationFrame(loop);
+}
+loop();
+
+// Spielstand sichern, wenn die App in den Hintergrund geht
+document.addEventListener('visibilitychange', () => { if (document.hidden) { app.saveProfile(); app.current?.saveCats?.(); } });
+
+toProfiles();
+
+// Offline-Betrieb
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

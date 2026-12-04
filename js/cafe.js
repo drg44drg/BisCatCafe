@@ -1,0 +1,668 @@
+// Das BisCat Café: Gäste, Bestellungen, Küche, Katzen.
+import * as THREE from './vendor/three.module.min.js';
+import { rbox, cyl, sphere, mat, at, iconSprite, rand, pick, clamp, signTexture } from './toy.js';
+import { Person } from './people.js';
+import { Cat, coatFor, NEEDS } from './cats.js';
+import { Grid } from './pathfind.js';
+import { MENU, PRICE, CAT_NAMES } from './data.js';
+import { sfx, say } from './audio.js';
+import { t } from './i18n.js';
+
+const ROOM = { x0: -10, x1: 10, z0: -7, z1: 7 };
+const KITCHEN_SPOT = new THREE.Vector3(-6, 0, -4.4);
+const DOOR_SPOT = new THREE.Vector3(-8.8, 0, 4.2);
+const BOWL_SPOT = new THREE.Vector3(-1.2, 0, -5.6);
+const SOFA = { x: -8.6, z: 0.6 };
+const TABLES = [{ x: 3.5, z: -3.2 }, { x: 6.2, z: 2.6 }];
+const CAT_AREA = { x0: -8.5, x1: 0, z0: -4.5, z1: 6 };
+
+export class Cafe {
+  constructor(app) {
+    this.app = app;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#f3ead8');
+    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+    this.grid = new Grid(ROOM.x0, ROOM.z0, ROOM.x1, ROOM.z1, 0.5);
+    this.cats = [];
+    this.guest = null;
+    this.guestTimer = 1.5;
+    this.tray = [];             // was die Spielfigur auf dem Tablett trägt
+    this.particles = [];
+    this.labels = [];
+    this.busy = false;          // Spielfigur macht gerade etwas mit einer Katze
+    this.lights();
+    this.buildRoom();
+    this.buildKitchen();
+    this.buildTables();
+    this.buildPlayCorner();
+  }
+
+  lights() {
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#e8c9a8', 1.7));
+    const sun = new THREE.DirectionalLight('#fff3e0', 2.0);
+    sun.position.set(6, 16, 10); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 1, far: 50 });
+    sun.shadow.bias = -0.0005;
+    this.scene.add(sun);
+  }
+
+  buildRoom() {
+    const s = this.scene;
+    // Heller Holzboden
+    for (let i = 0; i < 10; i++) {
+      const p = rbox(20, 0.2, 1.4, i % 2 ? '#ecd0a4' : '#e4c494', 0.04); at(p, 0, -0.1, ROOM.z0 + 0.7 + i * 1.4);
+      p.userData.floor = true; s.add(p);
+    }
+    // Rückwand: salbeigrün-weiße Streifen, unten Holz
+    for (let i = 0; i < 20; i++) {
+      const st = rbox(1.0, 4.3, 0.4, i % 2 ? '#f4f0e2' : '#a9c4a0', 0.02); at(st, ROOM.x0 + 0.5 + i, 3.35, ROOM.z0 - 0.2); s.add(st);
+    }
+    const wains = rbox(20.4, 1.2, 0.45, '#e4c494', 0.06); at(wains, 0, 0.6, ROOM.z0 - 0.2); s.add(wains);
+    const left = rbox(0.4, 5.5, 14.4, '#f4f0e2', 0.1); at(left, ROOM.x0 - 0.2, 2.75, 0); s.add(left);
+    const right = rbox(0.4, 5.5, 14.4, '#f4f0e2', 0.1); at(right, ROOM.x1 + 0.2, 2.75, 0); s.add(right);
+    for (const x of [ROOM.x0 - 0.15, ROOM.x1 + 0.15]) { const band = rbox(0.45, 1.2, 14.4, '#a9c4a0', 0.06); at(band, x, 0.6, 0); s.add(band); }
+    // Fenster rechts mit Fensterbank-Kissen
+    for (const z of [-3, 3]) {
+      const fr = rbox(0.3, 2.4, 2.6, '#ffffff', 0.12); at(fr, ROOM.x1 - 0.05, 2.8, z); s.add(fr);
+      const gl = rbox(0.3, 2.0, 2.2, '#9fdcff', 0.08); at(gl, ROOM.x1 - 0.1, 2.8, z); s.add(gl);
+      const seat = rbox(0.9, 0.3, 2.6, '#e4c494', 0.08); at(seat, ROOM.x1 - 0.45, 1.45, z); s.add(seat);
+      const cush = rbox(0.75, 0.22, 1.1, z < 0 ? '#ffb3c6' : '#ffd23f', 0.1); at(cush, ROOM.x1 - 0.45, 1.7, z + 0.5); s.add(cush);
+    }
+    // Tür links
+    const df = rbox(0.3, 3.2, 2.0, '#ffffff', 0.12); at(df, ROOM.x0 + 0.05, 1.6, 4.2); s.add(df);
+    const door = rbox(0.3, 2.9, 1.6, '#e85a8a', 0.1); at(door, ROOM.x0 + 0.15, 1.45, 4.2); s.add(door);
+    const knob = sphere(0.1, '#ffd23f'); at(knob, ROOM.x0 + 0.35, 1.4, 3.7); s.add(knob);
+    door.userData.exit = true; df.userData.exit = true;
+    const mat2 = rbox(1.6, 0.06, 2.0, '#a9c4a0', 0.03); at(mat2, ROOM.x0 + 1, 0.03, 4.2); mat2.userData.exit = true; s.add(mat2);
+    // Schild an der Rückwand
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.1), new THREE.MeshStandardMaterial({ map: signTexture('BisCat Café', { fg: '#e85a8a', icon: '🐱' }), transparent: true }));
+    at(sign, 3.0, 4.6, ROOM.z0 + 0.05); s.add(sign);
+    // Runde Moosbilder
+    for (const [x, y, r] of [[0.6, 3.0, 0.55], [1.7, 3.7, 0.35], [8.6, 3.4, 0.5]]) {
+      const ring = cyl(r + 0.08, r + 0.08, 0.1, '#e4c494', 24); ring.rotation.x = Math.PI / 2; at(ring, x, y, ROOM.z0 + 0.05); s.add(ring);
+      const moss = cyl(r, r, 0.14, '#5f9a4a', 24); moss.rotation.x = Math.PI / 2; at(moss, x, y, ROOM.z0 + 0.08); s.add(moss);
+      for (let k = 0; k < 6; k++) { const b = sphere(r * 0.25, k % 2 ? '#78b35a' : '#4c8a3c', 8, 6); b.scale.z = 0.5; at(b, x + rand(-r, r) * 0.6, y + rand(-r, r) * 0.6, ROOM.z0 + 0.16); s.add(b); }
+    }
+    // Kletterbretter für Katzen
+    for (const [x, y] of [[4.6, 1.8], [6.0, 2.6], [7.4, 3.4], [5.6, 4.0]]) {
+      const b = rbox(1.2, 0.14, 0.7, '#e4c494', 0.05); at(b, x, y, ROOM.z0 + 0.35); s.add(b);
+    }
+    // Hängelampen über den Tischen
+    for (const tb of TABLES) {
+      const cord = cyl(0.02, 0.02, 1.4, '#222', 6); cord.castShadow = false; at(cord, tb.x, 5.1, tb.z); s.add(cord);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.5, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#2b2b30', roughness: 0.4, side: THREE.DoubleSide })); at(shade, tb.x, 4.4, tb.z); s.add(shade);
+      const bulb = sphere(0.14, mat('#fff7cf', { emissive: '#ffe9a0', emissiveIntensity: 0.8 })); at(bulb, tb.x, 4.15, tb.z); s.add(bulb);
+    }
+    // Pflanze
+    const pot = cyl(0.4, 0.3, 0.7, '#e8743c'); at(pot, 9, 0.35, -6.2); s.add(pot);
+    for (let i = 0; i < 5; i++) { const l = sphere(0.45, '#45b860', 12, 8); at(l, 9 + rand(-0.3, 0.3), 1.0 + i * 0.25, -6.2 + rand(-0.3, 0.3)); s.add(l); }
+    this.grid.blockCircle(9, -6.2, 0.6);
+  }
+
+  buildKitchen() {
+    const s = this.scene;
+    const counter = rbox(6.2, 1.2, 1.3, '#f4f0e2', 0.12); at(counter, -6, 0.6, -5.7); s.add(counter);
+    const top = rbox(6.4, 0.15, 1.5, '#ffffff', 0.06); at(top, -6, 1.25, -5.7); s.add(top);
+    // Fliesen-Streifen
+    for (let i = 0; i < 15; i++) { const slat = rbox(0.24, 1.05, 0.08, '#e4c494', 0.04); at(slat, -8.8 + i * 0.4, 0.6, -5.02); s.add(slat); }
+    // Ofen, Regal, Tassen
+    const oven = rbox(1.4, 1.5, 0.8, '#e8463c', 0.15); at(oven, -8.3, 2.1, -6.6); s.add(oven);
+    const ovenWin = rbox(0.9, 0.6, 0.1, '#ffcf8a', 0.05); at(ovenWin, -8.3, 2.0, -6.2); s.add(ovenWin);
+    const shelf = rbox(3.2, 0.15, 0.6, '#c98b5a', 0.05); at(shelf, -5.2, 3.2, -6.7); s.add(shelf);
+    ['#ff5d8f', '#3c8ce8', '#ffd23f', '#45b860', '#9a5ce0'].forEach((c, i) => { const cup = cyl(0.16, 0.13, 0.3, c, 12); at(cup, -6.4 + i * 0.6, 3.43, -6.7); s.add(cup); });
+    const cake = cyl(0.45, 0.45, 0.35, '#ffd6e0', 20); at(cake, -4.2, 1.5, -5.7); s.add(cake);
+    const cherry = sphere(0.1, '#e8463c'); at(cherry, -4.2, 1.75, -5.7); s.add(cherry);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, roughness: 0.1 })); at(dome, -4.2, 1.33, -5.7); s.add(dome);
+    const bell = sphere(0.18, '#ffd23f'); at(bell, -7.2, 1.42, -5.3); s.add(bell);
+    [counter, top, oven, shelf, cake, bell].forEach(m => { m.userData.kitchen = true; });
+    this.grid.blockRect(-9.2, -7, -2.8, -4.9, 0.2);
+    // Napf-Station für die Katzen
+    const mat3 = rbox(2.6, 0.05, 1.1, '#ffd23f', 0.03); at(mat3, -1.2, 0.03, -6.3); s.add(mat3);
+    this.foodBowl = this.bowl('#ff5d8f'); at(this.foodBowl, -1.8, 0.05, -6.3); s.add(this.foodBowl);
+    this.waterBowl = this.bowl('#3c8ce8'); at(this.waterBowl, -0.6, 0.05, -6.3); s.add(this.waterBowl);
+    this.foodBowl.fill.material = mat('#a0603a'); this.waterBowl.fill.material = mat('#6fc3ff', { transparent: true, opacity: 0.85 });
+  }
+
+  bowl(color) {
+    const g = new THREE.Group();
+    const b = cyl(0.38, 0.3, 0.2, color, 20); at(b, 0, 0.1, 0); g.add(b);
+    const fill = cyl(0.3, 0.3, 0.05, '#fff', 20); at(fill, 0, 0.19, 0); fill.visible = false; g.add(fill);
+    g.fill = fill;
+    return g;
+  }
+
+  buildTables() {
+    const s = this.scene;
+    this.tables = TABLES.map((tb, i) => {
+      const g = new THREE.Group(); g.position.set(tb.x, 0, tb.z);
+      const top = cyl(1.1, 1.1, 0.16, '#ffffff', 28); at(top, 0, 1.15, 0); g.add(top);
+      const cloth = cyl(1.12, 1.12, 0.05, i ? '#bfe0ff' : '#ffd6e0', 28); at(cloth, 0, 1.25, 0); g.add(cloth);
+      const leg = cyl(0.12, 0.12, 1.1, '#c98b5a'); at(leg, 0, 0.55, 0); g.add(leg);
+      const foot = cyl(0.5, 0.55, 0.08, '#c98b5a'); at(foot, 0, 0.04, 0); g.add(foot);
+      const vase = cyl(0.1, 0.12, 0.3, '#9fd3a8', 12); at(vase, -0.5, 1.43, -0.4); g.add(vase);
+      const fl = sphere(0.12, '#ff5d8f'); at(fl, -0.5, 1.68, -0.4); g.add(fl);
+      // Stühle
+      const chairs = [];
+      for (const sx of [1, -1]) {
+        const c = new THREE.Group(); c.position.set(sx * 1.6, 0, 0);
+        c.add(at(rbox(0.9, 0.15, 0.9, '#4a4d57', 0.06), 0, 0.6, 0));
+        c.add(at(rbox(0.15, 1.0, 0.9, '#4a4d57', 0.06), sx * 0.42, 1.1, 0));
+        for (const [lx, lz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) c.add(at(cyl(0.05, 0.05, 0.6, '#3b3d48', 8), lx, 0.3, lz));
+        g.add(c); chairs.push({ x: tb.x + sx * 1.6, z: tb.z, face: sx > 0 ? -Math.PI / 2 : Math.PI / 2 });
+      }
+      g.traverse(o => { if (o.isMesh) o.userData.table = i; });
+      s.add(g);
+      this.grid.blockCircle(tb.x, tb.z, 1.2);
+      this.grid.blockRect(tb.x - 2.1, tb.z - 0.5, tb.x - 1.1, tb.z + 0.5, 0.1);
+      this.grid.blockRect(tb.x + 1.1, tb.z - 0.5, tb.x + 2.1, tb.z + 0.5, 0.1);
+      return { ...tb, group: g, chairs, food: new THREE.Group(), serve: new THREE.Vector3(tb.x + 0.6, 0, tb.z + 1.9) };
+    });
+    this.tables.forEach(tb => { at(tb.food, tb.x, 1.6, tb.z); s.add(tb.food); });
+  }
+
+  buildPlayCorner() {
+    const s = this.scene;
+    const rug = cyl(3.0, 3.0, 0.05, '#f3d9c4', 40); at(rug, -4.5, 0.03, 2.2); rug.userData.floor = true; s.add(rug);
+    const rug2 = cyl(2.2, 2.2, 0.06, '#ffd6e0', 40); at(rug2, -4.5, 0.04, 2.2); rug2.userData.floor = true; s.add(rug2);
+    // Runder Kratzbaum mit Höhle unten und Liegefläche oben
+    const tree = new THREE.Group(); tree.position.set(-8.4, 0, -3.0);
+    const cave = cyl(0.75, 0.75, 1.3, '#3b3d48', 24); at(cave, 0, 0.65, 0); tree.add(cave);
+    const hole = cyl(0.36, 0.36, 0.1, '#15151a', 20); hole.rotation.x = Math.PI / 2; at(hole, 0.2, 0.6, 0.7); hole.rotation.z = 0.3; tree.add(hole);
+    const plate = cyl(1.0, 1.0, 0.14, '#e4c494', 28); at(plate, 0, 1.4, 0); tree.add(plate);
+    const pillow = cyl(0.75, 0.75, 0.12, '#f4f0e2', 24); at(pillow, 0, 1.52, 0); tree.add(pillow);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; const post = cyl(0.08, 0.08, 1.9, '#c98b5a', 10); at(post, Math.cos(a) * 0.9, 1.0, Math.sin(a) * 0.9); tree.add(post); const cap = sphere(0.1, '#c98b5a', 10, 8); at(cap, Math.cos(a) * 0.9, 1.95, Math.sin(a) * 0.9); tree.add(cap); }
+    // Sisal-Säule
+    const sisal = cyl(0.25, 0.25, 2.6, '#d9b98a', 16); at(sisal, 1.2, 1.3, 0.6); tree.add(sisal);
+    for (let y = 0.2; y < 2.6; y += 0.18) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.025, 6, 20), mat('#c9a476')); r.rotation.x = Math.PI / 2; at(r, 1.2, y, 0.6); tree.add(r); }
+    const top2 = cyl(0.55, 0.55, 0.12, '#e4c494', 20); at(top2, 1.2, 2.65, 0.6); tree.add(top2);
+    const toy = sphere(0.15, '#ffd23f'); at(toy, 0.6, 1.0, 0.9); tree.add(toy);
+    s.add(tree); this.grid.blockCircle(-8.4, -3.0, 1.0); this.grid.blockCircle(-7.2, -2.4, 0.4);
+    // Seil-Raumteiler zwischen Spielecke und Tischen
+    const beam = rbox(0.3, 0.2, 4.6, '#e4c494', 0.05); at(beam, 0.8, 4.6, 2.5); s.add(beam);
+    for (let z = 0.5; z <= 4.5; z += 0.5) {
+      const rope = cyl(0.07, 0.07, 4.5, '#d9b98a', 8); at(rope, 0.8, 2.3, z); s.add(rope);
+      for (const y of [0.6, 1.6 + (z % 1) * 0.6, 3.0]) { const knot = sphere(0.12, '#c9a476', 8, 6); at(knot, 0.8, y, z); s.add(knot); }
+    }
+    const base = rbox(0.4, 0.12, 4.6, '#e4c494', 0.04); at(base, 0.8, 0.06, 2.5); s.add(base);
+    this.grid.blockRect(0.6, 0.4, 1.0, 4.7, 0.2);
+    // Stofftunnel
+    const tun = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.2, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#3b4a7a', roughness: 0.8, side: THREE.DoubleSide }));
+    tun.rotation.z = Math.PI / 2; at(tun, -4.6, 0.5, 5.8); tun.castShadow = true; s.add(tun);
+    for (const dx of [-1.1, 1.1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 8, 20), mat('#2b3660')); ring.rotation.y = Math.PI / 2; at(ring, -4.6 + dx, 0.5, 5.8); s.add(ring); }
+    this.grid.blockRect(-5.8, 5.3, -3.4, 6.3, 0.1);
+    // Katzenkorb
+    const bed = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.22, 10, 24), mat('#e8a23a')); bed.rotation.x = Math.PI / 2; at(bed, -1.5, 0.2, 5.6); bed.castShadow = true; s.add(bed);
+    const bedPillow = cyl(0.55, 0.55, 0.12, '#fff1c9', 20); at(bedPillow, -1.5, 0.1, 5.6); s.add(bedPillow);
+    // Sofa zum Kuscheln
+    const sofa = new THREE.Group(); sofa.position.set(SOFA.x, 0, SOFA.z);
+    sofa.add(at(rbox(1.4, 0.6, 3.0, '#8fb39a', 0.2), 0, 0.35, 0));
+    sofa.add(at(rbox(0.5, 1.5, 3.0, '#8fb39a', 0.2), -0.55, 0.8, 0));
+    for (const sz of [-1, 1]) sofa.add(at(rbox(1.4, 0.9, 0.4, '#7aa088', 0.18), 0, 0.55, sz * 1.5));
+    sofa.add(at(rbox(0.9, 0.25, 1.2, '#ffb3c6', 0.12), 0.05, 0.75, -0.6));
+    sofa.add(at(rbox(0.9, 0.25, 1.2, '#ffd23f', 0.12), 0.05, 0.75, 0.7));
+    sofa.traverse(o => { if (o.isMesh) o.userData.sofa = true; });
+    s.add(sofa);
+    this.grid.blockRect(SOFA.x - 0.8, SOFA.z - 1.8, SOFA.x + 0.7, SOFA.z + 1.8, 0.1);
+    // Ball und Mausangel (werden bei Bedarf gezeigt)
+    this.ball = sphere(0.2, '#e8463c'); this.ball.visible = false; s.add(this.ball);
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 20), mat('#ffffff')); this.ball.add(stripe);
+    this.rod = new THREE.Group();
+    const stick = cyl(0.03, 0.03, 1.6, '#c98b5a', 6); stick.rotation.x = Math.PI / 2.6; at(stick, 0, 0.3, 0.6); this.rod.add(stick);
+    this.rodMouse = new THREE.Group();
+    const mBody = sphere(0.14, '#9a9aa8'); mBody.scale.set(0.8, 0.7, 1.3); this.rodMouse.add(mBody);
+    for (const sx of [-1, 1]) { const e = sphere(0.06, '#ffb3c6'); at(e, sx * 0.08, 0.1, 0.1); this.rodMouse.add(e); }
+    this.rod.add(this.rodMouse); at(this.rodMouse, 0, -0.6, 1.3);
+    this.rodString = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.95, 1.25), new THREE.Vector3(0, -0.5, 1.3)]), new THREE.LineBasicMaterial({ color: '#555' }));
+    this.rod.add(this.rodString);
+    this.rod.visible = false;
+  }
+
+  // ---------- Betreten / Verlassen ----------
+  enter() {
+    const app = this.app;
+    this.party = app.party;
+    this.scene.add(this.party.group);
+    this.party.placeAt(DOOR_SPOT.x, DOOR_SPOT.z, Math.PI / 2);
+    this.party.members.forEach(m => m.setPose('stand'));
+    this.party.leader.body.add(this.rod); at(this.rod, 0.4, 0.9, 0);
+    this.rod.visible = false;
+    // Katzen: in der ersten Version Biscat und Eva
+    const profile = app.profile;
+    const names = ['Biscat', 'Eva'];
+    this.cats = names.map((n, i) => {
+      const cat = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), (a, b) => this.grid.find(a, b));
+      if (profile.cats[n]) Object.assign(cat.needs, profile.cats[n]);
+      cat.position.set(-5 + i * 2.2, 0, 2 + i);
+      this.scene.add(cat.group);
+      const tag = app.ui.catTag(cat, () => this.tapCat(cat));
+      this.labels.push(app.labels.add(tag.el, cat.group, 1.35));
+      cat.tag = tag;
+      return cat;
+    });
+    // Hinweise über Küche und Tür
+    const kAnchor = new THREE.Object3D(); kAnchor.position.set(-6, 3.0, -5.6); this.scene.add(kAnchor);
+    this.labels.push(app.labels.add(app.ui.signLabel('🍳', 'cafe.kitchen', () => this.goKitchen()), kAnchor));
+    const dAnchor = new THREE.Object3D(); dAnchor.position.set(ROOM.x0 + 0.3, 3.6, 4.2); this.scene.add(dAnchor);
+    this.labels.push(app.labels.add(app.ui.signLabel('🚪', 'cafe.exit', () => this.goExit()), dAnchor));
+    // hüpfender Pfeil als Wegweiser
+    this.hintEl = document.createElement('div'); this.hintEl.className = 'hint-arrow'; this.hintEl.innerHTML = '<span class="hint-inner">👇</span>';
+    this.hintAnchor = new THREE.Object3D(); this.scene.add(this.hintAnchor);
+    this.hintLabel = app.labels.add(this.hintEl, this.hintAnchor, 0);
+    this.labels.push(this.hintLabel);
+    this.tray = []; this.updateTrayVisual();
+    this.guest = null; this.guestTimer = 1.2;
+    this.saveT = 0;
+  }
+
+  exit() {
+    this.saveCats();
+    this.labels.forEach(l => l.remove()); this.labels = [];
+    if (this.guest) { this.removeGuest(); }
+    this.cats.forEach(c => this.scene.remove(c.group)); this.cats = [];
+    this.scene.remove(this.party.group);
+    this.party.leader.body.remove(this.rod);
+    this.tables.forEach(tb => tb.food.clear());
+    this.particles.forEach(p => this.scene.remove(p.obj)); this.particles = [];
+    this.app.ui.closeAll();
+  }
+
+  saveCats() {
+    const p = this.app.profile;
+    this.cats.forEach(c => { p.cats[c.name] = { ...c.needs }; });
+    this.app.saveProfile();
+  }
+
+  // ---------- Antippen ----------
+  onTap(hit) {
+    if (this.busy) return;
+    const o = hit.object;
+    const ud = o ? collectUserData(o) : {};
+    if (ud.cat) return this.tapCat(ud.cat);
+    if (ud.person && ud.person !== this.party.leader && this.guest && ud.person === this.guest.person) return this.tapGuest();
+    if (ud.table !== undefined && this.guest && this.guest.table === this.tables[ud.table]) return this.tapGuest();
+    if (ud.kitchen) return this.goKitchen();
+    if (ud.exit) return this.goExit();
+    if (hit.point) {
+      const x = clamp(hit.point.x, ROOM.x0 + 0.5, ROOM.x1 - 0.5), z = clamp(hit.point.z, ROOM.z0 + 0.5, ROOM.z1 - 0.3);
+      this.walk(x, z);
+      this.app.ui.tapMarker(hit.point);
+    }
+  }
+
+  walk(x, z, cb) {
+    const L = this.party.leader;
+    L.walkTo(this.grid.find(L.position, new THREE.Vector3(x, 0, z)), cb);
+  }
+
+  goExit() {
+    sfx.tap();
+    this.walk(DOOR_SPOT.x, DOOR_SPOT.z, () => { sfx.bell(); this.app.go('street', 'cafe'); });
+  }
+
+  goKitchen() {
+    sfx.tap();
+    this.walk(KITCHEN_SPOT.x, KITCHEN_SPOT.z, () => {
+      const L = this.party.leader; L.faceTowards(KITCHEN_SPOT.x, -8);
+      const g = this.guest;
+      if (!g || g.state !== 'waiting') {
+        if (this.tray.length) return;
+        this.app.ui.bubble(L.group, '🙂', 'cafe.wait', 2.2);
+        say(t('cafe.wait'));
+        return;
+      }
+      if (this.tray.length) return;
+      this.app.ui.openKitchen(g.order, (items) => {
+        this.tray = items;
+        this.updateTrayVisual();
+        g.bubbleEl?.classList.add('ready');
+        // Hinweis: zum Gast bringen
+        this.walk(g.table.serve.x, g.table.serve.z, () => this.tapGuest());
+      });
+    });
+  }
+
+  updateTrayVisual() {
+    const L = this.party.leader;
+    L.trayItems.clear();
+    this.tray.forEach((id, i) => {
+      const item = MENU.find(m => m.id === id);
+      const sp = iconSprite(item.icon, 0.5);
+      const n = this.tray.length;
+      sp.position.set((i - (n - 1) / 2) * 0.32, 0, (i % 2) * 0.1);
+      L.trayItems.add(sp);
+    });
+    L.setPose(this.tray.length ? 'tray' : 'stand');
+  }
+
+  tapGuest() {
+    const g = this.guest;
+    if (!g) return;
+    if (g.state === 'waiting' && this.tray.length) {
+      this.walk(g.table.serve.x, g.table.serve.z, () => this.deliver());
+    } else if (g.state === 'waiting') {
+      sfx.tap();
+      say(this.orderSentence(g.order));
+      g.person.wave(1);
+    }
+  }
+
+  orderSentence(order) {
+    const parts = order.map(o => (o.qty > 1 ? t('num.' + o.qty) + ' ' : '') + t('item.' + o.id));
+    const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' ' + t('cafe.and') + ' ' + parts[parts.length - 1] : parts[0];
+    return `${t('cafe.iwant')} ${list}, ${t('cafe.please')}!`;
+  }
+
+  // ---------- Gäste ----------
+  spawnGuest() {
+    const looks = ['woman', 'man', 'grandma', 'grandpa', 'girl', 'boy', 'girl2', 'boy2'];
+    const look = pick(looks);
+    const age = /girl|boy/.test(look) ? 'child' : 'adult';
+    const person = new Person({ look, age, colors: { skin: Math.floor(rand(0, 5)), hair: Math.floor(rand(0, 7)), shirt: Math.floor(rand(0, 8)), pants: Math.floor(rand(0, 7)) } });
+    person.position.copy(DOOR_SPOT); person.position.x -= 0.5;
+    this.scene.add(person.group);
+    const table = pick(this.tables);
+    const chair = table.chairs[0];
+    const g = { person, table, chair, state: 'enter', order: this.makeOrder() };
+    this.guest = g;
+    sfx.bell();
+    person.walkTo(this.grid.find(person.position, new THREE.Vector3(chair.x + 0.2, 0, chair.z + 0.9)), () => {
+      person.walkTo([new THREE.Vector3(chair.x, 0, chair.z)], () => {
+        person.targetFacing = chair.face; person.setPose('sit'); person.sitHeight = 0.68;
+        g.state = 'waiting';
+        g.bubbleEl = this.app.ui.orderBubble(g.order, () => this.tapGuest());
+        g.bubble = this.app.labels.add(g.bubbleEl, person.group, age === 'child' ? 2.0 : 2.6);
+        setTimeout(() => { if (this.guest === g) say(t('cafe.hello') + ' ' + this.orderSentence(g.order)); }, 400);
+      });
+    });
+  }
+
+  makeOrder() {
+    const big = this.app.profile.level === 'big';
+    const drinks = MENU.filter(m => m.kind === 'drink'), foods = MENU.filter(m => m.kind === 'food');
+    const order = [];
+    if (!big) {
+      const n = Math.random() < 0.45 ? 1 : 2;
+      if (n === 1) order.push({ id: pick(MENU).id, qty: 1 });
+      else { order.push({ id: pick(drinks).id, qty: 1 }); order.push({ id: pick(foods).id, qty: 1 }); }
+    } else {
+      const n = pick([2, 2, 3]);
+      const d = pick(drinks), f = pick(foods);
+      order.push({ id: d.id, qty: Math.random() < 0.5 ? 2 : 1 });
+      order.push({ id: f.id, qty: 1 });
+      if (n === 3) { let f2 = pick(foods); while (f2.id === f.id) f2 = pick(foods); order.push({ id: f2.id, qty: 1 }); }
+    }
+    return order;
+  }
+
+  deliver() {
+    const g = this.guest;
+    if (!g || g.state !== 'waiting') return;
+    g.state = 'eating';
+    g.bubble?.remove(); g.bubble = null;
+    const items = this.tray.slice();
+    this.tray = []; this.updateTrayVisual();
+    sfx.pop();
+    const L = this.party.leader; L.faceTowards(g.table.x, g.table.z);
+    // Essen auf den Tisch
+    const food = g.table.food; food.clear();
+    items.forEach((id, i) => {
+      const sp = iconSprite(MENU.find(m => m.id === id).icon, 0.7);
+      sp.position.set((i - (items.length - 1) / 2) * 0.55, 0, 0.2);
+      food.add(sp);
+    });
+    g.person.jump();
+    this.hearts(g.person.position, 3);
+    let k = 0;
+    const eatNext = () => {
+      if (this.guest !== g) return;
+      if (k < food.children.length) {
+        const sp = food.children[k++];
+        sfx.munch();
+        const start = performance.now();
+        const shrink = () => { const p = (performance.now() - start) / 700; sp.scale.setScalar(0.7 * Math.max(0, 1 - p)); if (p < 1) requestAnimationFrame(shrink); };
+        shrink();
+        setTimeout(eatNext, 1100);
+      } else {
+        food.clear();
+        this.app.ui.bubble(g.person.group, '😋', 'cafe.thanks', 2.2);
+        say(t('cafe.thanks'));
+        g.person.wave(1.5);
+        setTimeout(() => this.pay(), 1300);
+      }
+    };
+    setTimeout(eatNext, 900);
+  }
+
+  pay() {
+    const g = this.guest;
+    if (!g) return;
+    g.state = 'paying';
+    this.app.ui.openPay(g.order, this.app.profile.level, (coins) => {
+      this.app.profile.coins += coins;
+      this.app.profile.served += 1;
+      this.app.saveProfile();
+      this.app.ui.setCoins(this.app.profile.coins);
+      this.guestToCats();
+    });
+  }
+
+  guestToCats() {
+    const g = this.guest;
+    if (!g) return;
+    g.state = 'cats';
+    const p = g.person;
+    p.setPose('stand');
+    const cat = pick(this.cats.filter(c => !c.held)) || this.cats[0];
+    const go = () => {
+      const target = new THREE.Vector3(cat.position.x + 0.9, 0, cat.position.z + 0.6);
+      p.walkTo(this.grid.find(p.position, target), () => {
+        if (this.guest !== g) return;
+        p.faceTowards(cat.position.x, cat.position.z);
+        if (!cat.busy && !cat.held) { cat.faceTowards(p.position.x, p.position.z); cat.play('sit', 3); }
+        p.wave(2.5);
+        sfx.purr(2.5);
+        cat.fulfil('cuddle', 0.4);
+        this.hearts(cat.position, 4);
+        setTimeout(() => this.guestLeave(), 3000);
+      });
+    };
+    go();
+  }
+
+  guestLeave() {
+    const g = this.guest;
+    if (!g) return;
+    g.state = 'leaving';
+    this.app.ui.bubble(g.person.group, '👋', 'cafe.bye', 1.8);
+    g.person.walkTo(this.grid.find(g.person.position, DOOR_SPOT), () => {
+      sfx.bell();
+      this.removeGuest();
+      this.guestTimer = rand(3, 6);
+    });
+  }
+
+  removeGuest() {
+    const g = this.guest;
+    if (!g) return;
+    g.bubble?.remove();
+    this.scene.remove(g.person.group);
+    g.table.food.clear();
+    this.guest = null;
+  }
+
+  // ---------- Katzen ----------
+  wanderPoint() {
+    for (let i = 0; i < 20; i++) {
+      const x = rand(CAT_AREA.x0, CAT_AREA.x1), z = rand(CAT_AREA.z0, CAT_AREA.z1);
+      if (this.grid.free(x, z)) return new THREE.Vector3(x, 0, z);
+    }
+    return null;
+  }
+
+  tapCat(cat) {
+    if (this.busy) return;
+    sfx.meow();
+    const h = cat.happiness();
+    const w = cat.wish();
+    let s = `${cat.name} ${t('cat.happy' + h)}.`;
+    if (w) s += ` ${cat.name} ${t('cat.wants')} ${t(w === 'play' ? 'cat.ball' : 'cat.' + w)}.`;
+    say(s);
+    this.app.ui.catMenu(cat, (action) => this.catAction(cat, action));
+  }
+
+  catAction(cat, action) {
+    const L = this.party.leader;
+    this.busy = true; cat.busy = true;
+    const done = (need) => {
+      cat.fulfil(need);
+      this.hearts(cat.position, cat.happiness() === 3 ? 8 : 4);
+      if (cat.happiness() === 3) { sfx.purr(3); this.app.ui.flashCatTag(cat); }
+      else sfx.chime();
+      this.busy = false; cat.busy = false;
+      this.app.ui.refreshCatTag(cat);
+      this.saveCats();
+    };
+    if (action === 'food' || action === 'water') {
+      const bowl = action === 'food' ? this.foodBowl : this.waterBowl;
+      this.walk(bowl.position.x, -5.3, () => {
+        L.faceTowards(bowl.position.x, -7);
+        L.jump(); sfx.pop();
+        bowl.fill.visible = true;
+        cat.goTo(bowl.position.x, -5.6, () => {
+          cat.faceTowards(bowl.position.x, -7);
+          cat.play('eat', 3, () => { bowl.fill.visible = false; done(action); });
+          sfx.munch(); setTimeout(() => sfx.munch(), 1200);
+        }, 2.6);
+      });
+    } else if (action === 'ball') {
+      const near = new THREE.Vector3(cat.position.x + 1.2, 0, cat.position.z + 1.0);
+      this.walk(near.x, near.z, () => {
+        L.faceTowards(cat.position.x, cat.position.z);
+        this.throwBall(L.position, cat, 0, () => { this.ball.visible = false; done('play'); });
+      });
+    } else if (action === 'rod') {
+      this.walk(cat.position.x + 1.3, cat.position.z + 0.8, () => {
+        L.faceTowards(cat.position.x, cat.position.z);
+        this.rod.visible = true; L.setPose('hold');
+        cat.faceTowards(L.position.x, L.position.z);
+        this.rodT = 0; this.rodCat = cat;
+        cat.play('pounce', 3.2, () => { this.rod.visible = false; this.rodCat = null; L.setPose(this.tray.length ? 'tray' : 'stand'); done('play'); });
+      });
+    } else if (action === 'cuddle') {
+      this.walk(SOFA.x + 1.3, SOFA.z, () => {
+        L.walkTo([new THREE.Vector3(SOFA.x + 0.2, 0, SOFA.z)], () => {
+          L.targetFacing = Math.PI / 2; L.setPose('sit'); L.sitHeight = 0.72;
+          cat.goTo(SOFA.x + 1.3, SOFA.z, () => {
+            cat.held = true; cat.heldBy = L;
+            sfx.meow(); sfx.purr(4);
+            this.cuddleT = 4.2;
+            this.cuddleCat = cat;
+          }, 2.4);
+        });
+      });
+      this.cuddleDone = () => {
+        cat.held = false; cat.heldBy = null; this.cuddleCat = null;
+        cat.position.set(SOFA.x + 1.4, 0, SOFA.z + 0.6);
+        L.setPose(this.tray.length ? 'tray' : 'stand');
+        L.walkTo([new THREE.Vector3(SOFA.x + 1.3, 0, SOFA.z)]);
+        done('cuddle');
+      };
+    }
+  }
+
+  throwBall(from, cat, n, cb) {
+    const ball = this.ball;
+    ball.visible = true;
+    const start = new THREE.Vector3(from.x, 1.2, from.z);
+    let target = this.wanderPoint() || new THREE.Vector3(-4, 0, 2);
+    const t0 = performance.now(), dur = 900;
+    sfx.boing();
+    const fly = () => {
+      const p = Math.min(1, (performance.now() - t0) / dur);
+      ball.position.lerpVectors(start, new THREE.Vector3(target.x, 0.2, target.z), p);
+      ball.position.y += Math.sin(p * Math.PI) * 2.0;
+      ball.rotation.x += 0.2;
+      if (p < 1) requestAnimationFrame(fly);
+    };
+    fly();
+    cat.goTo(target.x, target.z, () => {
+      cat.play('pounce', 1.2, () => {
+        if (n < 1) this.throwBall(this.party.leader.position, cat, n + 1, cb); else cb();
+      });
+    }, 3.2);
+  }
+
+  hearts(pos, n = 4) {
+    for (let i = 0; i < n; i++) {
+      const sp = iconSprite(Math.random() < 0.8 ? '💖' : '✨', 0.45);
+      sp.position.set(pos.x + rand(-0.5, 0.5), 1.0 + rand(0, 0.5), pos.z + rand(-0.3, 0.3));
+      this.scene.add(sp);
+      this.particles.push({ obj: sp, life: 1.6 + rand(0, 0.6), vy: rand(0.8, 1.4), delay: i * 0.12 });
+    }
+  }
+
+  update(dt, time) {
+    this.party.update(dt, time);
+    // Gäste
+    if (!this.guest) { this.guestTimer -= dt; if (this.guestTimer <= 0) this.spawnGuest(); }
+    else this.guest.person.update(dt, time);
+    // Katzen
+    for (const c of this.cats) {
+      c.update(dt, time, () => this.wanderPoint());
+      if (c.held && c.heldBy) {
+        const L = c.heldBy; const a = L.facing;
+        c.group.position.set(L.position.x + Math.sin(a) * 0.5, 0.55 + 0.25 * L.scale, L.position.z + Math.cos(a) * 0.5);
+        c.group.rotation.y = a + Math.PI / 2;
+      } else c.group.position.y = 0;
+    }
+    if (this.cuddleCat) {
+      this.cuddleT -= dt;
+      if (Math.random() < dt * 3) this.hearts(this.cuddleCat.position, 1);
+      if (this.cuddleT <= 0) this.cuddleDone();
+    }
+    // Mausangel
+    if (this.rodCat) {
+      this.rodT += dt;
+      this.rodMouse.position.set(Math.sin(this.rodT * 5) * 0.4, -0.6 + Math.abs(Math.sin(this.rodT * 3.3)) * 0.4, 1.3);
+      const pts = [new THREE.Vector3(0, 0.95, 1.25), this.rodMouse.position.clone().add(new THREE.Vector3(0, 0.12, 0))];
+      this.rodString.geometry.setFromPoints(pts);
+    }
+    // Herzen
+    this.particles = this.particles.filter(p => {
+      if (p.delay > 0) { p.delay -= dt; p.obj.visible = false; return true; }
+      p.obj.visible = true;
+      p.life -= dt; p.obj.position.y += p.vy * dt;
+      p.obj.material.opacity = Math.min(1, p.life);
+      if (p.life <= 0) { this.scene.remove(p.obj); return false; }
+      return true;
+    });
+    // Wegweiser
+    if (this.hintEl) {
+      const g = this.guest, L = this.party.leader;
+      let show = false;
+      if (g && g.state === 'waiting' && !this.busy && !document.querySelector('#modal.show')) {
+        if (!this.tray.length && L.position.distanceTo(KITCHEN_SPOT) > 0.8) { this.hintAnchor.position.set(-6, 1.5, -5.0); show = true; }
+        else if (this.tray.length && !L.moving) { g.person.group.getWorldPosition(this.hintAnchor.position); this.hintAnchor.position.y = 0.6; this.hintAnchor.position.x -= 0.9; show = true; }
+      }
+      this.hintEl.style.display = show ? '' : 'none';
+    }
+    // Glücks-Anzeige ab und zu auffrischen, Spielstand sichern
+    this.tagT = (this.tagT || 0) + dt;
+    if (this.tagT > 1) { this.tagT = 0; this.cats.forEach(c => this.app.ui.refreshCatTag(c)); }
+    this.saveT += dt;
+    if (this.saveT > 15) { this.saveT = 0; this.saveCats(); }
+    // Kamera
+    const aspect = this.camera.aspect;
+    const k = aspect < 0.8 ? 2.3 : aspect < 1.2 ? 1.7 : aspect < 1.5 ? 1.32 : 1.15;
+    this.camera.position.set(0, 14.5 * k, 13.5 * k);
+    this.camera.lookAt(0, 0.5, -0.3);
+  }
+}
+
+function collectUserData(o) {
+  const out = {};
+  for (let p = o; p; p = p.parent) for (const k in p.userData) if (!(k in out)) out[k] = p.userData[k];
+  return out;
+}
+export { NEEDS, PRICE };

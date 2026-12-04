@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>BisCat Café</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BisCat Café">
+<meta name="theme-color" content="#ffc9d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="labels"></div>
+<div id="overlay"></div>
+
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <img id="hud-portrait" alt="">
+    <span id="hud-name"></span>
+  </div>
+  <div id="hud-cats"></div>
+  <div class="hud-right">
+    <div id="coins"><span class="coin-ico">★</span><span class="num">0</span></div>
+    <button id="btn-settings" class="round-btn" aria-label="Einstellungen">⚙️</button>
+  </div>
+</div>
+
+<div id="screen-profiles" class="screen"></div>
+<div id="screen-create" class="screen"></div>
+<div id="modal"></div>
+<div id="fade"></div>
+<noscript>Bitte JavaScript einschalten.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

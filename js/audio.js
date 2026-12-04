@@ -1,0 +1,114 @@
+// Töne (selbst erzeugt, keine Dateien nötig) und Vorlesen.
+import { speechLang } from './i18n.js';
+
+let ctx = null;
+let master = null;
+let enabled = true;
+
+export function setSound(on) { enabled = on; if (!on) stopSpeech(); if (master) master.gain.value = on ? 0.6 : 0; }
+export function soundOn() { return enabled; }
+
+export function unlockAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = enabled ? 0.6 : 0;
+    master.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  // iOS: Sprachausgabe einmal im Tipp-Ereignis anstoßen
+  if (!unlockAudio.spoke && 'speechSynthesis' in window) {
+    unlockAudio.spoke = true;
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  }
+}
+
+function tone({ type = 'sine', f0 = 440, f1 = f0, dur = 0.15, vol = 0.3, delay = 0 }) {
+  if (!ctx || !enabled) return;
+  const t0 = ctx.currentTime + delay;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(master);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+
+export const sfx = {
+  tap() { tone({ type: 'sine', f0: 660, f1: 880, dur: 0.08, vol: 0.15 }); },
+  pop() { tone({ type: 'triangle', f0: 400, f1: 900, dur: 0.12, vol: 0.3 }); },
+  boing() { tone({ type: 'sine', f0: 300, f1: 180, dur: 0.18, vol: 0.25 }); tone({ type: 'sine', f0: 220, f1: 330, dur: 0.15, vol: 0.2, delay: 0.16 }); },
+  coin(i = 0) { tone({ type: 'square', f0: 988 + i * 60, f1: 988 + i * 60, dur: 0.08, vol: 0.08 }); tone({ type: 'square', f0: 1319 + i * 60, f1: 1319 + i * 60, dur: 0.25, vol: 0.08, delay: 0.08 }); },
+  chime() { [523, 659, 784, 1047].forEach((f, i) => tone({ type: 'triangle', f0: f, dur: 0.3, vol: 0.18, delay: i * 0.09 })); },
+  step() { tone({ type: 'sine', f0: 140, f1: 90, dur: 0.05, vol: 0.05 }); },
+  munch() { for (let i = 0; i < 3; i++) tone({ type: 'triangle', f0: 180 + Math.random() * 60, f1: 120, dur: 0.07, vol: 0.12, delay: i * 0.13 }); },
+  meow() {
+    if (!ctx || !enabled) return;
+    const t0 = ctx.currentTime;
+    const o = ctx.createOscillator(); const g = ctx.createGain(); const f = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 4;
+    const base = 520 + Math.random() * 160;
+    o.frequency.setValueAtTime(base, t0);
+    o.frequency.linearRampToValueAtTime(base * 1.45, t0 + 0.18);
+    o.frequency.linearRampToValueAtTime(base * 0.9, t0 + 0.5);
+    f.frequency.setValueAtTime(900, t0); f.frequency.linearRampToValueAtTime(1800, t0 + 0.2); f.frequency.linearRampToValueAtTime(700, t0 + 0.5);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.6);
+  },
+  purr(dur = 2.5) {
+    if (!ctx || !enabled) return;
+    const t0 = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const tt = i / ctx.sampleRate;
+      const am = 0.5 + 0.5 * Math.sin(tt * 2 * Math.PI * 24);
+      const breath = 0.6 + 0.4 * Math.sin(tt * 2 * Math.PI * 0.7);
+      d[i] = (Math.random() * 2 - 1) * am * am * breath;
+    }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.9, t0 + 0.3);
+    g.gain.setValueAtTime(0.9, t0 + dur - 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t0);
+  },
+  honk() { tone({ type: 'square', f0: 420, dur: 0.12, vol: 0.06 }); tone({ type: 'square', f0: 420, dur: 0.12, vol: 0.06, delay: 0.18 }); },
+  bell() { tone({ type: 'sine', f0: 1500, dur: 0.4, vol: 0.12 }); tone({ type: 'sine', f0: 1500, dur: 0.4, vol: 0.12, delay: 0.2 }); },
+  beep() { tone({ type: 'sine', f0: 880, dur: 0.1, vol: 0.12 }); },
+};
+
+// ---------- Vorlesen ----------
+let voice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const want = speechLang();
+  const voices = speechSynthesis.getVoices();
+  const pref = voices.filter(v => v.lang && v.lang.replace('_', '-').startsWith(want.slice(0, 2)));
+  // bevorzugt freundliche Stimmen, wenn vorhanden
+  voice = pref.find(v => /Anna|Petra|Helena|Marlene|Vicki/i.test(v.name)) || pref.find(v => v.lang === want) || pref[0] || null;
+}
+if ('speechSynthesis' in window) {
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+export function say(text, { rate = 0.9, pitch = 1.1 } = {}) {
+  if (!enabled || !('speechSynthesis' in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = speechLang();
+  if (voice) u.voice = voice;
+  u.rate = rate; u.pitch = pitch;
+  speechSynthesis.speak(u);
+}
+export function stopSpeech() { if ('speechSynthesis' in window) speechSynthesis.cancel(); }

@@ -1,0 +1,552 @@
+// Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
+import * as THREE from './vendor/three.module.min.js';
+import { raw, t, wordEl, syllableHTML, plain } from './i18n.js';
+import { sfx, say } from './audio.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS } from './data.js';
+import { iconHTML, pick } from './toy.js';
+import { NEED_ICON, NEEDS } from './cats.js';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function onTap(el, fn) {
+  el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
+}
+
+// ---------- Beschriftungen, die an 3D-Objekten hängen ----------
+export class Labels {
+  constructor(root) { this.root = root; this.items = new Set(); this.v = new THREE.Vector3(); }
+  add(el, target, offsetY = 0) {
+    el.classList.add('label3d');
+    this.root.appendChild(el);
+    const item = { el, target, offsetY, remove: () => { el.remove(); this.items.delete(item); } };
+    this.items.add(item);
+    return item;
+  }
+  update(camera, w, hgt) {
+    for (const it of this.items) {
+      if (it.target.isVector3) this.v.copy(it.target); else it.target.getWorldPosition(this.v);
+      this.v.y += it.offsetY;
+      this.v.project(camera);
+      const vis = this.v.z < 1;
+      let x = (this.v.x * 0.5 + 0.5) * w, y = (-this.v.y * 0.5 + 0.5) * hgt;
+      const half = (it.el.offsetWidth || 0) / 2 + 6;
+      const onScreen = x > -half && x < w + half;
+      if (half < w / 2) x = Math.max(half, Math.min(w - half, x));
+      y = Math.max((it.el.offsetHeight || 0) + 70, y);
+      it.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      it.el.style.visibility = vis && onScreen ? '' : 'hidden';
+    }
+  }
+  clear() { for (const it of [...this.items]) it.remove(); }
+}
+
+export class UI {
+  constructor(app) {
+    this.app = app;
+    this.layer = $('#overlay');
+    this.modal = $('#modal');
+    // Jedes Wort wird beim Antippen vorgelesen
+    document.addEventListener('click', (e) => {
+      const w = e.target.closest('.word');
+      if (w && w.dataset.say) { say(w.dataset.say); w.classList.remove('spoken'); void w.offsetWidth; w.classList.add('spoken'); }
+    }, true);
+  }
+
+  // ---------- Schilder & Blasen ----------
+  signLabel(icon, key, fn) {
+    const el = h('div', 'sign-label');
+    el.innerHTML = `<span class="sign-icon">${icon}</span>`;
+    el.appendChild(wordEl(key));
+    onTap(el, () => { sfx.tap(); fn && fn(); });
+    return el;
+  }
+
+  bubble(obj, icon, key, dur = 2) {
+    const el = h('div', 'speech');
+    el.innerHTML = `<span class="sp-icon">${icon}</span>`;
+    el.appendChild(wordEl(key));
+    const item = this.app.labels.add(el, obj, obj.userData?.isCat ? 1.2 : 2.7);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => item.remove(), 300); }, dur * 1000);
+    return item;
+  }
+
+  tapMarker(point) {
+    const el = h('div', 'tap-marker');
+    const item = this.app.labels.add(el, point.clone(), 0);
+    setTimeout(() => item.remove(), 600);
+  }
+
+  orderBubble(order, fn) {
+    const el = h('div', 'thought');
+    const inner = h('div', 'thought-inner');
+    order.forEach(o => {
+      const item = MENU.find(m => m.id === o.id);
+      const row = h('div', 'order-row');
+      row.innerHTML = (o.qty > 1 ? `<span class="qty">${o.qty}×</span>` : '') + iconHTML(item.icon);
+      row.appendChild(wordEl('item.' + o.id, { cls: 'small' }));
+      inner.appendChild(row);
+    });
+    el.appendChild(inner);
+    el.appendChild(h('div', 'thought-dots', '<i></i><i></i>'));
+    onTap(el, (e) => { if (!e.target.closest('.word')) fn && fn(); });
+    return el;
+  }
+
+  // ---------- Katzen ----------
+  catTag(cat, fn) {
+    const el = h('div', 'cat-tag');
+    const name = h('div', 'cat-name'); name.appendChild(wordEl(cat.name, { isKey: false }));
+    const hearts = h('div', 'cat-hearts');
+    const wish = h('div', 'cat-wish');
+    el.append(wish, name, hearts);
+    onTap(el, (e) => { if (!e.target.closest('.word')) fn(); });
+    const tag = { el, hearts, wish };
+    cat.tagParts = tag;
+    this.refreshCatTag(cat);
+    return tag;
+  }
+  refreshCatTag(cat) {
+    const p = cat.tagParts; if (!p) return;
+    const lvl = cat.happiness();
+    const hs = '💖'.repeat(lvl) + '🤍'.repeat(3 - lvl);
+    if (p.hearts.dataset.v !== hs) { p.hearts.textContent = hs; p.hearts.dataset.v = hs; }
+    const w = cat.wish();
+    const wv = w && !cat.busy && !cat.held ? w : '';
+    if (p.wish.dataset.v !== wv) {
+      p.wish.dataset.v = wv;
+      p.wish.innerHTML = wv ? `<span class="wish-bubble">${NEED_ICON[wv]}</span>` : '';
+    }
+  }
+  flashCatTag(cat) {
+    const el = cat.tagParts?.el; if (!el) return;
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+
+  catMenu(cat, onPick) {
+    const acts = [
+      { id: 'food', icon: '🍗', key: 'cat.food' },
+      { id: 'water', icon: '💧', key: 'cat.water' },
+      { id: 'ball', icon: '⚽', key: 'cat.ball' },
+      { id: 'rod', icon: '🐭', key: 'cat.rod' },
+      { id: 'cuddle', icon: '🤗', key: 'cat.cuddle' },
+    ];
+    const box = h('div', 'panel cat-menu');
+    const head = h('div', 'cat-menu-head');
+    head.appendChild(wordEl(cat.name, { isKey: false, cls: 'big' }));
+    const lvl = cat.happiness();
+    head.appendChild(h('span', 'cat-menu-hearts', '💖'.repeat(lvl) + '🤍'.repeat(3 - lvl)));
+    head.appendChild(wordEl('cat.happy' + lvl, { cls: 'small' }));
+    box.appendChild(head);
+    const row = h('div', 'cat-actions');
+    const wish = cat.wish();
+    for (const a of acts) {
+      const b = h('button', 'act-btn');
+      const wished = wish && (a.id === wish || (wish === 'play' && (a.id === 'ball' || a.id === 'rod')));
+      if (wished) b.classList.add('wished');
+      b.innerHTML = `<span class="act-icon">${a.icon}</span>`;
+      b.appendChild(wordEl(a.key, { cls: 'small' }));
+      onTap(b, () => { sfx.pop(); say(t(a.key)); this.closeModal(); onPick(a.id); });
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'bottom');
+  }
+
+  // ---------- Küche: Drag-and-drop aufs Tablett ----------
+  openKitchen(order, onDone) {
+    const need = {}; order.forEach(o => { need[o.id] = o.qty; });
+    const placed = {}; const trayList = [];
+    const box = h('div', 'panel kitchen');
+    // Bestellzettel
+    const note = h('div', 'order-note');
+    note.appendChild(h('div', 'note-title', '📝'));
+    const noteRows = {};
+    order.forEach(o => {
+      const item = MENU.find(m => m.id === o.id);
+      const r = h('div', 'note-row');
+      r.innerHTML = (o.qty > 1 ? `<span class="qty">${o.qty}×</span>` : '') + iconHTML(item.icon);
+      r.appendChild(wordEl('item.' + o.id, { cls: 'small' }));
+      const dots = h('span', 'dots', Array.from({ length: o.qty }, () => '<i></i>').join(''));
+      r.appendChild(dots);
+      noteRows[o.id] = dots;
+      note.appendChild(r);
+    });
+    // Speisekarte
+    const card = h('div', 'menu-card');
+    MENU.forEach(item => {
+      const c = h('div', 'menu-item');
+      c.dataset.id = item.id;
+      c.innerHTML = `<div class="mi-icon">${iconHTML(item.icon)}</div>`;
+      c.appendChild(wordEl('item.' + item.id, { cls: 'tiny' }));
+      card.appendChild(c);
+    });
+    // Tablett
+    const trayWrap = h('div', 'tray-wrap');
+    const tray = h('div', 'tray');
+    trayWrap.appendChild(tray);
+    const trayLabel = h('div', 'tray-label'); trayLabel.appendChild(wordEl('cafe.tray', { cls: 'small' })); trayWrap.appendChild(trayLabel);
+    const go = h('button', 'big-btn go-btn hidden');
+    go.innerHTML = '🛎️ '; go.appendChild(wordEl('cafe.bring', { cls: 'small' }));
+    trayWrap.appendChild(go);
+
+    box.append(note, card, trayWrap);
+    this.openModal(box, 'full');
+
+    const complete = () => order.every(o => (placed[o.id] || 0) >= o.qty);
+
+    // Ziehen
+    let drag = null;
+    card.addEventListener('pointerdown', (e) => {
+      const c = e.target.closest('.menu-item'); if (!c) return;
+      e.preventDefault();
+      const r = c.getBoundingClientRect();
+      const ghost = c.cloneNode(true); ghost.classList.add('ghost');
+      ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+      document.body.appendChild(ghost);
+      drag = { id: c.dataset.id, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top, home: r, sx: e.clientX, sy: e.clientY, moved: false, src: c };
+      moveGhost(e);
+      c.classList.add('lifted');
+      card.setPointerCapture?.(e.pointerId);
+    });
+    const moveGhost = (e) => {
+      if (!drag) return;
+      drag.ghost.style.transform = `translate(${e.clientX - drag.ox}px, ${e.clientY - drag.oy}px) scale(1.15) rotate(-4deg)`;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
+      const tr = trayWrap.getBoundingClientRect();
+      trayWrap.classList.toggle('hover', e.clientX > tr.left && e.clientX < tr.right && e.clientY > tr.top && e.clientY < tr.bottom);
+    };
+    card.addEventListener('pointermove', moveGhost);
+    const end = (e) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      d.src.classList.remove('lifted');
+      trayWrap.classList.remove('hover');
+      const tr = trayWrap.getBoundingClientRect();
+      const overTray = e.clientX > tr.left && e.clientX < tr.right && e.clientY > tr.top && e.clientY < tr.bottom;
+      if (!d.moved) { d.ghost.remove(); const w = d.src.querySelector('.word'); if (w) say(w.dataset.say); return; }
+      const wanted = (need[d.id] || 0) > (placed[d.id] || 0);
+      if (overTray && wanted) {
+        d.ghost.remove();
+        placed[d.id] = (placed[d.id] || 0) + 1;
+        trayList.push(d.id);
+        const item = MENU.find(m => m.id === d.id);
+        const it = h('div', 'tray-item pop', iconHTML(item.icon));
+        tray.appendChild(it);
+        sfx.pop();
+        say(t('item.' + d.id));
+        const dots = noteRows[d.id].children; dots[placed[d.id] - 1].classList.add('on');
+        if (complete()) {
+          setTimeout(() => { sfx.chime(); go.classList.remove('hidden'); box.classList.add('done'); }, 300);
+        }
+      } else {
+        // freundlich zurückhüpfen
+        if (overTray) sfx.boing();
+        d.ghost.classList.add('back');
+        d.ghost.style.transform = `translate(${d.home.left}px, ${d.home.top}px)`;
+        setTimeout(() => d.ghost.remove(), 450);
+        if (overTray) { note.classList.remove('wiggle'); void note.offsetWidth; note.classList.add('wiggle'); }
+      }
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+
+    onTap(go, () => { sfx.pop(); this.closeModal(); onDone(trayList.slice()); });
+  }
+
+  // ---------- Kasse: Münzen zählen / rechnen ----------
+  openPay(order, level, onDone) {
+    const box = h('div', 'panel pay');
+    const units = [];
+    order.forEach(o => { for (let i = 0; i < o.qty; i++) units.push(o.id); });
+    if (level !== 'big') {
+      const total = units.length;
+      const title = h('div', 'pay-title'); title.appendChild(wordEl('cafe.count'));
+      const coins = h('div', 'coin-row');
+      const counter = h('div', 'counter', '0');
+      let n = 0;
+      for (let i = 0; i < total; i++) {
+        const c = h('button', 'coin', '★');
+        onTap(c, () => {
+          if (c.classList.contains('got')) return;
+          c.classList.add('got'); n++;
+          counter.textContent = n; counter.classList.remove('bump'); void counter.offsetWidth; counter.classList.add('bump');
+          sfx.coin(n); say(t('num.' + n));
+          if (n === total) finish(total);
+        });
+        coins.appendChild(c);
+      }
+      box.append(title, coins, counter);
+      this.openModal(box, 'center');
+      setTimeout(() => say(t('cafe.count')), 200);
+    } else {
+      const prices = units.map(id => PRICE[MENU.find(m => m.id === id).kind]);
+      const total = prices.reduce((a, b) => a + b, 0);
+      const title = h('div', 'pay-title'); title.appendChild(wordEl('cafe.howmany'));
+      const lines = h('div', 'pay-lines');
+      units.forEach((id, i) => {
+        const item = MENU.find(m => m.id === id);
+        const l = h('div', 'pay-line', iconHTML(item.icon) + `<span class="coins-mini">${'<i class="mc">★</i>'.repeat(prices[i])}</span>`);
+        lines.appendChild(l);
+        if (i < units.length - 1) lines.appendChild(h('div', 'plus', '+'));
+      });
+      const sum = h('div', 'sum', prices.join(' + ') + ' = <b>?</b>');
+      const opts = new Set([total]);
+      while (opts.size < 3) { const v = total + pick([-2, -1, 1, 2]); if (v > 0) opts.add(v); }
+      const choices = h('div', 'choices');
+      [...opts].sort((a, b) => a - b).forEach(v => {
+        const b = h('button', 'choice', String(v));
+        onTap(b, () => {
+          if (v === total) {
+            sum.innerHTML = prices.join(' + ') + ` = <b>${total}</b>`;
+            b.classList.add('right'); sfx.chime(); say(`${prices.join(' plus ')} ${t('num.' + total) === 'eins' ? 'ist eins' : 'ist ' + t('num.' + total)}!`);
+            choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
+            setTimeout(() => finish(total), 900);
+          } else {
+            b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop');
+            sfx.boing();
+            lines.classList.remove('glow'); void lines.offsetWidth; lines.classList.add('glow');
+          }
+        });
+        choices.appendChild(b);
+      });
+      box.append(title, lines, sum, choices);
+      this.openModal(box, 'center');
+      setTimeout(() => say(t('cafe.howmany')), 200);
+    }
+    const finish = (n) => {
+      setTimeout(() => {
+        const coinsWord = n === 1 ? 'Münze' : t('cafe.coins');
+        say(`${n === 1 ? 'Eine' : t('num.' + n)} ${coinsWord}! ${t('cafe.thanks').split('!')[0]}!`);
+        this.closeModal();
+        this.flyCoins(n);
+        onDone(n);
+      }, 500);
+    };
+  }
+
+  flyCoins(n) {
+    const target = $('#coins').getBoundingClientRect();
+    for (let i = 0; i < n; i++) {
+      const c = h('div', 'fly-coin', '★');
+      c.style.left = (innerWidth / 2) + 'px'; c.style.top = (innerHeight / 2) + 'px';
+      document.body.appendChild(c);
+      setTimeout(() => {
+        c.style.left = (target.left + 20) + 'px'; c.style.top = (target.top + 10) + 'px'; c.style.opacity = '0.3';
+        setTimeout(() => { c.remove(); sfx.coin(i); }, 700);
+      }, 80 + i * 180);
+    }
+  }
+
+  setCoins(n) {
+    const el = $('#coins .num'); el.textContent = n;
+    el.parentElement.classList.remove('bump'); void el.offsetWidth; el.parentElement.classList.add('bump');
+  }
+
+  // ---------- Modal ----------
+  openModal(content, pos = 'center') {
+    this.modal.innerHTML = '';
+    this.modal.className = 'show ' + pos;
+    this.modal.appendChild(content);
+  }
+  closeModal() { this.modal.className = ''; this.modal.innerHTML = ''; }
+  closeBtn() {
+    const b = h('button', 'close-btn', '✕');
+    onTap(b, () => { sfx.tap(); this.closeModal(); });
+    return b;
+  }
+  closeAll() { this.closeModal(); }
+
+  // ---------- HUD ----------
+  showHud(on) { $('#hud').classList.toggle('hidden', !on); }
+  hudCats(cats, fn) {
+    const box = $('#hud-cats'); box.innerHTML = '';
+    cats.forEach(c => {
+      const b = h('button', 'hud-cat');
+      b.innerHTML = `<span>🐱</span>`;
+      b.appendChild(wordEl(c.name, { isKey: false, cls: 'tiny' }));
+      b.style.setProperty('--cat', c.coat.base);
+      onTap(b, (e) => { if (!e.target.closest('.word')) fn(c); else fn(c); });
+      box.appendChild(b);
+    });
+  }
+
+  settings() {
+    const app = this.app, p = app.profile;
+    const box = h('div', 'panel settings');
+    const lvlTitle = h('div', 'set-title'); lvlTitle.appendChild(wordEl('menu.level')); box.appendChild(lvlTitle);
+    const row = h('div', 'seg');
+    for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
+      const b = h('button', 'seg-btn' + (p.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
+      b.appendChild(wordEl(key, { cls: 'small' }));
+      onTap(b, () => { p.level = id; app.saveProfile(); row.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+    const snd = h('button', 'seg-btn wide' + (app.soundOn() ? ' on' : ''), `<span class="seg-icon">${app.soundOn() ? '🔊' : '🔈'}</span>`);
+    snd.appendChild(wordEl('menu.sound', { cls: 'small' }));
+    onTap(snd, () => { app.setSound(!app.soundOn()); snd.classList.toggle('on', app.soundOn()); snd.querySelector('.seg-icon').textContent = app.soundOn() ? '🔊' : '🔈'; });
+    box.appendChild(snd);
+    const home = h('button', 'big-btn', '🏠 ');
+    home.appendChild(wordEl('menu.home', { cls: 'small' }));
+    onTap(home, () => { this.closeModal(); app.toProfiles(); });
+    box.appendChild(home);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'center');
+  }
+
+  // ---------- Startbildschirm: Wer spielt? ----------
+  profilesScreen(profiles, { onPlay, onNew, onEdit }) {
+    const scr = $('#screen-profiles');
+    scr.innerHTML = '';
+    const title = h('h1', 'title');
+    title.innerHTML = `<span class="logo">🐱</span> ${syllableHTML('Bis|Cat Ca|fé')}`;
+    scr.appendChild(title);
+    const sub = h('div', 'subtitle'); sub.appendChild(wordEl('menu.who')); scr.appendChild(sub);
+    const grid = h('div', 'profile-grid');
+    profiles.forEach(p => {
+      const tile = h('div', 'profile-tile');
+      tile.innerHTML = `<img src="${p.portrait || ''}" alt=""><div class="pname">${escapeHTML(p.name)}</div><div class="pcoins">★ ${p.coins}</div>`;
+      const edit = h('button', 'edit-btn', '✏️');
+      onTap(edit, () => { sfx.tap(); onEdit(p); });
+      tile.appendChild(edit);
+      onTap(tile, () => { sfx.pop(); onPlay(p); });
+      grid.appendChild(tile);
+    });
+    const add = h('div', 'profile-tile add', '<div class="plus-big">＋</div>');
+    add.appendChild(wordEl('menu.new', { cls: 'small' }));
+    onTap(add, () => { sfx.pop(); onNew(); });
+    grid.appendChild(add);
+    scr.appendChild(grid);
+    this.showScreen('profiles');
+  }
+
+  showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('show', s.id === 'screen-' + name));
+  }
+
+  // ---------- Figur wählen ----------
+  createScreen(profile, { thumbs, preview, onSave, onDelete, onBack }) {
+    const scr = $('#screen-create');
+    scr.innerHTML = '';
+    const p = profile;
+    let member = 0;
+    const fig = () => FIGURES.find(f => f.id === p.figure);
+    const ensureColors = () => {
+      const f = fig();
+      if (!p.colors || p.colors.length !== f.members.length || p.colorsFig !== p.figure) {
+        p.colors = f.members.map(m => ({ ...DEFAULT_COLORS[m.look] }));
+        p.colorsFig = p.figure;
+      }
+    };
+    ensureColors();
+
+    const left = h('div', 'create-left');
+    const back = h('button', 'round-btn back', '⬅');
+    onTap(back, () => { sfx.tap(); onBack(); });
+    left.appendChild(back);
+    const prevBox = h('div', 'preview-box');
+    prevBox.appendChild(preview.canvas);
+    left.appendChild(prevBox);
+    const nameRow = h('div', 'name-row');
+    const nameLbl = h('span', 'name-lbl'); nameLbl.appendChild(wordEl('menu.name', { cls: 'small' }));
+    const input = h('input', 'name-input'); input.type = 'text'; input.maxLength = 14; input.value = p.name || ''; input.placeholder = '…';
+    input.autocomplete = 'off'; input.setAttribute('autocapitalize', 'words');
+    input.addEventListener('input', () => { p.name = input.value; });
+    nameRow.append(nameLbl, input);
+    left.appendChild(nameRow);
+
+    const right = h('div', 'create-right');
+    const t1 = h('div', 'section-title'); t1.appendChild(wordEl('menu.choose')); right.appendChild(t1);
+    const figGrid = h('div', 'fig-grid');
+    FIGURES.forEach(f => {
+      const b = h('button', 'fig-btn' + (f.id === p.figure ? ' on' : ''));
+      b.innerHTML = `<img src="${thumbs[f.id] || ''}" alt="">`;
+      b.appendChild(wordEl('fig.' + f.id, { cls: 'tiny' }));
+      onTap(b, () => {
+        p.figure = f.id; member = 0; ensureColors();
+        figGrid.querySelectorAll('.fig-btn').forEach(x => x.classList.remove('on')); b.classList.add('on');
+        sfx.pop(); say(t('fig.' + f.id));
+        renderColors(); preview.set(p);
+      });
+      figGrid.appendChild(b);
+    });
+    right.appendChild(figGrid);
+
+    const colorBox = h('div', 'color-box');
+    right.appendChild(colorBox);
+    const renderColors = () => {
+      colorBox.innerHTML = '';
+      const f = fig();
+      if (f.members.length > 1) {
+        const tabs = h('div', 'member-tabs');
+        f.members.forEach((m, i) => {
+          const tb = h('button', 'tab' + (i === member ? ' on' : ''));
+          tb.appendChild(wordEl(i === 0 ? 'menu.person1' : 'menu.person2', { cls: 'tiny' }));
+          onTap(tb, () => { member = i; sfx.tap(); renderColors(); });
+          tabs.appendChild(tb);
+        });
+        colorBox.appendChild(tabs);
+      }
+      const row = h('div', 'swatches');
+      for (const [k, key, icon] of [['skin', 'menu.skin', '✋'], ['hair', 'menu.hair', '💇'], ['shirt', 'menu.shirt', '👕'], ['pants', 'menu.pants', '👖']]) {
+        const c = p.colors[member];
+        const b = h('button', 'swatch');
+        const dot = h('span', 'dot'); dot.style.background = PALETTE[k][c[k] % PALETTE[k].length];
+        b.append(dot);
+        b.appendChild(wordEl(key, { cls: 'tiny' }));
+        onTap(b, () => {
+          c[k] = (c[k] + 1) % PALETTE[k].length;
+          dot.style.background = PALETTE[k][c[k]];
+          dot.classList.remove('spin'); void dot.offsetWidth; dot.classList.add('spin');
+          sfx.pop(); preview.set(p);
+        });
+        row.appendChild(b);
+      }
+      colorBox.appendChild(row);
+    };
+    renderColors();
+
+    // Stufe
+    const lvl = h('div', 'seg small-seg');
+    for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
+      const b = h('button', 'seg-btn' + (p.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
+      b.appendChild(wordEl(key, { cls: 'tiny' }));
+      onTap(b, () => { p.level = id; lvl.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
+      lvl.appendChild(b);
+    }
+    right.appendChild(lvl);
+
+    const actions = h('div', 'create-actions');
+    if (onDelete) {
+      const del = h('button', 'round-btn del', '🗑️');
+      onTap(del, () => {
+        const box = h('div', 'panel confirm');
+        box.appendChild(wordEl('menu.delete', { cls: 'big' }));
+        const r = h('div', 'confirm-row');
+        const yes = h('button', 'big-btn red', '✔ '); yes.appendChild(wordEl('menu.yes', { cls: 'small' }));
+        const no = h('button', 'big-btn', '✖ '); no.appendChild(wordEl('menu.no', { cls: 'small' }));
+        onTap(yes, () => { this.closeModal(); onDelete(); });
+        onTap(no, () => this.closeModal());
+        r.append(no, yes); box.appendChild(r);
+        this.openModal(box, 'center');
+      });
+      actions.appendChild(del);
+    }
+    const play = h('button', 'big-btn play', '▶ ');
+    play.appendChild(wordEl('menu.play', { cls: 'small' }));
+    onTap(play, () => {
+      if (!p.name.trim()) p.name = plain(raw('fig.' + p.figure));
+      sfx.chime(); onSave(p);
+    });
+    actions.appendChild(play);
+    right.appendChild(actions);
+
+    scr.append(left, right);
+    this.showScreen('create');
+    preview.set(p);
+  }
+}
+
+function escapeHTML(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+export { NEEDS };

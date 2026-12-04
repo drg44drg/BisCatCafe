@@ -1,0 +1,442 @@
+// Die Straße: Altbauhäuser, drei Läden, Zebrastreifen mit Ampel,
+// ab und zu ein Auto oder Fahrrad. Fahrzeuge halten immer an.
+import * as THREE from './vendor/three.module.min.js';
+import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp } from './toy.js';
+import { Person } from './people.js';
+import { sfx, say } from './audio.js';
+import { t } from './i18n.js';
+
+const ZEBRA_X = -5;
+const NEAR_Z = 4.2;   // Gehweg vorne
+const FAR_Z = -4.4;   // Gehweg hinten (Läden)
+const CURB_NEAR = 3.1, CURB_FAR = -3.1;
+const X_MIN = -24, X_MAX = 26;
+
+const SHOPS = [
+  { id: 'grocery', x: -10, color: '#f4ead2', awning: ['#45b860', '#ffffff'], sign: 'street.grocery', icon: '🍎', open: false },
+  { id: 'cafe', x: 0, color: '#f6e7a8', awning: ['#e85a8a', '#ffffff'], sign: 'street.cafe', icon: '🐱', open: true },
+  { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: false },
+];
+const PLAIN_HOUSES = [
+  { x: -40, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
+  { x: -30, color: '#e9e4dc', opt: { floors: 6, balcony: 3.3, awning: '#3c8ce8' } },
+  { x: -20, color: '#f5d98f', opt: { floors: 5, erker: -3.3, awning: '#b8323c' } },
+  { x: 20, color: '#ece8e2', opt: { floors: 6, erker: 3.3, awning: '#45b860' } },
+  { x: 30, color: '#f2c9a0', opt: { floors: 5, balcony: -3.3 } },
+  { x: 40, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
+];
+const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' } };
+
+export class Street {
+  constructor(app) {
+    this.app = app;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#cfe4f2');
+    this.scene.fog = new THREE.Fog('#cfe4f2', 40, 80);
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+    this.vehicles = [];
+    this.spawnT = 2;
+    this.carLight = 'green';   // green | yellow | red
+    this.pedLight = 'red';
+    this.crossing = null;
+    this.labels = [];
+    this.lights();
+    this.buildGround();
+    SHOPS.forEach(s => this.buildHouse(s.x, s.color, s, SHOP_OPT[s.id]));
+    PLAIN_HOUSES.forEach(h => this.buildHouse(h.x, h.color, null, h.opt));
+    this.buildCrossing();
+    this.buildGreenery();
+  }
+
+  lights() {
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#c9bfb2', 1.6));
+    const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
+    sun.position.set(8, 18, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 18, bottom: -18, near: 1, far: 70 });
+    sun.shadow.bias = -0.0005;
+    this.sun = sun;
+    this.scene.add(sun, sun.target);
+  }
+
+  buildGround() {
+    const s = this.scene;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat('#d9d0c3'));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.ground = true;
+    s.add(ground);
+    // Straße
+    const road = rbox(80, 0.1, 6, '#5c6170', 0.04); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
+    for (let x = -38; x < 40; x += 4) { if (Math.abs(x - ZEBRA_X) < 3) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
+    // Gehwege mit Bordstein
+    for (const [z, d] of [[CURB_NEAR + 4, 8], [CURB_FAR - 1.75, 3.5]]) {
+      const w = rbox(80, 0.24, d, '#e6ddd0', 0.05); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
+      const curb = rbox(80, 0.28, 0.3, '#c9c0b4', 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
+    }
+    // Pflasterfugen
+    for (let x = -38; x < 40; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
+      const l = rbox(0.04, 0.01, 3.4, '#d6ccbf', 0.005); at(l, x, 0.19, z); s.add(l);
+    }
+  }
+
+  buildHouse(x, color, shop, opt = {}) {
+    const g = new THREE.Group(); g.position.set(x, 0, -6.2);
+    const W = 10, floors = opt.floors || 5, FH = 2.7, H = 3.8 + floors * FH;
+    const trim = opt.trim || '#fffaf0';
+    const wall = rbox(W, H, 3, color, 0.12); at(wall, 0, H / 2, -1.5); g.add(wall);
+    // Sockel im Erdgeschoss
+    const plinth = rbox(W, 3.8, 3.1, opt.base || trim, 0.1); at(plinth, 0, 1.9, -1.5); g.add(plinth);
+    // Gesimse
+    for (let f = 0; f <= floors; f++) { const c = rbox(W + 0.1, f === 0 ? 0.35 : 0.2, 0.45, trim, 0.06); at(c, 0, 3.8 + f * FH, 0.05); g.add(c); }
+    const top = rbox(W + 0.4, 0.7, 1.0, trim, 0.15); at(top, 0, H + 0.2, 0); g.add(top);
+    // Mansarddach mit Gauben und Kamin
+    const roof = rbox(W - 0.2, 2.2, 2.4, opt.roof || '#6f6a72', 0.2); at(roof, 0, H + 1.4, -1.3); roof.rotation.x = -0.45; g.add(roof);
+    for (const dx of [-2.6, 2.6]) { const dorm = rbox(1.2, 1.2, 1.0, trim, 0.1); at(dorm, dx, H + 1.4, -0.6); g.add(dorm); const dg = rbox(0.8, 0.8, 0.1, '#8fd0ff', 0.05); at(dg, dx, H + 1.35, -0.07); g.add(dg); }
+    const chim = rbox(0.6, 1.4, 0.6, '#b8a89a', 0.08); at(chim, W * 0.3, H + 2.4, -2); g.add(chim);
+    // Erker (Ausbuchtung über mehrere Stockwerke)
+    const erkerX = opt.erker ?? null;
+    if (erkerX !== null) {
+      const eh = FH * Math.min(3, floors - 1);
+      const er = rbox(3.4, eh, 1.0, color, 0.15); at(er, erkerX, 3.8 + FH + eh / 2, 0.45); g.add(er);
+      const ecap = rbox(3.7, 0.3, 1.3, trim, 0.1); at(ecap, erkerX, 3.8 + FH + eh, 0.5); g.add(ecap);
+      const ebase = rbox(3.7, 0.3, 1.3, trim, 0.1); at(ebase, erkerX, 3.8 + FH, 0.5); g.add(ebase);
+    }
+    // Fenster
+    const cols = [-3.3, 0, 3.3];
+    for (let f = 0; f < floors; f++) for (const wx of cols) {
+      const y = 3.8 + f * FH + 1.35;
+      const inErker = erkerX !== null && Math.abs(wx - erkerX) < 1 && f >= 1 && f <= 3;
+      const z = inErker ? 0.98 : 0;
+      const fr = rbox(1.4, 1.9, 0.3, '#ffffff', 0.1); at(fr, wx, y, z); g.add(fr);
+      const gl = rbox(1.1, 1.6, 0.2, '#9fd3f0', 0.06); at(gl, wx, y, z + 0.08); g.add(gl);
+      const bar = rbox(0.07, 1.6, 0.22, '#ffffff', 0.02); at(bar, wx, y, z + 0.1); g.add(bar);
+      const ped = rbox(1.7, 0.22, 0.4, trim, 0.06); at(ped, wx, y + 1.12, z + 0.1); g.add(ped);
+      if (opt.balcony && f === 1 && wx === opt.balcony) {
+        const bal = rbox(2.2, 0.2, 1.1, trim, 0.06); at(bal, wx, y - 1.1, 0.5); g.add(bal);
+        for (let k = -1; k <= 1; k += 0.25) { const rail = cyl(0.03, 0.03, 0.8, '#3e4a5e', 6); at(rail, wx + k, y - 0.6, 1.0); g.add(rail); }
+        const hand = rbox(2.2, 0.06, 0.06, '#3e4a5e', 0.02); at(hand, wx, y - 0.2, 1.0); g.add(hand);
+        for (let i = -1; i <= 1; i++) { const f2 = sphere(0.18, pick(['#ff5d8f', '#ffd23f', '#e8463c'])); at(f2, wx + i * 0.6, y - 0.85, 0.75); g.add(f2); }
+      } else if (!inErker && (f + wx + x) % 4 === 0) {
+        const box = rbox(1.4, 0.28, 0.4, '#a0603a', 0.06); at(box, wx, y - 1.05, 0.25); g.add(box);
+        for (let i = -1; i <= 1; i++) { const f2 = sphere(0.15, pick(['#ff5d8f', '#ffd23f', '#ff8f3c', '#e8463c'])); at(f2, wx + i * 0.42, y - 0.82, 0.3); g.add(f2); }
+      }
+    }
+    // Erdgeschoss
+    if (shop) {
+      const win = rbox(4.8, 2.4, 0.3, '#ffffff', 0.12); at(win, -1.9, 1.6, 0); g.add(win);
+      const gl = rbox(4.4, 2.1, 0.2, '#a9dcff', 0.08); at(gl, -1.9, 1.6, 0.08); g.add(gl);
+      this.shopWindow(g, shop);
+      const doorFrame = rbox(1.9, 3.0, 0.3, '#ffffff', 0.12); at(doorFrame, 2.6, 1.6, 0); g.add(doorFrame);
+      const door = rbox(1.5, 2.7, 0.2, shop.awning[0], 0.1); at(door, 2.6, 1.45, 0.1); g.add(door);
+      const knob = sphere(0.09, '#ffd23f'); at(knob, 3.05, 1.4, 0.25); g.add(knob);
+      shop.doorMesh = door;
+      const aw = this.awning(shop.awning);
+      at(aw, -0.3, 3.2, 0.75); g.add(aw);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.0), new THREE.MeshStandardMaterial({ map: signTexture(t(shop.sign), { bg: '#ffffff', fg: shop.awning[0], icon: shop.icon }), transparent: true, roughness: 0.6 }));
+      at(sign, -0.3, 4.45, 0.3); g.add(sign);
+      g.traverse(o => { if (o.isMesh) o.userData.shop = shop; });
+      shop.door = new THREE.Vector3(x + 2.6, 0, FAR_Z - 0.9);
+    } else {
+      // Hauseingang mit Bogen und ein kleiner Laden mit Markise
+      const arch = rbox(2.0, 3.0, 0.3, trim, 0.4); at(arch, 3, 1.6, 0); g.add(arch);
+      const d = rbox(1.5, 2.6, 0.25, '#6b4a3a', 0.3); at(d, 3, 1.4, 0.1); g.add(d);
+      const win = rbox(4.6, 2.2, 0.3, '#ffffff', 0.1); at(win, -1.8, 1.5, 0); g.add(win);
+      const gl = rbox(4.2, 1.9, 0.2, '#a9dcff', 0.06); at(gl, -1.8, 1.5, 0.08); g.add(gl);
+      if (opt.awning) { const aw = this.awning([opt.awning, opt.awning]); aw.scale.x = 0.6; at(aw, -1.8, 3.1, 0.75); g.add(aw); }
+    }
+    this.scene.add(g);
+  }
+
+  shopWindow(g, shop) {
+    // kleine Deko im Schaufenster
+    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'] }[shop.id];
+    items.forEach((c, i) => { const s = sphere(0.3, c); at(s, -3.4 + i * 1.0, 1.1, 0.35); g.add(s); });
+    if (shop.id === 'cafe') {
+      // Katze im Schaufenster
+      const head = sphere(0.35, '#c9c1b4'); at(head, -0.6, 1.6, 0.4); g.add(head);
+      for (const sx of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.25, 4), mat('#c9c1b4')); at(ear, -0.6 + sx * 0.2, 1.95, 0.4); ear.rotation.z = -sx * 0.3; g.add(ear); const eye = sphere(0.06, '#6fa8dc'); at(eye, -0.6 + sx * 0.12, 1.65, 0.72); g.add(eye); }
+    }
+  }
+
+  awning(colors) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 32;
+    const x = c.getContext('2d');
+    for (let i = 0; i < 8; i++) { x.fillStyle = colors[i % 2]; x.fillRect(i * 32, 0, 32, 32); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.15, 1.6), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+    m.rotation.x = 0.35; m.castShadow = true;
+    const grp = new THREE.Group(); grp.add(m);
+    for (let i = 0; i < 8; i++) { const sc = sphere(0.26, colors[i % 2] === '#ffffff' ? '#ffffff' : colors[0], 12, 8); sc.scale.y = 0.6; at(sc, -3.6 + i * 1.03, -0.3, 0.75); grp.add(sc); }
+    return grp;
+  }
+
+  buildCrossing() {
+    const s = this.scene;
+    for (let z = -2.4; z <= 2.41; z += 0.8) { const st = rbox(3, 0.03, 0.45, '#ffffff', 0.02); at(st, ZEBRA_X, 0.06, z); s.add(st); }
+    this.lightsMeshes = [];
+    for (const side of [1, -1]) {
+      const px = ZEBRA_X + (side > 0 ? -2.1 : 2.1), pz = side > 0 ? CURB_NEAR + 0.4 : CURB_FAR - 0.4;
+      const pole = cyl(0.09, 0.09, 4, '#4a4f5c'); at(pole, px, 2, pz); s.add(pole);
+      // Autoampel oben
+      const box = rbox(0.5, 1.4, 0.4, '#2e3240', 0.1); at(box, px, 3.7, pz); s.add(box);
+      const car = {};
+      [['red', 4.1], ['yellow', 3.7], ['green', 3.3]].forEach(([c, y]) => {
+        const m = new THREE.MeshStandardMaterial({ color: '#333', emissive: '#000', roughness: 0.3 });
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), m); at(l, px, y, pz + 0.2 * side); s.add(l); car[c] = m;
+      });
+      // Fußgängerampel
+      const pbox = rbox(0.45, 0.9, 0.35, '#2e3240', 0.1); at(pbox, px, 2.2, pz); s.add(pbox);
+      const ped = {};
+      [['red', 2.42], ['green', 1.98]].forEach(([c, y]) => {
+        const m = new THREE.MeshStandardMaterial({ color: '#333', emissive: '#000', roughness: 0.3 });
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.05), m); at(l, px, y, pz + 0.19 * side); s.add(l); ped[c] = m;
+      });
+      // Drückknopf
+      const btn = rbox(0.2, 0.3, 0.15, '#ffd23f', 0.05); at(btn, px, 1.1, pz + 0.12 * side); s.add(btn);
+      this.lightsMeshes.push({ car, ped });
+    }
+    this.updateLights();
+  }
+
+  updateLights() {
+    const on = { red: '#ff3b30', yellow: '#ffcc00', green: '#34c759' };
+    for (const L of this.lightsMeshes) {
+      for (const c of ['red', 'yellow', 'green']) {
+        const active = this.carLight === c;
+        L.car[c].color.set(active ? on[c] : '#3a3a3a'); L.car[c].emissive.set(active ? on[c] : '#000'); L.car[c].emissiveIntensity = active ? 0.8 : 0;
+      }
+      for (const c of ['red', 'green']) {
+        const active = this.pedLight === c;
+        L.ped[c].color.set(active ? on[c] : '#3a3a3a'); L.ped[c].emissive.set(active ? on[c] : '#000'); L.ped[c].emissiveIntensity = active ? 0.8 : 0;
+      }
+    }
+  }
+
+  buildGreenery() {
+    // Stadtmöbel statt Wiese: Litfaßsäule, Fahrradständer, Poller, Hängelampen
+    const s = this.scene;
+    const col = new THREE.Group(); at(col, -23, 0, 8.2);
+    col.add(at(cyl(0.9, 0.9, 3.6, '#2f6b4f', 24), 0, 1.8, 0));
+    for (const [y, c] of [[1.2, '#ffd23f'], [2.0, '#ff6f9c'], [2.8, '#3c8ce8']]) col.add(at(cyl(0.93, 0.93, 0.6, c, 24), 0, y, 0));
+    col.add(at(cyl(1.05, 1.05, 0.25, '#2f6b4f', 24), 0, 3.7, 0));
+    const dome = sphere(0.7, '#2f6b4f'); dome.scale.y = 0.5; at(dome, 0, 3.85, 0); col.add(dome);
+    s.add(col);
+    // Bank
+    const bench = new THREE.Group(); at(bench, -20, 0, 6.6);
+    bench.add(at(rbox(2.4, 0.15, 0.7, '#e8a23a', 0.06), 0, 0.6, 0));
+    bench.add(at(rbox(2.4, 0.5, 0.12, '#e8a23a', 0.06), 0, 1.0, 0.3));
+    for (const sx of [-1, 1]) bench.add(at(rbox(0.15, 0.6, 0.6, '#4a4f5c', 0.05), sx * 1, 0.3, 0));
+    s.add(bench);
+    // Fahrradständer mit Rädern
+    for (const bx of [6, 7.2, 8.4]) {
+      const st = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 6, 16, Math.PI), mat('#9aa3ad')); at(st, bx, 0.2, 6.8); st.rotation.y = Math.PI / 2; s.add(st);
+      if (bx !== 7.2) { const bike = this.makeBike(true); bike.group.position.set(bx + 0.3, 0.1, 6.8); bike.group.rotation.y = Math.PI / 2; s.add(bike.group); }
+    }
+    // Poller
+    for (let x = -24; x <= 26; x += 3) { if (Math.abs(x - ZEBRA_X) < 2.5) continue; const p = cyl(0.12, 0.14, 0.8, '#3e4a5e', 10); at(p, x, 0.5, CURB_NEAR + 0.6); s.add(p); const c = sphere(0.13, '#3e4a5e', 10, 6); at(c, x, 0.9, CURB_NEAR + 0.6); s.add(c); }
+    // Hängelampen über der Straße
+    const wireM = new THREE.LineBasicMaterial({ color: '#555' });
+    for (const x of [-18, -2, 14, 30]) {
+      s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 9, -6.3), new THREE.Vector3(x, 7.6, 0), new THREE.Vector3(x, 9, 9)]), wireM));
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.7, 0.3, 16), mat('#d9dde2')); at(lamp, x, 7.4, 0); s.add(lamp);
+      const glow = sphere(0.22, mat('#fff7cf', { emissive: '#fff0a0', emissiveIntensity: 0.4 })); at(glow, x, 7.25, 0); s.add(glow);
+    }
+  }
+
+  // ---------- Fahrzeuge ----------
+  makeCar() {
+    const g = new THREE.Group();
+    const col = pick(['#e8463c', '#3c8ce8', '#f5c531', '#45b860', '#ff8fb8', '#9a5ce0', '#ff9a2e']);
+    g.add(at(rbox(2.6, 0.8, 1.4, col, 0.3), 0, 0.75, 0));
+    g.add(at(rbox(1.5, 0.75, 1.25, '#ffffff', 0.25), -0.15, 1.45, 0));
+    g.add(at(rbox(1.3, 0.55, 1.3, '#8fd0ff', 0.15), -0.15, 1.47, 0));
+    for (const [x, z] of [[-0.8, 0.65], [0.8, 0.65], [-0.8, -0.65], [0.8, -0.65]]) {
+      const w = cyl(0.36, 0.36, 0.3, '#2b2b33', 16); w.rotation.x = Math.PI / 2; at(w, x, 0.36, z); g.add(w);
+      const hub = cyl(0.15, 0.15, 0.32, '#dddddd', 12); hub.rotation.x = Math.PI / 2; at(hub, x, 0.36, z); g.add(hub);
+    }
+    for (const z of [-0.45, 0.45]) { const hl = sphere(0.14, mat('#fffbe0', { emissive: '#fff3a0', emissiveIntensity: 0.4 })); at(hl, 1.3, 0.85, z); g.add(hl); }
+    return { group: g, len: 2.6, speed: 5.5, type: 'car' };
+  }
+  makeBike(parked = false) {
+    const g = new THREE.Group();
+    const col = pick(['#e8463c', '#3c8ce8', '#45b860', '#9a5ce0']);
+    for (const x of [-0.6, 0.6]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.06, 8, 20), mat('#2b2b33')); at(w, x, 0.4, 0); w.castShadow = true; g.add(w); }
+    const f1 = rbox(1.2, 0.08, 0.08, col, 0.03); at(f1, 0, 0.75, 0); g.add(f1);
+    const f2 = rbox(0.08, 0.6, 0.08, col, 0.03); at(f2, -0.3, 0.6, 0); g.add(f2);
+    const f3 = rbox(0.08, 0.7, 0.08, col, 0.03); at(f3, 0.55, 0.75, 0); g.add(f3);
+    const bar = rbox(0.08, 0.08, 0.6, '#555', 0.03); at(bar, 0.55, 1.1, 0); g.add(bar);
+    if (parked) return { group: g };
+    const rider = new Person({ look: pick(['man', 'woman', 'grandpa', 'boy', 'girl']), age: 'adult', colors: { skin: Math.floor(rand(0, 5)), hair: Math.floor(rand(0, 6)), shirt: Math.floor(rand(0, 8)), pants: Math.floor(rand(0, 7)) } });
+    rider.setPose('sit'); rider.sitHeight = 0.85; rider.group.rotation.y = Math.PI / 2; at(rider.group, -0.25, 0, 0);
+    rider.arms.forEach(a => { a.rotation.x = -1.2; });
+    g.add(rider.group);
+    return { group: g, len: 1.6, speed: 3.6, type: 'bike', rider };
+  }
+
+  spawnVehicle() {
+    const v = Math.random() < 0.65 ? this.makeCar() : this.makeBike();
+    v.dir = Math.random() < 0.5 ? 1 : -1;
+    v.z = v.dir > 0 ? 1.3 : -1.3;
+    v.x = v.dir > 0 ? X_MIN - 8 : X_MAX + 8;
+    v.v = v.speed;
+    v.group.rotation.y = v.dir > 0 ? 0 : Math.PI;
+    v.group.position.set(v.x, 0.05, v.z);
+    v.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    this.scene.add(v.group);
+    this.vehicles.push(v);
+  }
+
+  updateVehicles(dt, time) {
+    this.spawnT -= dt;
+    if (this.spawnT <= 0) { this.spawnT = rand(4, 9); if (this.vehicles.length < 4) this.spawnVehicle(); }
+    for (const v of this.vehicles) {
+      const front = v.x + v.dir * v.len / 2;
+      const stopAt = ZEBRA_X - v.dir * 2.2;    // Haltelinie
+      let target = v.speed;
+      const before = (stopAt - front) * v.dir; // >0: noch vor der Linie
+      if (this.carLight !== 'green' && before > -0.2) target = Math.min(target, Math.max(0, before - 0.1) * 1.6);
+      // Abstand zum Vordermann
+      for (const o of this.vehicles) {
+        if (o === v || o.dir !== v.dir) continue;
+        const gap = (o.x - v.x) * v.dir - (o.len + v.len) / 2;
+        if (gap > 0 && gap < 6) target = Math.min(target, Math.max(0, gap - 0.8) * 1.5);
+      }
+      v.v += (target - v.v) * clamp(dt * 3, 0, 1);
+      v.x += v.dir * v.v * dt;
+      v.group.position.x = v.x;
+      if (v.rider) {
+        const pedal = time * v.v * 2;
+        v.rider.legs.forEach((l, i) => { l.rotation.x = -1.3 + Math.sin(pedal + i * Math.PI) * 0.4; });
+      }
+    }
+    this.vehicles = this.vehicles.filter(v => {
+      const out = v.dir > 0 ? v.x > X_MAX + 12 : v.x < X_MIN - 12;
+      if (out) this.scene.remove(v.group);
+      return !out;
+    });
+  }
+
+  carsInZebra() {
+    return this.vehicles.some(v => Math.abs(v.x - ZEBRA_X) < v.len / 2 + 1.7);
+  }
+
+  // ---------- Spielablauf ----------
+  enter(from) {
+    const app = this.app;
+    this.party = app.party;
+    this.scene.add(this.party.group);
+    if (from === 'cafe') {
+      const cafe = SHOPS.find(s => s.id === 'cafe');
+      this.party.placeAt(cafe.door.x, FAR_Z + 0.4, 0);
+    } else {
+      this.party.placeAt(-16, NEAR_Z, Math.PI / 2);
+      setTimeout(() => this.party.leader.wave(), 600);
+    }
+    this.party.members.forEach(m => m.setPose('stand'));
+    // Schilder über den Türen
+    for (const s of SHOPS) {
+      const anchor = new THREE.Object3D(); anchor.position.set(s.door.x, 3.9, -5.4); this.scene.add(anchor);
+      this.labels.push(app.labels.add(app.ui.signLabel(s.icon, s.sign, () => this.goShop(s)), anchor));
+    }
+    for (let i = 0; i < 3; i++) this.spawnVehicleAtRandom();
+    this.camX = this.party.leader.position.x;
+  }
+  spawnVehicleAtRandom() { this.spawnVehicle(); const v = this.vehicles[this.vehicles.length - 1]; v.x = rand(X_MIN, X_MAX); if (Math.abs(v.x - ZEBRA_X) < 6) v.x += 12; v.group.position.x = v.x; }
+
+  exit() {
+    this.labels.forEach(l => l.remove()); this.labels = [];
+    this.scene.remove(this.party.group);
+    this.vehicles.forEach(v => this.scene.remove(v.group)); this.vehicles = [];
+    this.crossing = null; this.carLight = 'green'; this.pedLight = 'red'; this.updateLights();
+  }
+
+  side(z) { return z > 0 ? 1 : -1; }
+
+  onTap(hit) {
+    if (this.crossing && this.crossing.phase !== 'done') return; // während des Überquerens kurz warten
+    const shop = hit.object?.userData.shop;
+    if (shop) return this.goShop(shop);
+    if (!hit.point) return;
+    let { x, z } = hit.point;
+    x = clamp(x, X_MIN, X_MAX);
+    // Ziel immer auf einem Gehweg
+    if (z > CURB_FAR && z < CURB_NEAR) z = z > 0 ? NEAR_Z - 0.4 : FAR_Z + 0.4;
+    z = z > 0 ? clamp(z, CURB_NEAR + 0.6, 5.6) : clamp(z, -5.4, CURB_FAR - 0.6);
+    this.walkPlayerTo(x, z);
+    this.app.ui.tapMarker(hit.point);
+  }
+
+  walkPlayerTo(x, z, then) {
+    const L = this.party.leader;
+    const mySide = this.side(L.position.z), toSide = this.side(z);
+    if (mySide === toSide) { L.walkTo([new THREE.Vector3(x, 0, z)], then); return; }
+    // zum Zebrastreifen
+    const curbZ = mySide > 0 ? CURB_NEAR + 0.5 : CURB_FAR - 0.5;
+    const otherZ = mySide > 0 ? CURB_FAR - 0.5 : CURB_NEAR + 0.5;
+    L.walkTo([new THREE.Vector3(ZEBRA_X, 0, curbZ)], () => this.startCrossing(otherZ, () => L.walkTo([new THREE.Vector3(x, 0, z)], then)));
+  }
+
+  startCrossing(otherZ, then) {
+    const L = this.party.leader;
+    L.faceTowards(ZEBRA_X, otherZ);
+    this.crossing = { phase: 'look', t: 0, otherZ, then };
+    L.lookAround(2.4);
+    sfx.beep();
+    this.app.ui.bubble(L.group, '👀', 'street.look', 2.6);
+    say(t('street.look'));
+  }
+
+  updateCrossing(dt) {
+    const c = this.crossing;
+    if (!c || c.phase === 'done') return;
+    c.t += dt;
+    if (c.phase === 'look' && c.t > 0.6 && this.carLight === 'green') { this.carLight = 'yellow'; this.updateLights(); }
+    if (c.phase === 'look' && c.t > 1.6 && this.carLight === 'yellow') { this.carLight = 'red'; this.updateLights(); }
+    if (c.phase === 'look' && c.t > 2.6 && this.carLight === 'red' && !this.carsInZebra()) {
+      this.pedLight = 'green'; this.updateLights();
+      c.phase = 'go';
+      sfx.chime();
+      this.app.ui.bubble(this.party.leader.group, '🟢', 'street.green', 2);
+      say(t('street.green'));
+      setTimeout(() => {
+        this.party.leader.walkTo([new THREE.Vector3(ZEBRA_X, 0, c.otherZ)], () => {
+          c.phase = 'done';
+          this.pedLight = 'red'; this.updateLights();
+          setTimeout(() => { if (!this.crossing || this.crossing.phase === 'done') { this.carLight = 'green'; this.updateLights(); } }, 1200);
+          c.then && c.then();
+        });
+      }, 500);
+    }
+  }
+
+  goShop(shop) {
+    if (this.crossing && this.crossing.phase !== 'done') return;
+    sfx.tap();
+    this.walkPlayerTo(shop.door.x, FAR_Z + 0.2, () => {
+      const L = this.party.leader;
+      L.faceTowards(shop.door.x, -10);
+      if (shop.open) {
+        sfx.bell();
+        this.app.go('cafe');
+      } else {
+        L.jump();
+        this.app.ui.bubble(L.group, '🚧', 'street.soon', 2.5);
+        say(t(shop.sign) + '. ' + t('street.soon'));
+      }
+    });
+  }
+
+  update(dt, time) {
+    this.party.update(dt, time);
+    this.updateVehicles(dt, time);
+    this.updateCrossing(dt);
+    // Kamera folgt
+    const px = clamp(this.party.leader.position.x, -14, 16);
+    this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
+    const aspect = this.camera.aspect;
+    const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : 1;
+    this.camera.position.set(this.camX, 13 * dist, 21 * dist);
+    this.camera.lookAt(this.camX, 2.4, -2.5);
+    this.sun.position.set(this.camX + 8, 18, 12); this.sun.target.position.set(this.camX, 0, 0);
+  }
+}
