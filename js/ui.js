@@ -32,7 +32,7 @@ export class Labels {
       const half = (it.el.offsetWidth || 0) / 2 + 6;
       const onScreen = x > -half && x < w + half;
       if (half < w / 2) x = Math.max(half, Math.min(w - half, x));
-      y = Math.max((it.el.offsetHeight || 0) + 70, y);
+      y = Math.max((it.el.offsetHeight || 0) + (hgt < 520 ? 50 : 70), y);
       it.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       it.el.style.visibility = vis && onScreen ? '' : 'hidden';
     }

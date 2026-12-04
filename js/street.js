@@ -434,7 +434,7 @@ export class Street {
     const px = clamp(this.party.leader.position.x, -14, 16);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
-    const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : 1;
+    const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;
     this.camera.position.set(this.camX, 13 * dist, 21 * dist);
     this.camera.lookAt(this.camX, 2.4, -2.5);
     this.sun.position.set(this.camX + 8, 18, 12); this.sun.target.position.set(this.camX, 0, 0);

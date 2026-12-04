@@ -220,7 +220,16 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
   #coins { font-size: 20px; }
   .hud-cat { font-size: 14px; }
   #hud-name { font-size: 16px; }
-  .sign-label, .speech { font-size: 16px; }
+  .sign-label, .speech { font-size: 14px; padding: 3px 8px; border-width: 2px; }
+  .sign-icon, .sp-icon { font-size: 18px; }
+  .order-row { font-size: 13px; }
+  .order-row .emoji, .order-row .icon-img { font-size: 24px; width: 28px; height: 28px; line-height: 28px; }
+  .qty { font-size: 18px; }
+  .thought-inner { padding: 6px 10px; min-width: 0; }
+  .cat-name { font-size: 13px; }
+  .wish-bubble { width: 32px; height: 32px; line-height: 32px; font-size: 18px; }
+  .hint-arrow { font-size: 38px; }
+  .kitchen { height: 100%; }
   .fig-btn img { max-width: 56px; }
   .swatch .dot { width: 40px; height: 40px; }
   .coin { width: 70px; height: 70px; }
