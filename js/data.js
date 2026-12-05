@@ -1,5 +1,5 @@
 // Sichtbare Versionsnummer (unten im ⚙️-Menü und auf dem Startbildschirm)
-export const APP_VERSION = '2.2';
+export const APP_VERSION = '2.3';
 
 // Spieldaten: Speisekarte, Katzen, Figuren, Farben.
 // Alle Texte stehen in i18n.js, hier nur Schlüssel.
@@ -27,12 +27,15 @@ export const MENU = [
 export const PRICE = { drink: 1, food: 2 };
 
 // Lebensmittelladen: jede Sache kostet 1 Münze
+// cat: Regal im Laden (fresh = Obst & Gemüse, cool = Kühlregal, bake = Brot & Süßes)
 export const GROCERY = [
-  { id: 'eggs', icon: '🥚' }, { id: 'milk', icon: '🥛' }, { id: 'butter', icon: '🧈' },
-  { id: 'apple', icon: '🍎' }, { id: 'banana', icon: '🍌' }, { id: 'strawberry', icon: '🍓' },
-  { id: 'bread', icon: '🍞' }, { id: 'cheese', icon: '🧀' }, { id: 'carrot', icon: '🥕' },
-  { id: 'chocolate', icon: '🍫' }, { id: 'potato', icon: '🥔' }, { id: 'lemon', icon: '🍋' },
+  { id: 'eggs', icon: '🥚', cat: 'cool' }, { id: 'milk', icon: '🥛', cat: 'cool' }, { id: 'butter', icon: '🧈', cat: 'cool' },
+  { id: 'apple', icon: '🍎', cat: 'fresh' }, { id: 'banana', icon: '🍌', cat: 'fresh' }, { id: 'strawberry', icon: '🍓', cat: 'fresh' },
+  { id: 'bread', icon: '🍞', cat: 'bake' }, { id: 'cheese', icon: '🧀', cat: 'cool' }, { id: 'carrot', icon: '🥕', cat: 'fresh' },
+  { id: 'chocolate', icon: '🍫', cat: 'bake' }, { id: 'potato', icon: '🥔', cat: 'fresh' }, { id: 'lemon', icon: '🍋', cat: 'fresh' },
+  { id: 'croissant', icon: '🥐', cat: 'bake' }, { id: 'honey', icon: '🍯', cat: 'bake' },
 ];
+export const GROCERY_CATS = ['fresh', 'cool', 'bake'];
 
 // Katzenladen
 export const CATSHOP = [

@@ -7,6 +7,8 @@ import { FIGURES, CAT_NAMES } from './data.js';
 import { Cat, coatFor } from './cats.js';
 import { Street } from './street.js';
 import { Cafe } from './cafe.js';
+import { Markt } from './markt.js';
+import { KatzenLaden } from './katzenladen.js';
 import { unlockAudio, setSound, soundOn, sfx } from './audio.js';
 import { setLang } from './i18n.js';
 
@@ -174,9 +176,11 @@ function startGame(p) {
   app.ui.setCoins(app.profile.coins);
   app.ui.shoppingHud(app.profile.shopping);
   // Café-Einrichtung gehört zum Spielstand: bei anderem Kind neu bauen
-  if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; }
+  if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; app.todayCats = null; }
   if (!app.scenes.street) app.scenes.street = new Street(app);
   if (!app.scenes.cafe) app.scenes.cafe = new Cafe(app);
+  if (!app.scenes.market) app.scenes.market = new Markt(app);
+  if (!app.scenes.catshop) app.scenes.catshop = new KatzenLaden(app);
   fade(() => enterScene('street', null));
 }
 
@@ -194,7 +198,7 @@ function enterScene(name, from) {
   resize();
   // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
   if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c), true);
-  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); app.scenes.street.goCafe(); });
+  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); if (app.current === app.scenes.street) app.scenes.street.goCafe(); else app.go('cafe'); });
 }
 
 let fading = false;
