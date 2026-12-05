@@ -15,12 +15,12 @@ import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
 import { Baustelle } from './baustelle.js';
 import { Katzenfriseur } from './friseur.js';
-import { Zuhause, askFamily } from './zuhause.js';
+import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
 import { planButton, openPlan, planDone } from './tagesplan.js';
 import { Leash } from './leine.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
-import { setLang } from './i18n.js';
+import { setLang, t } from './i18n.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -230,6 +230,7 @@ function startGame(p) {
   app.ui.showScreen('none');
   app.ui.showHud(true);
   app.party.setLeader(app.profile.leader || 0);
+  applyCompanion(app);   // wer aus der Familie zuletzt mitgekommen ist
   hudName();
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
@@ -305,10 +306,19 @@ app.go = (name, from) => {
 };
 
 // Name oben links; bei Paaren ist die gerade gesteuerte Figur fett
+app.hudName = () => hudName();
 function hudName() {
   const p = app.profile, el = document.querySelector('#hud-name');
+  const guest = app.party?.guest;
+  document.getElementById('btn-swap').classList.toggle('hidden', !(app.party && app.party.members.length > 1) || !!guest);
+  if (guest) {
+    // Begleitung aus der Familie: "Marta & Mama"
+    const gn = (guest.member?.name || '').trim() || t('ho.role.' + guest.member?.role);
+    el.innerHTML = ''; const b = document.createElement('b'); b.textContent = displayName(p); el.appendChild(b);
+    el.appendChild(document.createTextNode(' & ')); const s2 = document.createElement('span'); s2.className = 'hud-other'; s2.textContent = gn; el.appendChild(s2);
+    return;
+  }
   const two = app.party && app.party.members.length > 1 && p.name2 && p.name2.trim();
-  document.getElementById('btn-swap').classList.toggle('hidden', !(app.party && app.party.members.length > 1));
   if (!two) { el.textContent = displayName(p); return; }
   const names = [p.name, p.name2.trim()];
   el.innerHTML = '';
@@ -323,7 +333,7 @@ function hudName() {
 // Bei Paaren tauschen, wer gesteuert wird (die andere Figur läuft dann mit)
 app.swapRole = () => {
   const party = app.party, cur = app.current;
-  if (!party || party.members.length < 2) return false;
+  if (!party || party.members.length < 2 || party.guest) return false;
   const old = party.leader;
   if (app.ui.isOpen() || old.moving || old.pose === 'sit' || cur?.busy || cur?.game || cur?.reading || old.group.parent !== party.group) return false;
   party.setLeader(1 - party.leaderIdx);

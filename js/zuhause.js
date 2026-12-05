@@ -249,6 +249,8 @@ export class Zuhause extends SportHall {
 
   // ---------- Betreten: Familie und Katzen ----------
   onEnter() {
+    // wer mitgekommen ist, ist wieder zu Hause
+    if (this.party.removeGuest()) { this.app.profile.companion = null; this.app.saveProfile(); this.app.hudName?.(); }
     this.makeHousehold();
     this.homeLabels();
   }
@@ -346,6 +348,43 @@ export class Zuhause extends SportHall {
         openFamily(this.app, () => { this.endGame(true); this.makeHousehold(); this.homeLabels(); });
       }
     });
+  }
+
+  // An der Tür: wer aus der Familie kommt mit? (bei einer Figur; Paare sind schon zu zweit)
+  goExit() {
+    if (this.game) this.endGame();
+    const app = this.app, fam = app.profile.family || [];
+    const who = fam.map((m, i) => [m, i]).filter(([m]) => m.role !== 'baby');
+    if (!who.length || this.party.members.length > 1 || app.ui.isOpen()) return super.goExit();
+    sfx.tap();
+    const box = h('div', 'panel family-ask');
+    const tt = h('div', 'intro-text'); tt.appendChild(wordEl('ho.who')); box.appendChild(tt);
+    const row = h('div', 'fam-who');
+    const go = (idx) => {
+      app.ui.closeModal();
+      app.profile.companion = idx; app.saveProfile();
+      if (idx != null) {
+        const p = familyPerson(fam[idx]);
+        this.folks = this.folks.filter(f => f.member !== fam[idx] || (this.scene.remove(f.group), false));
+        this.party.addGuest(p);
+      }
+      app.hudName?.();
+      super.goExit();
+    };
+    const alone = h('button', 'big-btn', '🧍 '); alone.appendChild(wordEl('ho.alone', { cls: 'small' }));
+    onTap(alone, () => { sfx.pop(); go(null); });
+    row.appendChild(alone);
+    for (const [m, i] of who) {
+      const role = ROLES.find(r => r.id === m.role) || ROLES[0];
+      const b = h('button', 'big-btn play', role.icon + ' ');
+      b.appendChild(wordEl((m.name || '').trim() || raw('ho.role.' + role.id), { isKey: false, cls: 'small' }));
+      onTap(b, () => { sfx.pop(); say((m.name || '').trim() || t('ho.role.' + role.id)); go(i); });
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+    box.appendChild(app.ui.closeBtn());
+    app.ui.openModal(box, 'center');
+    sayQueue(t('ho.who'));
   }
 
   homeStar(id) {
@@ -817,4 +856,14 @@ export function askFamily(app, then) {
   onTap(fam, () => { sfx.pop(); openFamily(app, finish); });
   ui.openModal(box, 'center');
   sayQueue(t('ho.ask'));
+}
+
+// Begleitung nach dem Neustart wieder dazuholen (nur bei einer Figur)
+export function applyCompanion(app) {
+  const p = app.profile, idx = p?.companion;
+  app.party?.removeGuest();
+  if (idx == null || !app.party || app.party.members.length > 1) return;
+  const m = (p.family || [])[idx];
+  if (!m || m.role === 'baby') { p.companion = null; return; }
+  app.party.addGuest(familyPerson(m));
 }

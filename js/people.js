@@ -303,6 +303,22 @@ export class Party {
     this.members.forEach(m => { m.isPlayer = m === this.leader; });
     this.followers = this.members.filter(m => m !== this.leader);
   }
+  // Begleitung aus der Familie (läuft mit, wird nie gesteuert)
+  addGuest(p) {
+    this.removeGuest();
+    p.guest = true; this.guest = p;
+    p.position.copy(this.leader.position); p.position.x -= 0.9;
+    this.members.push(p); this.group.add(p.group);
+    this.setLeader(this.leaderIdx);
+  }
+  removeGuest() {
+    const g = this.guest;
+    if (!g) return null;
+    this.members = this.members.filter(m => m !== g);
+    this.group.remove(g.group); this.guest = null;
+    this.setLeader(this.leaderIdx);
+    return g;
+  }
   placeAt(x, z, facing = 0) {
     this.members.forEach((m) => {
       const f = m !== this.leader;
