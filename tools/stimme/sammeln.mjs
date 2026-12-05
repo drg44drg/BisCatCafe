@@ -52,6 +52,12 @@ export async function collect() {
       const word = TEXT[lang]['acc.' + id] ? T('acc.' + id) : low(T('item.' + id));
       if (T('cafe.orderTpl')) addAll(T('cafe.orderTpl').replace('{list}', word));
       addAll(word);
+      // Bausteine für Bestellungen mit mehreren Gerichten: "zwei Kakao", "und einen Muffin"
+      for (const n of [2, 3]) {
+        const q = TEXT[lang]['cafe.qtyTpl'] ? T('cafe.qtyTpl').replace('{n}', T('num.' + n)).replace('{item}', word) : T('num.' + n) + ' ' + word;
+        add(q); add(T('cafe.and') + ' ' + q);
+      }
+      add(T('cafe.and') + ' ' + word);
     }
     if (lang === 'de') {
       for (const g of GESCHICHTEN) {
@@ -67,6 +73,17 @@ export async function collect() {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const all = await collect();
+  const i = process.argv.indexOf('--json');
+  if (i > 0) {
+    // für tools/stimme/erzeugen_frei.py: { de: { speechLang, phrases: { norm: [Text, Text mit Aussprache-Korrektur] } } }
+    globalThis.window = globalThis.window || {};
+    const { _aussprache } = await import('../../js/audio.js');
+    const out = {};
+    for (const [l, { speechLang, phrases }] of Object.entries(all)) {
+      out[l] = { speechLang, phrases: Object.fromEntries([...phrases].map(([k, s]) => [k, [s, _aussprache(s, speechLang)]])) };
+    }
+    writeFileSync(process.argv[i + 1], JSON.stringify(out));
+  }
   for (const [l, { phrases }] of Object.entries(all)) {
     const chars = [...phrases.values()].reduce((a, s) => a + s.length, 0);
     console.log(l, phrases.size, 'Stücke,', chars, 'Zeichen');
