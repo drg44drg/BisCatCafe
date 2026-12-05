@@ -13,12 +13,23 @@ const FREQ = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25];
 const KEY_COL = ['#e8463c', '#ff8f3c', '#ffd23f', '#45b860', '#3cc8c8', '#3c8ce8', '#9a7ec8', '#ff5d8f'];
 const NAMES = { de: ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'], en: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'], pl: ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'] };
 
-// Töne als Index 0–7 (C bis hohes C)
+// Lieder nach Noten: je Zeile ein Notenbogen. Buchstabe = Ton (c = hohes C), Zahl = Länge in Schlägen.
+// beat = Länge eines Schlags in Millisekunden beim Vorspielen.
+const TONE = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, H: 6, c: 7 };
+const parse = (line) => line.split(' ').map(x => ({ n: TONE[x[0]], d: Number(x.slice(1) || 1) }));
 const SONGS = [
-  { id: 'entchen', icon: '🦆', notes: [0, 1, 2, 3, 4, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 3, 3, 3, 3, 2, 2, 1, 1, 1, 1, 0] },
-  { id: 'haenschen', icon: '🎒', notes: [4, 2, 2, 3, 1, 1, 0, 1, 2, 3, 4, 4, 4, 4, 2, 2, 3, 1, 1, 0, 2, 4, 4, 0] },
-  { id: 'weihnacht', icon: '🎄', notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0, 4, 4, 3, 3, 2, 2, 1, 4, 4, 3, 3, 2, 2, 1, 0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] },
-];
+  // Alle meine Entchen (4/4): c d e f | g g | a a a a | g | a a a a | g | f f f f | e e | d d d d | c
+  { id: 'entchen', icon: '🦆', beat: 430, lines: [
+    'C1 D1 E1 F1 G2 G2', 'A1 A1 A1 A1 G4', 'A1 A1 A1 A1 G4', 'F1 F1 F1 F1 E2 E2', 'D1 D1 D1 D1 C4'] },
+  // Hänschen klein (2/4, Zahl in Achteln): g e e | f d d | c d e f | g g g | g e e | f d d | c e g g | c
+  { id: 'haenschen', icon: '🎒', beat: 280, lines: [
+    'G1 E1 E2 F1 D1 D2', 'C1 D1 E1 F1 G1 G1 G2', 'G1 E1 E2 F1 D1 D2', 'C1 E1 G1 G1 C4',
+    'D1 D1 D1 D1 D1 E1 F2', 'E1 E1 E1 E1 E1 F1 G2', 'G1 E1 E2 F1 D1 D2', 'C1 E1 G1 G1 C4'] },
+  // Morgen kommt der Weihnachtsmann (4/4): c c g g a a g | f f e e d d c | g g f f e e d (2x) | Anfang wieder
+  { id: 'weihnacht', icon: '🎄', beat: 470, lines: [
+    'C1 C1 G1 G1 A1 A1 G2', 'F1 F1 E1 E1 D1 D1 C2', 'G1 G1 F1 F1 E1 E1 D2', 'G1 G1 F1 F1 E1 E1 D2',
+    'C1 C1 G1 G1 A1 A1 G2', 'F1 F1 E1 E1 D1 D1 C2'] },
+].map(s => ({ ...s, lines: s.lines.map(parse) }));
 
 const PADS = [
   { id: 'big', icon: '🥁', color: '#e8463c' },
@@ -65,12 +76,15 @@ export function openMusic(app, onStar) {
 }
 
 // ---------- Klavier ----------
+// Ein Lied wird Zeile für Zeile gelernt: oben steht die Zeile als bunte Notenkärtchen
+// (Farbe und Buchstabe wie die Taste, Breite = Länge des Tons). Erst blass, beim richtigen Ton voll.
+// Jede Zeile wird zuerst im richtigen Rhythmus vorgespielt; ▶ spielt sie noch einmal.
 function piano(body, app, big, onDone) {
   const names = NAMES[getLang()] || NAMES.de;
   const songRow = h('div', 'mu-songs');
   const info = h('div', 'mu-info');
   const keys = h('div', 'mu-keys');
-  let song = null, pos = 0;
+  let song = null, line = 0, pos = 0, demoT = [], demoing = false;
   const keyEls = FREQ.map((f, i) => {
     const k = h('button', 'mu-key', `<span>${names[i]}</span>`);
     k.style.setProperty('--k', KEY_COL[i]);
@@ -78,61 +92,95 @@ function piano(body, app, big, onDone) {
     keys.appendChild(k);
     return k;
   });
-  const mark = () => {
+  const hit = (i) => { const k = keyEls[i]; k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit'); };
+  const cur = () => song && song.lines[line];
+  let chipEls = [];
+  const mark = (playing = -1) => {
     keyEls.forEach(k => k.classList.remove('next'));
-    if (song && pos < song.notes.length) keyEls[song.notes[pos]].classList.add('next');
-    info.innerHTML = '';
-    if (song) {
-      const row = h('div', 'mu-dots');
-      song.notes.forEach((n, i) => { const d = h('span', 'mu-dot' + (i < pos ? ' done' : i === pos ? ' now' : '')); d.style.background = i < pos ? KEY_COL[n] : ''; row.appendChild(d); });
-      info.appendChild(row);
-    } else info.appendChild(wordEl('mu.free', { cls: 'small' }));
+    const l = cur();
+    if (l && !demoing && pos < l.length) keyEls[l[pos].n].classList.add('next');
+    chipEls.forEach((c, i) => {
+      c.classList.toggle('done', i < pos);
+      c.classList.toggle('now', !demoing && i === pos);
+      c.classList.toggle('play', i === playing);
+    });
   };
-  const press = (i) => {
-    playNote(FREQ[i]);
-    const k = keyEls[i]; k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit');
-    if (!song) return;
-    if (i === song.notes[pos]) {
-      pos++;
-      if (pos >= song.notes.length) {
-        mark();
-        setTimeout(() => { sayQueue(t('mu.songdone')); onDone(); song = null; songBtns.forEach(b => b.classList.remove('on')); mark(); }, 500);
-        return;
-      }
-    }
+  const build = () => {
+    info.innerHTML = ''; chipEls = [];
+    if (!song) { info.appendChild(wordEl('mu.free', { cls: 'small' })); mark(); return; }
+    const wrap = h('div', 'mu-sheet');
+    const lines = h('div', 'mu-lines');
+    song.lines.forEach((_, i) => lines.appendChild(h('span', 'mu-ln' + (i < line ? ' done' : i === line ? ' now' : ''))));
+    const row = h('div', 'mu-notes');
+    cur().forEach(({ n, d }) => {
+      const c = h('span', 'mu-note', names[n]);
+      c.style.setProperty('--k', KEY_COL[n]);
+      c.style.flexGrow = d;
+      row.appendChild(c); chipEls.push(c);
+    });
+    const again = h('button', 'round-btn mu-again', '▶');
+    again.title = t('mu.listen');
+    onTap(again, () => { sfx.tap(); demo(); });
+    const top = h('div', 'mu-sheet-top'); top.append(lines, again);
+    wrap.append(top, row);
+    info.appendChild(wrap);
     mark();
   };
-  // Lied vorspielen, dann nachspielen
-  const playSong = (s) => {
-    let i = 0;
-    const iv = setInterval(() => {
-      if (song !== s || i >= Math.min(8, s.notes.length)) { clearInterval(iv); return; }
-      playNote(FREQ[s.notes[i]], 0.5);
-      const k = keyEls[s.notes[i]]; k.classList.remove('hit'); void k.offsetWidth; k.classList.add('hit');
-      i++;
-    }, 420);
-    return iv;
+  const stopDemo = () => { demoT.forEach(clearTimeout); demoT = []; demoing = false; };
+  // Zeile im Rhythmus vorspielen: Kärtchen und Taste leuchten mit
+  const demo = (delay = 300) => {
+    stopDemo();
+    const l = cur(); if (!l) return;
+    demoing = true; mark();
+    let at = delay;
+    l.forEach(({ n, d }, i) => {
+      const ms = d * song.beat;
+      demoT.push(setTimeout(() => { playNote(FREQ[n], Math.min(1.4, ms / 1000 + 0.15)); hit(n); mark(i); }, at));
+      at += ms;
+    });
+    demoT.push(setTimeout(() => { demoing = false; mark(); }, at + 150));
   };
-  let demo = null;
+  const press = (i) => {
+    playNote(FREQ[i]); hit(i);
+    if (!song) return;
+    if (demoing) { stopDemo(); mark(); }   // wer selbst spielt, unterbricht das Vorspielen
+    const l = cur();
+    if (i !== l[pos].n) return;           // falsche Töne klingen auch, bringen nur nicht weiter
+    pos++;
+    if (pos < l.length) { mark(); return; }
+    mark();
+    if (line < song.lines.length - 1) {
+      // Zeile geschafft: kurz freuen, dann die nächste vorspielen
+      sfx.pop();
+      demoT.push(setTimeout(() => { line++; pos = 0; build(); demo(500); }, 700));
+      return;
+    }
+    const s = song;
+    demoT.push(setTimeout(() => {
+      if (song !== s) return;
+      sayQueue(t('mu.songdone')); onDone();
+      song = null; songBtns.forEach(b => b.classList.remove('on')); build();
+    }, 500));
+  };
   const songBtns = SONGS.map(s => {
     const b = h('button', 'seg-btn mu-song', `<span class="seg-icon">${s.icon}</span>`);
     b.appendChild(wordEl('mu.' + s.id, { cls: 'small' }));
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      clearInterval(demo);
-      if (song === s) { song = null; b.classList.remove('on'); mark(); return; }
-      song = s; pos = 0;
+      stopDemo();
+      if (song === s) { song = null; b.classList.remove('on'); build(); return; }
+      song = s; line = 0; pos = 0;
       songBtns.forEach(x => x.classList.toggle('on', x === b));
       say(t('mu.' + s.id) + '. ' + t('mu.follow'));
-      mark();
-      demo = setTimeout(() => { demo = playSong(s); }, 1600);
+      build();
+      demo(1800);
     });
     songRow.appendChild(b);
     return b;
   });
   body.append(songRow, info, keys);
-  mark();
-  return () => { clearInterval(demo); clearTimeout(demo); song = null; };
+  build();
+  return () => { stopDemo(); song = null; };
 }
 
 // ---------- Schlagzeug: hören und nachtrommeln ----------
@@ -141,7 +189,14 @@ function drums(body, app, big, onDone) {
   const pads = h('div', 'mu-pads');
   const listen = h('button', 'big-btn mu-listen', '👂 ');
   listen.appendChild(wordEl('mu.listen', { cls: 'small' }));
-  let pattern = [], pos = 0, playing = false, solved = 0, timers = [];
+  // Zwei Arten: frei trommeln (ohne Vorgaben, ohne Stimme) oder Rhythmus nachtrommeln
+  const modes = h('div', 'mu-songs');
+  const freeBtn = h('button', 'seg-btn mu-song', '<span class="seg-icon">🎶</span>');
+  freeBtn.appendChild(wordEl('mu.drumfree', { cls: 'small' }));
+  const copyBtn = h('button', 'seg-btn mu-song', '<span class="seg-icon">👂</span>');
+  copyBtn.appendChild(wordEl('mu.drumcopy', { cls: 'small' }));
+  modes.append(freeBtn, copyBtn);
+  let pattern = [], pos = 0, playing = false, solved = 0, timers = [], free = true;
   const padEls = PADS.map((p, i) => {
     const el = h('button', 'mu-pad', p.icon);
     el.style.setProperty('--k', p.color);
@@ -160,7 +215,7 @@ function drums(body, app, big, onDone) {
     playing = true; pos = 0; showInfo();
     timers.forEach(clearTimeout); timers = [];
     pattern.forEach((n, i) => timers.push(setTimeout(() => { drum(PADS[n].id); flash(n); }, 500 + i * 600)));
-    timers.push(setTimeout(() => { playing = false; say(t('mu.yourturn')); }, 500 + pattern.length * 600));
+    timers.push(setTimeout(() => { playing = false; }, 500 + pattern.length * 600));
   };
   const next = () => {
     const len = Math.min(big ? 3 + solved : 2 + Math.floor(solved / 2), big ? 6 : 4);
@@ -169,25 +224,33 @@ function drums(body, app, big, onDone) {
   };
   const hit = (i) => {
     drum(PADS[i].id); flash(i);
-    if (playing || !pattern.length) return;
+    if (free || playing || !pattern.length) return;
     if (i === pattern[pos]) {
       pos++; showInfo();
       if (pos >= pattern.length) {
         solved++;
-        sfx.chime(); say(t('mu.great'));
+        sfx.chime();
         if (solved === 3) onDone();
         timers.push(setTimeout(next, 1600));
       }
     } else {
       // nicht schlimm: noch einmal vorspielen
       pos = 0; showInfo();
-      say(t('mu.again'));
       timers.push(setTimeout(play, 1200));
     }
   };
   listen.addEventListener('click', (e) => { e.stopPropagation(); play(); });
-  body.append(info, pads, listen);
-  timers.push(setTimeout(next, 900));
+  const setMode = (f) => {
+    free = f; timers.forEach(clearTimeout); timers = []; playing = false; pattern = []; pos = 0;
+    freeBtn.classList.toggle('on', f); copyBtn.classList.toggle('on', !f);
+    listen.style.visibility = f ? 'hidden' : '';
+    info.innerHTML = '';
+    if (!f) timers.push(setTimeout(next, 700));
+  };
+  freeBtn.addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); setMode(true); });
+  copyBtn.addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); setMode(false); });
+  body.append(modes, info, pads, listen);
+  setMode(true);
   return () => { timers.forEach(clearTimeout); timers = []; };
 }
 
