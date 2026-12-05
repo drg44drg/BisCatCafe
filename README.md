@@ -41,7 +41,7 @@ Nach Textänderungen fehlende Aufnahmen kostenlos nachträglich erzeugen
 (braucht `pip install piper-tts` und ffmpeg):
 
     node tools/stimme/sammeln.mjs --json /tmp/phrasen.json
-    python3 tools/stimme/erzeugen_frei.py /tmp/phrasen.json
+    python3 tools/stimme/erzeugen_frei.py /tmp/phrasen.json --tempo 1.2 --satzpause 0.45 --warm
 
 Ohne neue Aufnahmen funktioniert alles trotzdem, neue Texte liest dann die Gerätestimme.
 (`tools/stimme/erzeugen.mjs` wäre die Variante mit Google-Stimmen, braucht ein Google-Konto.)
