@@ -189,8 +189,9 @@ export class Park extends SportHall {
   // ---------- Blumen pflücken ----------
   newFlower() {
     const g = this.game;
-    const visible = this.flowerMeshes.filter(f => f.visible);
-    if (visible.length < 3) this.flowerMeshes.forEach(f => { f.visible = true; });
+    // nachpflanzen, sobald weniger als drei Farben übrig sind
+    const left = new Set(this.flowerMeshes.filter(f => f.visible).map(f => f.userData.color));
+    if (left.size < 3) this.flowerMeshes.forEach(f => { f.visible = true; });
     const cols = [...new Set(this.flowerMeshes.filter(f => f.visible).map(f => f.userData.color))].sort(() => Math.random() - 0.5).slice(0, 3);
     g.cols = cols; g.answer = Math.floor(Math.random() * 3);
     const want = cols[g.answer];

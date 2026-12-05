@@ -207,11 +207,11 @@ export class Hundeschule extends SportHall {
     d.state = 'anim'; d.anim = 'hop'; d.animT = 0; d.animDur = 1.0;
     this.tween(0.9, (k) => { d.position.x = sx + (tx - sx) * k; d.position.z = sz + (tz - sz) * k; d.targetFacing = Math.atan2(tx - sx, tz - sz); }, () => {
       this.hurdle++;
-      g.busy = false;
       if (this.hurdle >= HURDLES.length) {
+        // erst nach dem Zurücklaufen wieder springen lassen
         d.voice(); this.count();
-        setTimeout(() => { if (this.game === g) { this.hurdle = 0; this.dogTo(1.0, -3.6, () => this.dog.faceTowards(10, -3.6)); } }, 900);
-      }
+        setTimeout(() => { if (this.game === g) { this.hurdle = 0; g.busy = false; this.dogTo(1.0, -3.6, () => this.dog.faceTowards(10, -3.6)); } }, 900);
+      } else g.busy = false;
     });
   }
 
