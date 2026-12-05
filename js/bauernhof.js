@@ -1,5 +1,5 @@
 // Der Bauernhof: man kommt mit dem Bus (oder Bus und Zug) hin.
-// Hühner (Eier zählen), Kuh melken, Äpfel pflücken (Farben), Gemüse ernten (Wörter lesen),
+// Hühner (Eier und Küken zählen), Kuh melken, Äpfel pflücken (Farben), Gemüse ernten (Wörter lesen),
 // Pony bürsten und reiten, Schaf scheren, Kartoffeln graben (Zahl lesen, mitzählen),
 // Heu mit dem Traktor holen, Honig beim Imker (Bienen zählen). Bewegungsspiele ohne Stimme.
 // Ein Stern pro Station und Besuch; die Ernte kommt in den Vorrat.
@@ -269,6 +269,7 @@ export class Bauernhof extends SportHall {
   cleanup() {
     this.flying.forEach(o => o.parent?.remove(o)); this.flying = [];
     this.nests.forEach(n => { n.eggs.forEach(e => n.remove(e)); n.eggs = []; });
+    this.chicks?.forEach(c => c.parent?.remove(c)); this.chicks = [];
     this.apples.forEach(a => { a.visible = true; a.position.copy(a.userData.home); });
     this.vegOut.forEach(v => this.field.remove(v)); this.vegOut = [];
     this.wool.forEach(w => { w.visible = true; });
@@ -318,6 +319,9 @@ export class Bauernhof extends SportHall {
   newEggs() {
     const g = this.game;
     this.nests.forEach(n => { n.eggs.forEach(e => n.remove(e)); n.eggs = []; });
+    this.chicks?.forEach(c => c.parent?.remove(c)); this.chicks = [];
+    g.round = (g.round || 0) + 1;
+    if (g.round % 2 === 0) return this.newChicks();
     const add = (nest, k) => { for (let i = 0; i < k; i++) { const e = sphere(0.1, '#fff6e6', 8, 6); e.scale.y = 1.3; at(e, Math.cos(i * 1.25) * 0.22, 0.3, Math.sin(i * 1.25) * 0.22); nest.add(e); nest.eggs.push(e); } };
     if (this.big()) { const a = 1 + Math.floor(Math.random() * 4), b = 1 + Math.floor(Math.random() * 4); add(this.nests[0], a); add(this.nests[1], b); g.n = a + b; this.setTask(`🥚 ${a} + ${b} = ?`, false); }
     else { g.n = 1 + Math.floor(Math.random() * 5); add(this.nests[0], g.n); this.setTask('🥚 ?', false); }
@@ -328,10 +332,34 @@ export class Bauernhof extends SportHall {
     this.btnEls.forEach((k, i) => { k.style.background = '#fff6e6'; k.textContent = String(labels[i]); });
   }
 
+  // jede zweite Runde: Küken zählen, die hinter der Henne herlaufen
+  newChicks() {
+    const g = this.game;
+    const mk = (n, ox) => { for (let i = 0; i < n; i++) {
+      const c = new THREE.Group();
+      c.add(at(sphere(0.13, '#ffe066', 8, 6), 0, 0.14, 0)); c.add(at(sphere(0.09, '#ffe066', 8, 6), 0.1, 0.28, 0));
+      c.add(at(rbox(0.06, 0.03, 0.04, '#ff8f3c', 0.01), 0.2, 0.27, 0));
+      c.scale.setScalar(1.7); c.userData.k = i; c.userData.ox = ox; this.scene.add(c); this.chicks.push(c); } };
+    if (this.big()) { const a = 1 + Math.floor(Math.random() * 4), b = 1 + Math.floor(Math.random() * 4); mk(a, 0); mk(b, 1.6); g.n = a + b; this.setTask(`🐤 ${a} + ${b} = ?`, false); }
+    else { g.n = 1 + Math.floor(Math.random() * 5); mk(g.n, 0); this.setTask('🐤 ?', false); }
+    g.chicks = true;
+    sfx.cluck();
+    sayQueue(t('fm.chickq'));
+    const labels = answerChoices(g.n);
+    g.answer = labels.indexOf(g.n);
+    this.btnEls.forEach((k, i) => { k.style.background = '#fff3c4'; k.textContent = String(labels[i]); });
+  }
+
   pickEggs(i, btn) {
     const g = this.game;
     if (i !== g.answer) { sfx.boing(); this.hop(btn); chat(t('bs.try')); return; }
     g.busy = true; sfx.pop();
+    if (g.chicks) {
+      g.chicks = false; say(String(g.n));
+      this.chicks.forEach((c, k) => { const y0 = c.position.y; setTimeout(() => this.tween(0.35, (q) => { c.position.y = y0 + Math.sin(Math.PI * q) * 0.4; }), k * 120); });
+      setTimeout(() => { if (this.game !== g) return; this.count(); g.busy = false; if (this.game === g) this.newEggs(); }, 1600);
+      return;
+    }
     const eggs = this.nests.flatMap(n => n.eggs);
     const L = this.party.leader;
     let k = 0;
@@ -584,6 +612,12 @@ export class Bauernhof extends SportHall {
     if (this.riding) {
       const L = this.party.leader;
       L.position.y = this.pony.position.y;
+    }
+    for (const c of this.chicks || []) {
+      const u = c.userData, k = time * 0.5 + u.ox;
+      c.position.x = HENS.x - 0.4 + u.ox + Math.sin(k) * 0.8 - u.k * 0.32;
+      c.position.z = HENS.z + 1.6 + Math.cos(k * 0.8) * 0.3 + (u.k % 2) * 0.25;
+      if (!this.game?.busy) c.position.y = Math.max(0, Math.sin(time * 9 + u.k)) * 0.05;
     }
     for (const b of this.beeObjs || []) {
       const u = b.userData, a = time * 2.2 + u.ph;
