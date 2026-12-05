@@ -13,7 +13,8 @@ import { ModeLaden } from './modeladen.js';
 import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
-import { planButton, openPlan } from './tagesplan.js';
+import { planButton, openPlan, planDone } from './tagesplan.js';
+import { Leash } from './leine.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
 import { setLang } from './i18n.js';
 
@@ -253,9 +254,12 @@ function leaveWorld() {
 
 function enterScene(name, from) {
   clearGhosts();
+  app.leashObj?.dispose(); app.leashObj = null;
   if (app.current) app.current.exit();
   app.current = app.scenes[name];
   app.current.enter(from);
+  // Katzen an der Leine kommen überallhin mit, nur im Café sind sie wieder frei
+  if (name !== 'cafe' && app.leash?.length) { app.leashObj = new Leash(app.current.scene, app); planDone(app, 'walk'); }
   resize();
   // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
   if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c), true);
@@ -380,6 +384,7 @@ function loop() {
   time += dt;
   if (app.current) {
     app.current.update(dt, time);
+    app.leashObj?.update(dt, time);
     renderer.render(app.current.scene, app.current.camera);
     app.labels.update(app.current.camera, window.innerWidth, window.innerHeight);
   }
