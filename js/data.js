@@ -1,5 +1,5 @@
 // Sichtbare Versionsnummer (unten im ⚙️-Menü und auf dem Startbildschirm)
-export const APP_VERSION = '2.5';
+export const APP_VERSION = '2.6';
 
 // Spieldaten: Speisekarte, Katzen, Figuren, Farben.
 // Alle Texte stehen in i18n.js, hier nur Schlüssel.
