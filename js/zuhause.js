@@ -1,0 +1,812 @@
+// Zuhause: eine Wohnung auf einem Stockwerk, die Zimmer liegen um einen Flur.
+// Biscat und Eva wohnen hier, die eigene Familie auch (bis zu 10 Personen).
+// Bad mit Schaum, Küche (Katzenfutter), Kinder- und Elternschlafzimmer (Tag beenden),
+// Wohnzimmer (Klavier, Bücher), Esszimmer (Tisch decken), Spielzimmer (Bauklötze, Memory).
+// Grundregel: nirgends nackte Figuren. Wer badet, behält alles an und steckt im Schaum.
+import * as THREE from './vendor/three.module.min.js';
+import { rbox, cyl, sphere, at, pick, rand, iconSprite } from './toy.js';
+import { Cat, coatFor } from './cats.js';
+import { CAT_NAMES } from './data.js';
+import { Person } from './people.js';
+import { randomColors } from './familie.js';
+import { sfx, say, sayQueue, sayLines, stopSpeech, playNote } from './audio.js';
+import { t, raw, wordEl, getLang } from './i18n.js';
+import { ROOM } from './markt.js';
+import { SportHall } from './sport.js';
+import { openMusic } from './musik.js';
+import { openReading } from './leseecke.js';
+import { ensurePlan, planButton, planDone } from './tagesplan.js';
+import { FIGURES } from './data.js';
+
+function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
+const ease = (k) => k * k * (3 - 2 * k);
+
+export const FAMILY_MAX = 10;
+// Wer in der Familie sein kann: Mama, Papa, Mädchen, Junge, Baby (auch zwei Mamas oder zwei Papas)
+export const ROLES = [
+  { id: 'mama', look: 'woman', age: 'adult', icon: '👩' },
+  { id: 'papa', look: 'man', age: 'adult', icon: '👨' },
+  { id: 'girl', look: 'girl', age: 'child', icon: '👧' },
+  { id: 'boy', look: 'boy', age: 'child', icon: '👦' },
+  { id: 'baby', look: 'girl', age: 'child', icon: '👶', baby: true },
+];
+
+const WALL_H = 1.0, WALL_T = 0.16, WALL_C = '#fbf7ee';
+const TUB = { x: -7.2, z: -4.5 };
+const BED = { x: -3.3, z: -4.7 };          // Kinderbett (ein zweites daneben)
+const BIGBED = { x: 7.0, z: -4.5 };
+const CRIB = { x: 5.3, z: -5.1 };
+const BOWLS = [[0.9, -2.9], [1.6, -2.9]];
+const TABLE = { x: 2.25, z: 3.9, w: 2.8, d: 1.3 };
+const TOWER = { x: 7.0, z: 3.4 };
+const PIANO = { x: -0.55, z: 2.9 };
+const BOOKS = { x: -2.4, z: 5.5 };
+const FAMWALL = { x: -6.6, z: 5.5 };
+const SEATS = (() => {
+  const out = [];
+  for (const dz of [-1, 1]) for (const dx of [-1.05, -0.35, 0.35, 1.05]) out.push([TABLE.x + dx, TABLE.z + dz * 1.05, dz < 0 ? 0 : Math.PI]);
+  out.push([TABLE.x - 1.75, TABLE.z, Math.PI / 2], [TABLE.x + 1.75, TABLE.z, -Math.PI / 2]);
+  return out;
+})();
+// Wo die Familie herumsteht, wenn man nach Hause kommt
+const IDLE_SPOTS = [[-2.6, 3.4], [1.2, 2.4], [3.4, 2.4], [5.6, 4.8], [2.6, -3.6], [-1.6, -0.1], [3.6, 0.2], [-6.8, 2.0], [6.4, -2.6], [-2.8, -2.6]];
+const BLOCK_COLS = [
+  { id: 'red', c: '#e8463c', icon: '🟥' }, { id: 'blue', c: '#3c8ce8', icon: '🟦' },
+  { id: 'yellow', c: '#ffc93c', icon: '🟨' }, { id: 'green', c: '#45b860', icon: '🟩' },
+];
+const MEMO = ['🐱', '🐶', '🐰', '🦆', '🐻', '🦊'];
+
+// Gute-Nacht-Geschichten: selbst geschrieben für dieses Spiel
+const STORIES = {
+  de: [
+    ['Der Mond und die Katze', 'Der Mond schaut durchs Fenster.', 'Biscat liegt auf dem Teppich und blinzelt.', 'Der Mond sagt leise: Gute Nacht, kleine Katze.', 'Biscat schnurrt, rollt sich ein und schläft.'],
+    ['Eva zählt Sterne', 'Eva sitzt auf der Fensterbank.', 'Sie zählt die Sterne: eins, zwei, drei.', 'Bei vier gähnt sie ganz groß.', 'Bei fünf sind ihre Augen schon zu.'],
+    ['Das müde Schaf', 'Auf der Wiese steht ein kleines Schaf.', 'Es hat den ganzen Tag gespielt.', 'Jetzt kuschelt es sich ins weiche Gras.', 'Die Grillen singen ein leises Lied. Schlaf gut, Schaf.'],
+    ['Der Teddy wacht', 'Der Teddy sitzt am Bett.', 'Er passt auf, dass alles ruhig ist.', 'Draußen fährt das letzte Auto nach Hause.', 'Alles ist still. Der Teddy lächelt.'],
+    ['Die kleine Wolke', 'Eine kleine Wolke fliegt über die Stadt.', 'Sie sieht das Café, den Spielplatz und die Schule.', 'Überall gehen die Lichter aus.', 'Da legt sich die Wolke auf den Berg und schläft.'],
+  ],
+  en: [
+    ['The moon and the cat', 'The moon looks through the window.', 'Biscat lies on the rug and blinks.', 'The moon says softly: good night, little cat.', 'Biscat purrs, curls up and sleeps.'],
+    ['Eva counts stars', 'Eva sits on the window sill.', 'She counts the stars: one, two, three.', 'At four she yawns a big yawn.', 'At five her eyes are already closed.'],
+    ['The sleepy sheep', 'A little sheep stands in the meadow.', 'It played all day long.', 'Now it snuggles into the soft grass.', 'The crickets sing a quiet song. Sleep well, sheep.'],
+  ],
+  pl: [
+    ['Księżyc i kot', 'Księżyc patrzy przez okno.', 'Biscat leży na dywanie i mruga.', 'Księżyc mówi cicho: dobranoc, mały kotku.', 'Biscat mruczy, zwija się i zasypia.'],
+    ['Ewa liczy gwiazdy', 'Ewa siedzi na parapecie.', 'Liczy gwiazdy: jeden, dwa, trzy.', 'Przy czterech bardzo ziewa.', 'Przy pięciu oczy ma już zamknięte.'],
+    ['Śpiąca owieczka', 'Na łące stoi mała owieczka.', 'Bawiła się cały dzień.', 'Teraz wtula się w miękką trawę.', 'Świerszcze śpiewają cichą piosenkę. Śpij dobrze, owieczko.'],
+  ],
+};
+
+export function familyCount(app) {
+  const fig = FIGURES.find(f => f.id === app.profile?.figure);
+  return (fig ? fig.members.length : 1) + (app.profile?.family || []).length;
+}
+
+// Eine Figur aus der Familie bauen (Babys sind ganz klein und sitzen)
+export function familyPerson(m) {
+  const role = ROLES.find(r => r.id === m.role) || ROLES[0];
+  const look = role.baby ? (m.look || 'girl') : role.look;
+  const p = new Person({ look, age: role.age, colors: m.colors || null });
+  if (role.baby) { p.scale = 0.42; p.body.scale.setScalar(0.42); p.baby = true; }
+  p.member = m;
+  return p;
+}
+
+export class Zuhause extends SportHall {
+  constructor(app) {
+    super(app, { tiles: ['#f1e3cc', '#e8d6ba'], accent: '#c98b5a', street: 'home' });
+    this.prefix = 'ho.';
+    this.helloKey = 'ho.hello';
+    this.stations = {
+      bath: { spot: [TUB.x + 0.2, -2.6], watch: [-5.8, -2.2], buttons: () => [{ id: 'foam', key: 'ho.foam', html: '🫧 ' }, { id: 'duck', html: '🦆' }, { id: 'boat', html: '⛵' }] },
+      kitchen: { spot: [2.4, -2.6], watch: [3.4, -2.0], buttons: () => [{ id: 'food', key: 'ho.food', html: '🥣 ' }] },
+      bed: { spot: [BED.x + 1.1, -2.6], watch: [-1.0, -2.2], buttons: () => [{ id: 'teeth', key: 'ho.teeth', html: '🪥 ' }] },
+      bigbed: { spot: [BIGBED.x - 0.2, -2.4], watch: [5.6, -2.2], buttons: () => [{ id: 'teeth', key: 'ho.teeth', html: '🪥 ' }] },
+      table: { spot: [TABLE.x, 1.9], watch: [0.8, 1.9], buttons: () => [{ id: 'plate', key: 'ho.plate', html: '🍽️ ' }] },
+      blocks: { spot: [TOWER.x - 1.0, TOWER.z], watch: [5.4, 2.4], buttons: () => BLOCK_COLS.map(b => ({ id: b.id, html: b.icon, cls: 'sp-hold' })) },
+      memory: { spot: [8.0, 4.4], watch: [6.8, 5.2], buttons: () => [{ id: 'open', key: 'ho.memory', html: '🃏 ' }] },
+      baby: { spot: [CRIB.x + 0.3, -3.4], watch: [6.4, -2.4], buttons: () => [{ id: 'bottle', key: 'ho.bottle', html: '🍼 ' }] },
+    };
+  }
+
+  goal() { return 1; }
+
+  // ---------- Wohnung bauen ----------
+  build() {
+    const s = this.scene;
+    this.floors();
+    this.walls();
+    // Bad: Wanne, Waschbecken, Spiegel, Entchen
+    const tub = new THREE.Group(); at(tub, TUB.x, 0, TUB.z); s.add(tub);
+    tub.add(at(rbox(2.4, 0.75, 1.3, '#ffffff', 0.3), 0, 0.38, 0));
+    tub.add(at(rbox(2.1, 0.06, 1.0, '#bfe6ff', 0.03), 0, 0.72, 0));
+    tub.add(at(cyl(0.05, 0.05, 0.5, '#c9ced8', 8), -1.05, 0.95, -0.5));
+    tub.traverse(o => { if (o.isMesh) o.userData.station = 'bath'; });
+    this.grid.blockRect(TUB.x - 1.2, TUB.z - 0.65, TUB.x + 1.2, TUB.z + 0.65, 0.1);
+    s.add(at(rbox(1.0, 0.9, 0.6, '#ffffff', 0.1), -5.4, 0.45, -5.6), at(cyl(0.3, 0.25, 0.12, '#dff2ff', 16), -5.4, 0.92, -5.55));
+    s.add(at(rbox(0.9, 1.1, 0.06, '#cfe8f4', 0.04), -5.4, 2.0, -5.95));
+    this.grid.blockRect(-5.9, -5.9, -4.9, -5.3, 0.1);
+    const duck = iconSprite('🦆', 0.45); at(duck, TUB.x + 0.7, 0.95, TUB.z); s.add(duck);
+    // Kinderzimmer: zwei Betten, Spielzeugkiste
+    for (const [dx, col] of [[0, '#ff8fb8'], [2.2, '#8cc8f0']]) this.bed(BED.x + dx, BED.z, 1.1, 2.0, col, 'bed');
+    s.add(at(rbox(1.0, 0.6, 0.6, '#ffc93c', 0.1), -0.8, 0.3, -2.0));
+    this.grid.blockRect(-1.3, -2.3, -0.3, -1.7, 0.1);
+    // Küche: Zeile mit Herd und Spüle, Kühlschrank, Katzennäpfe
+    s.add(at(rbox(3.4, 0.9, 0.8, '#ffffff', 0.08), 1.9, 0.45, -5.5), at(rbox(3.5, 0.08, 0.9, '#c98b5a', 0.03), 1.9, 0.94, -5.5));
+    for (const dx of [-0.25, 0.25]) for (const dz of [-0.2, 0.2]) s.add(at(cyl(0.15, 0.15, 0.03, '#3b3b42', 14), 1.0 + dx, 0.99, -5.5 + dz));
+    s.add(at(rbox(0.7, 0.1, 0.5, '#bfe6ff', 0.03), 2.8, 0.96, -5.5));
+    s.add(at(rbox(0.9, 2.1, 0.8, '#eaf3f7', 0.1), 4.0, 1.05, -5.5));
+    this.grid.blockRect(0.2, -5.9, 4.4, -5.1, 0.1);
+    this.bowls = BOWLS.map(([x, z], i) => {
+      const b = at(cyl(0.22, 0.17, 0.12, i ? '#3c8ce8' : '#ff8fb8', 16), x, 0.06, z); s.add(b);
+      const fill = at(cyl(0.18, 0.18, 0.04, i ? '#8fd3ff' : '#a0603a', 16), x, 0.1, z); fill.scale.set(1, 0.01, 1); s.add(fill);
+      b.userData.station = 'kitchen'; fill.userData.station = 'kitchen';
+      return { b, fill, x, z };
+    });
+    // Elternschlafzimmer: großes Bett, Babybett
+    this.bed(BIGBED.x, BIGBED.z, 2.2, 2.1, '#c9b8f0', 'bigbed');
+    const crib = new THREE.Group(); at(crib, CRIB.x, 0, CRIB.z); s.add(crib);
+    crib.add(at(rbox(1.0, 0.1, 1.2, '#f6e7d0', 0.03), 0, 0.5, 0));
+    for (let k = -0.45; k <= 0.46; k += 0.15) for (const dz of [-0.6, 0.6]) crib.add(at(cyl(0.025, 0.025, 0.55, '#ffffff', 6), k, 0.75, dz));
+    for (const dz of [-0.6, 0.6]) crib.add(at(rbox(1.05, 0.06, 0.08, '#ffffff', 0.02), 0, 1.02, dz));
+    crib.add(at(rbox(0.8, 0.08, 1.0, '#fff1f6', 0.03), 0, 0.58, 0));
+    this.crib = crib;
+    this.grid.blockRect(CRIB.x - 0.55, CRIB.z - 0.65, CRIB.x + 0.55, CRIB.z + 0.65, 0.1);
+    // Wohnzimmer: Sofa, Klavier, Bücherregal mit Sitzsack (kein Fernseher)
+    const sofa = new THREE.Group(); at(sofa, -3.9, 0, 3.5); s.add(sofa);
+    sofa.add(at(rbox(1.0, 0.45, 2.6, '#9fc7a8', 0.15), 0, 0.25, 0), at(rbox(0.35, 0.9, 2.6, '#8fb898', 0.15), -0.35, 0.5, 0));
+    for (const dz of [-1.2, 1.2]) sofa.add(at(rbox(1.0, 0.65, 0.3, '#8fb898', 0.12), 0, 0.35, dz));
+    for (const [dz, c] of [[-0.6, '#ff8fb8'], [0.5, '#ffd23f']]) sofa.add(at(rbox(0.2, 0.45, 0.5, c, 0.12), -0.1, 0.65, dz));
+    this.grid.blockRect(-4.4, 2.2, -3.4, 4.8, 0.1);
+    const piano = new THREE.Group(); at(piano, PIANO.x, 0, PIANO.z); piano.rotation.y = -Math.PI / 2; s.add(piano);
+    piano.add(at(rbox(1.7, 1.25, 0.6, '#3b3340', 0.08), 0, 0.62, 0));
+    piano.add(at(rbox(1.6, 0.06, 0.32, '#ffffff', 0.02), 0, 0.82, 0.42));
+    for (let k = 0; k < 6; k++) piano.add(at(rbox(0.1, 0.05, 0.18, '#1d1a20', 0.01), -0.6 + k * 0.24, 0.86, 0.36));
+    piano.traverse(o => { if (o.isMesh) o.userData.open = 'music'; });
+    this.grid.blockRect(PIANO.x - 0.4, PIANO.z - 0.9, PIANO.x + 0.4, PIANO.z + 0.9, 0.1);
+    const shelf = new THREE.Group(); at(shelf, BOOKS.x, 0, BOOKS.z); s.add(shelf);
+    shelf.add(at(rbox(2.2, 1.2, 0.45, '#c98b5a', 0.06), 0, 0.6, 0));
+    const bc = ['#e8463c', '#3c8ce8', '#ffc93c', '#45b860', '#9a7ec8', '#ff8f3c'];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) shelf.add(at(rbox(0.16, 0.42, 0.3, bc[(i + r) % bc.length], 0.03), -0.85 + i * 0.21, 0.32 + r * 0.55, 0.06));
+    shelf.add(at(sphere(0.45, '#ffb3c6', 14, 10), 1.6, 0.3, -0.4));
+    shelf.traverse(o => { if (o.isMesh) o.userData.open = 'read'; });
+    this.grid.blockRect(BOOKS.x - 1.1, BOOKS.z - 0.3, BOOKS.x + 1.1, BOOKS.z + 0.3, 0.1);
+    // Esszimmer: Tisch mit bis zu zehn Stühlen
+    const tab = new THREE.Group(); at(tab, TABLE.x, 0, TABLE.z); s.add(tab);
+    tab.add(at(rbox(TABLE.w, 0.1, TABLE.d, '#e3c08f', 0.04), 0, 0.78, 0));
+    for (const dx of [-1.25, 1.25]) for (const dz of [-0.5, 0.5]) tab.add(at(cyl(0.05, 0.05, 0.75, '#b98a5a', 8), dx, 0.38, dz));
+    tab.traverse(o => { if (o.isMesh) o.userData.station = 'table'; });
+    for (const [x, z, f] of SEATS) {
+      const ch = new THREE.Group(); at(ch, x, 0, z); ch.rotation.y = f; s.add(ch);
+      ch.add(at(rbox(0.45, 0.08, 0.45, '#ffffff', 0.03), 0, 0.48, 0), at(rbox(0.45, 0.5, 0.07, '#ffffff', 0.03), 0, 0.75, -0.2));
+      for (const dx of [-0.18, 0.18]) for (const dz of [-0.18, 0.18]) ch.add(at(cyl(0.03, 0.03, 0.46, '#b98a5a', 6), dx, 0.23, dz));
+    }
+    this.grid.blockRect(TABLE.x - TABLE.w / 2, TABLE.z - TABLE.d / 2, TABLE.x + TABLE.w / 2, TABLE.z + TABLE.d / 2, 0.15);
+    this.lamp = at(sphere(0.3, '#fff3c4', 14, 10), TABLE.x, 2.6, TABLE.z); s.add(this.lamp);
+    // Spielzimmer: Teppich, Kindertisch fürs Memory, Kiste mit Klötzen
+    const kt = new THREE.Group(); at(kt, 8.0, 0, 5.3); s.add(kt);
+    kt.add(at(rbox(1.4, 0.08, 0.9, '#ffd23f', 0.03), 0, 0.5, 0));
+    for (const dx of [-0.6, 0.6]) for (const dz of [-0.35, 0.35]) kt.add(at(cyl(0.04, 0.04, 0.5, '#ffffff', 6), dx, 0.25, dz));
+    for (let i = 0; i < 4; i++) kt.add(at(rbox(0.22, 0.02, 0.3, '#ffffff', 0.01), -0.45 + i * 0.3, 0.55, 0));
+    kt.traverse(o => { if (o.isMesh) o.userData.station = 'memory'; });
+    this.grid.blockRect(7.3, 4.85, 8.7, 5.75, 0.1);
+    const box = at(rbox(0.9, 0.5, 0.6, '#3c8ce8', 0.08), 8.3, 0.25, 2.0); box.userData.station = 'blocks'; s.add(box);
+    for (let i = 0; i < 3; i++) { const b = at(rbox(0.28, 0.28, 0.28, BLOCK_COLS[i].c, 0.04), 8.05 + i * 0.25, 0.6, 2.0); b.userData.station = 'blocks'; s.add(b); }
+    this.grid.blockRect(7.85, 1.7, 8.75, 2.3, 0.1);
+    this.towerBase = at(rbox(1.0, 0.04, 1.0, '#ffffff', 0.02), TOWER.x, 0.03, TOWER.z); this.towerBase.userData.station = 'blocks'; s.add(this.towerBase);
+    // Flur: Garderobe und die Familienwand
+    s.add(at(rbox(0.12, 1.7, 0.12, '#b98a5a', 0.03), -8.5, 0.85, 1.9));
+    for (const [dz, c] of [[-0.25, '#e8463c'], [0.25, '#3c8ce8']]) s.add(at(sphere(0.22, c, 10, 8), -8.4, 1.4, 1.9 + dz));
+    const fam = new THREE.Group(); at(fam, FAMWALL.x, 0, FAMWALL.z); fam.rotation.x = -0.35; s.add(fam);
+    fam.add(at(rbox(1.5, 1.0, 0.1, '#c98b5a', 0.06), 0, 1.0, 0), at(rbox(1.3, 0.8, 0.12, '#fff8ee', 0.04), 0, 1.0, 0.01));
+    const famIcon = iconSprite('👪', 0.75); at(famIcon, 0, 1.0, 0.2); fam.add(famIcon);
+    fam.traverse(o => { if (o.isMesh || o.isSprite) o.userData.open = 'family'; });
+    this.grid.blockRect(FAMWALL.x - 0.8, FAMWALL.z - 0.2, FAMWALL.x + 0.8, FAMWALL.z + 0.2, 0.1);
+    // Körbchen für Biscat und Eva im Flur
+    s.add(at(cyl(0.45, 0.4, 0.2, '#ff8fb8', 18), 4.2, 0.1, -0.2), at(cyl(0.45, 0.4, 0.2, '#8cc8f0', 18), -3.2, 0.1, 0.2));
+  }
+
+  floors() {
+    const s = this.scene;
+    const rugs = [
+      [-6.75, -3.6, 4.5, 4.8, '#e6f3f8'], [-2.25, -3.6, 4.5, 4.8, '#fbe3ea'], [2.25, -3.6, 4.5, 4.8, '#f4f1e8'], [6.75, -3.6, 4.5, 4.8, '#ece6f6'],
+      [-2.25, 3.6, 4.5, 4.8, '#e9f2e4'], [2.25, 3.6, 4.5, 4.8, '#f6ead8'], [6.75, 3.6, 4.5, 4.8, '#fff4c9'],
+    ];
+    for (const [x, z, w, d, c] of rugs) { const r = rbox(w - 0.1, 0.02, d - 0.1, c, 0.01); at(r, x, 0.01, z); s.add(r); }
+    // kleine Teppiche
+    s.add(at(cyl(1.2, 1.2, 0.02, '#ffb3c6', 24), 6.2, 0.03, 3.6), at(rbox(1.6, 0.02, 1.0, '#9fc7a8', 0.01), -2.2, 0.03, 3.6));
+  }
+
+  walls() {
+    const s = this.scene;
+    const seg = (x0, z0, x1, z1) => {
+      const horiz = Math.abs(z1 - z0) < 0.01;
+      const w = horiz ? x1 - x0 : WALL_T, d = horiz ? WALL_T : z1 - z0;
+      const wall = rbox(w, WALL_H, d, WALL_C, 0.04); at(wall, (x0 + x1) / 2, WALL_H / 2, (z0 + z1) / 2); s.add(wall);
+      const cap = rbox(w + 0.02, 0.06, d + 0.02, '#c98b5a', 0.02); at(cap, (x0 + x1) / 2, WALL_H + 0.03, (z0 + z1) / 2); s.add(cap);
+      this.grid.blockRect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), 0.15);
+    };
+    // hinten: Bad | Kinderzimmer | Küche | Eltern, Türen zum Flur
+    for (const [a, b] of [[-9, -7.55], [-5.95, -3.05], [-1.45, 1.45], [3.05, 5.95], [7.55, 9]]) seg(a, -1.2, b, -1.2);
+    for (const x of [-4.5, 0, 4.5]) seg(x, -6, x, -1.2);
+    // vorne: Flur offen | Wohnzimmer | Esszimmer | Spielzimmer
+    for (const [a, b] of [[-4.5, -3.05], [-1.45, 1.45], [3.05, 5.95], [7.55, 9]]) seg(a, 1.2, b, 1.2);
+    for (const x of [-4.5, 0, 4.5]) seg(x, 1.2, x, 6);
+  }
+
+  bed(x, z, w, d, color, station) {
+    const g = new THREE.Group(); at(g, x, 0, z); this.scene.add(g);
+    g.add(at(rbox(w, 0.4, d, '#e3c08f', 0.08), 0, 0.2, 0));
+    g.add(at(rbox(w - 0.1, 0.18, d - 0.1, '#ffffff', 0.08), 0, 0.48, 0));
+    g.add(at(rbox(w, 0.9, 0.12, '#e3c08f', 0.05), 0, 0.45, -d / 2));
+    g.add(at(rbox(w * 0.7, 0.14, 0.4, '#fff8ee', 0.07), 0, 0.62, -d / 2 + 0.35));
+    const quilt = rbox(w - 0.05, 0.08, d * 0.6, color, 0.04); at(quilt, 0, 0.6, d * 0.18); g.add(quilt);
+    g.traverse(o => { if (o.isMesh) o.userData.station = station; });
+    this.grid.blockRect(x - w / 2, z - d / 2, x + w / 2, z + d / 2, 0.1);
+    return g;
+  }
+
+  // ---------- Betreten: Familie und Katzen ----------
+  onEnter() {
+    this.makeHousehold();
+    this.homeLabels();
+  }
+
+  // Schilder über den Zimmern (Baby nur, wenn eins in der Familie ist)
+  homeLabels() {
+    const app = this.app;
+    (this.homeLabelHandles || []).forEach(l => { l.remove(); const i = this.labels.indexOf(l); if (i >= 0) this.labels.splice(i, 1); });
+    this.homeLabelHandles = []; this.stationLabels = [];
+    const list = [
+      ['🛁', 'ho.bath', TUB.x, 2.0, TUB.z, 'bath'], ['🥣', 'ho.kitchen', 2.5, 1.6, -3.4, 'kitchen'],
+      ['🌙', 'ho.bed', BED.x + 0.9, 2.3, BED.z - 0.4, 'bed'], ['🍽️', 'ho.table', TABLE.x, 2.0, TABLE.z, 'table'],
+      ['🧱', 'ho.blocks', TOWER.x, 2.9, TOWER.z - 0.4, 'blocks'], ['🃏', 'ho.memory', 8.0, 1.1, 5.7, 'memory'],
+      ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'],
+    ];
+    if (this.babies.length) list.push(['👶', 'ho.baby', CRIB.x, 2.0, CRIB.z, 'baby']);
+    for (const [icon, key, x, y, z, what] of list) {
+      const a = new THREE.Object3D(); a.position.set(x, y, z); this.scene.add(a);
+      const el = app.ui.signLabel(icon, key, () => what[0] === '@' ? this.openThing(what.slice(1)) : this.start(what));
+      el.classList.add('home-label');
+      this.stationLabels.push(el);
+      const l = app.labels.add(el, a);
+      this.labels.push(l); this.homeLabelHandles.push(l);
+    }
+  }
+
+  makeHousehold() {
+    const s = this.scene, app = this.app;
+    (this.folks || []).forEach(p => s.remove(p.group));
+    (this.cats || []).forEach(c => s.remove(c.group));
+    this.folks = []; this.babies = [];
+    const fam = app.profile.family || [];
+    let spot = 0;
+    fam.forEach((m) => {
+      const p = familyPerson(m);
+      if (p.baby) {
+        const i = this.babies.length;
+        if (i === 0) { p.position.set(CRIB.x, 0.4, CRIB.z); p.setPose('sit'); p.sitHeight = 0.62; }
+        else { p.position.set(5.6 + (i % 3) * 0.6, 0, 5.0 - Math.floor(i / 3) * 0.6); p.setPose('sit'); p.sitHeight = 0.3; }
+        p.position.y = 0;
+        p.facing = p.targetFacing = 0; p.group.rotation.y = 0;
+        p.group.traverse(o => { if (o.isMesh) o.userData.station = 'baby'; });
+        this.babies.push(p);
+      } else {
+        const [x, z] = IDLE_SPOTS[spot++ % IDLE_SPOTS.length];
+        p.position.set(x, 0, z); p.facing = p.targetFacing = rand(-0.6, 0.6); p.group.rotation.y = p.facing;
+        p.idleT = rand(3, 9);
+      }
+      s.add(p.group); this.folks.push(p);
+    });
+    // Biscat und Eva wohnen hier
+    this.cats = ['Biscat', 'Eva'].map((n, i) => {
+      const c = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), (from, to) => this.grid.find(from, to));
+      const col = app.profile.collars?.[n]; if (col) c.setCollar(col);
+      const st = app.profile.catStyle?.[n]; if (st) c.setStyle(st);
+      c.position.set(i ? -3.2 : 4.2, 0, i ? 0.2 : -0.2);
+      s.add(c.group);
+      return c;
+    });
+  }
+
+  freeSpot() {
+    for (let k = 0; k < 20; k++) {
+      const x = rand(ROOM.x0 + 1, ROOM.x1 - 1), z = rand(ROOM.z0 + 1, ROOM.z1 - 1);
+      if (this.grid.free(x, z)) return new THREE.Vector3(x, 0, z);
+    }
+    return null;
+  }
+
+  onTap(hit) {
+    if (this.app.ui.isOpen()) return;
+    let o = hit.object, ud = {};
+    while (o) { Object.assign(ud, { ...o.userData, ...ud }); o = o.parent; }
+    if (!this.game && ud.open) return this.openThing(ud.open);
+    if (!this.game && ud.station === 'baby' && !this.babies.length) return;
+    super.onTap(hit);
+  }
+
+  // Klavier, Bücher und Familienwand öffnen ein Fenster (kein Spiel mit Leiste)
+  openThing(what) {
+    if (this.game) this.endGame(true);
+    sfx.tap();
+    const spot = { music: [PIANO.x - 1.0, PIANO.z], read: [BOOKS.x, BOOKS.z - 1.1], family: [FAMWALL.x, FAMWALL.z - 1.1] }[what];
+    say(t({ music: 'ho.piano', read: 'ho.books', family: 'ho.family' }[what]));
+    this.walk(spot[0], spot[1], () => {
+      const L = this.party.leader;
+      if (what === 'music') {
+        L.faceTowards(PIANO.x, PIANO.z);
+        openMusic(this.app, (inst) => this.homeStar('music.' + inst));
+      } else if (what === 'read') {
+        L.faceTowards(BOOKS.x, BOOKS.z);
+        openReading(this.app.ui, this.app, { onRead: () => { planDone(this.app, 'read'); this.homeStar('read'); } });
+      } else {
+        L.faceTowards(FAMWALL.x, FAMWALL.z);
+        openFamily(this.app, () => { this.endGame(true); this.makeHousehold(); this.homeLabels(); });
+      }
+    });
+  }
+
+  homeStar(id) {
+    const p = this.app.profile;
+    if (this.stars[id]) return;
+    this.stars[id] = true;
+    p.coins += 1; this.app.ui.setCoins(p.coins); this.app.ui.flyCoins(1); this.app.saveProfile();
+    sayQueue(t('pg.great') + ' ' + t('pg.star'));
+  }
+
+  // ---------- Spiele ----------
+  begin(type) {
+    const g = this.game, big = this.app.profile.level === 'big';
+    this.planId = { bath: 'bathe', kitchen: 'feed', table: 'table', blocks: 'play', memory: 'play' }[type] || 'none';
+    g.k = 0; g.objs = [];
+    const L = this.party.leader;
+    if (type === 'bath') {
+      g.need = big ? 9 : 6;
+      // erst Schaum, dann steigt man hinein: man sieht nur noch Kopf und Schultern
+      g.neck = 0.5 + 0.72 * L.scale;
+      this.foam(g, 16, g.neck);
+      this.plant(L, TUB.x - 0.2, 0, TUB.z, Math.PI / 2);
+      L.setPose('sit'); L.sitHeight = 0.5;
+      this.counterEl.textContent = `0/${g.need}`;
+      this.setTask(raw('ho.q.bath').replace('{n}', g.need));
+    } else if (type === 'kitchen') {
+      g.step = 'food'; g.need = 3;
+      L.faceTowards(BOWLS[0][0], BOWLS[0][1]);
+      this.bowls.forEach(b => b.fill.scale.set(1, 0.01, 1));
+      this.counterEl.textContent = `0/${g.need}`;
+      this.setTask(raw('ho.q.food').replace('{n}', g.need));
+    } else if (type === 'bed' || type === 'bigbed') {
+      g.step = 'teeth'; g.need = 4;
+      L.faceTowards(L.position.x, 6);
+      this.counterEl.textContent = `0/${g.need}`;
+      this.setTask(t('ho.q.teeth'));
+    } else if (type === 'table') {
+      // so viele Teller, wie Leute zu Hause wohnen (Babys bekommen ein Fläschchen)
+      const n = this.party.members.length + (this.app.profile.family || []).filter(m => m.role !== 'baby').length;
+      g.need = Math.min(SEATS.length, Math.max(2, n));
+      g.step = 'plate'; g.cups = big;
+      (this.plates || []).forEach(o => this.scene.remove(o)); this.plates = [];
+      L.faceTowards(TABLE.x, TABLE.z);
+      this.counterEl.textContent = `0/${g.need}`;
+      this.setTask(raw('ho.q.plate').replace(/\{n\}/g, g.need));
+    } else if (type === 'blocks') {
+      (this.tower || []).forEach(o => this.scene.remove(o)); this.tower = [];
+      g.need = big ? 8 : 5;
+      g.pattern = big ? [pick(BLOCK_COLS), pick(BLOCK_COLS.filter(b => b !== BLOCK_COLS[0]))] : null;
+      if (g.pattern && g.pattern[0] === g.pattern[1]) g.pattern[1] = BLOCK_COLS.find(b => b !== g.pattern[0]);
+      L.faceTowards(TOWER.x, TOWER.z);
+      this.counterEl.textContent = `0/${g.need}`;
+      if (g.pattern) this.setTask(raw('ho.q.pattern').replace('{a}', g.pattern[0].icon).replace('{b}', g.pattern[1].icon), false), sayQueue(t('ho.q.patternSay'));
+      else this.setTask(raw('ho.q.blocks').replace('{n}', g.need));
+    } else if (type === 'memory') {
+      L.faceTowards(8.0, 5.3);
+      this.counterEl.textContent = '🃏';
+      this.setTask(t('ho.q.memory'));
+      this.memory();
+    } else if (type === 'baby') {
+      const b = this.babies[0];
+      if (!b) return;
+      g.step = 'bottle'; g.need = 4; g.baby = b;
+      L.faceTowards(CRIB.x, CRIB.z);
+      this.counterEl.textContent = `0/${g.need}`;
+      this.setTask(raw('ho.q.bottle').replace('{n}', g.need));
+    }
+  }
+
+  foam(g, n, neck) {
+    for (let i = 0; i < n; i++) this.addFoam(g, neck);
+  }
+  addFoam(g, neck = 1.0) {
+    const r = 0.22 + Math.random() * 0.1;
+    const f = sphere(r, Math.random() < 0.3 ? '#e8f6ff' : '#ffffff', 10, 8);
+    const a = Math.random() * Math.PI * 2, d = Math.random() * 0.55;
+    // dicht um die Mitte und bis zum Hals: nur der Kopf schaut heraus
+    at(f, TUB.x - 0.2 + Math.cos(a) * d * 1.3, 0.7 + Math.random() * Math.max(0.05, neck - 0.92), TUB.z + Math.sin(a) * d * 0.8);
+    this.scene.add(f); g.objs.push(f);
+  }
+
+  press(id, btn) {
+    const g = this.game;
+    if (!g || g.busy) return;
+    const type = g.type;
+    if (type === 'bath') return this.pressBath(id, btn);
+    if (type === 'kitchen') return this.pressKitchen(btn);
+    if (type === 'bed' || type === 'bigbed') return this.pressBed(id, btn);
+    if (type === 'table') return this.pressTable(btn);
+    if (type === 'blocks') return this.pressBlocks(id, btn);
+    if (type === 'memory') return this.memory();
+    if (type === 'baby') return this.pressBaby(id, btn);
+  }
+
+  tapStation(ud) {
+    const g = this.game;
+    if (!g) return;
+    if (['bath', 'kitchen', 'table'].includes(g.type) || ((g.type === 'bed' || g.type === 'bigbed') && g.step === 'teeth') || (g.type === 'baby' && g.step !== 'fresh')) this.press(g.step || 'foam', this.btnEls[0]);
+  }
+
+  tick(done) {
+    const g = this.game;
+    g.k++;
+    this.counterEl.textContent = `${g.k}/${g.need}`;
+    say(String(g.k));
+    if (g.k >= g.need) { g.busy = true; setTimeout(() => { if (this.game === g) { g.busy = false; done(); } }, 700); }
+  }
+
+  pressBath(id, btn) {
+    const g = this.game, L = this.party.leader;
+    sfx.pop(); this.hop(btn);
+    if (id === 'foam') { this.addFoam(g, g.neck); this.addFoam(g, g.neck); }
+    else {
+      const sp = iconSprite(id === 'duck' ? '🦆' : '⛵', 0.5);
+      at(sp, TUB.x - 0.9 + Math.random() * 1.6, 1.0, TUB.z + (Math.random() - 0.5) * 0.6); this.scene.add(sp); g.objs.push(sp);
+      if (id === 'duck') sfx.boing();
+    }
+    this.sparkle(L.position.x, 1.6, L.position.z, '🫧');
+    this.tick(() => {
+      sayQueue(t('ho.rinse')); sfx.chime();
+      g.busy = true;
+      this.tween(1.4, (k) => g.objs.forEach(o => { o.material.transparent = true; o.material.opacity = 1 - k; o.position.y -= 0.003; }), () => {
+        g.objs.forEach(o => this.scene.remove(o)); g.objs = [];
+        // heraus aus der Wanne, in ein warmes Handtuch
+        L.setPose('stand'); L.sitHeight = undefined;
+        this.plant(L, TUB.x + 0.4, 0, TUB.z + 1.3, 0);
+        const towel = iconSprite('🧺', 0.5); at(towel, L.position.x + 0.5, 0.9, L.position.z); this.scene.add(towel); g.objs.push(towel);
+        this.reward();
+        setTimeout(() => { if (this.game === g) this.endGame(); }, 3000);
+      });
+    });
+  }
+
+  pressKitchen(btn) {
+    const g = this.game;
+    sfx.pop(); this.hop(btn);
+    const bowl = this.bowls[g.step === 'food' ? 0 : 1];
+    bowl.fill.scale.set(1, (g.k + 1) / g.need, 1); bowl.fill.position.y = 0.06 + 0.06 * (g.k + 1) / g.need;
+    this.sparkle(bowl.x, 0.5, bowl.z, g.step === 'food' ? '🐟' : '💧');
+    this.tick(() => {
+      if (g.step === 'food') {
+        g.step = 'water'; g.k = 0;
+        this.showBar('kitchen', [{ id: 'water', key: 'ho.water', html: '💧 ' }]);
+        this.counterEl.textContent = `0/${g.need}`;
+        this.setTask(raw('ho.q.water').replace('{n}', g.need));
+        return;
+      }
+      // Biscat und Eva kommen zum Fressen
+      g.busy = true;
+      sayQueue(t('ho.catsCome'));
+      this.cats.forEach((c, i) => {
+        c.busy = true;
+        c.goTo(this.bowls[i].x, this.bowls[i].z + 0.45, () => {
+          c.faceTowards(this.bowls[i].x, this.bowls[i].z);
+          c.play('eat', 3, () => { c.fulfil('food', 0.6); c.fulfil('water', 0.6); c.busy = false; });
+          sfx.munch();
+          setTimeout(() => { sfx.purr(2); this.sparkle(c.position.x, 0.9, c.position.z, '💖'); }, 1500);
+        }, 2.2);
+      });
+      setTimeout(() => {
+        if (this.game !== g) return;
+        this.reward();
+        setTimeout(() => { if (this.game === g) this.endGame(); }, 2500);
+      }, 4200);
+    });
+  }
+
+  pressBed(id, btn) {
+    const g = this.game, L = this.party.leader;
+    if (g.step === 'teeth') {
+      sfx.pop(); this.hop(btn);
+      this.sparkle(L.position.x, 1.0 + L.scale * 0.9, L.position.z + 0.3, pick(['🫧', '✨']));
+      return this.tick(() => {
+        g.step = 'story';
+        // ins Bett kuscheln
+        const b = g.type === 'bed' ? BED : BIGBED;
+        L.setPose('stand');
+        L.group.rotation.order = 'YXZ';
+        this.plant(L, b.x, 0.62, b.z + (g.type === 'bed' ? 0.65 : 0.95), 0);
+        L.group.rotation.x = -Math.PI / 2;
+        this.showBar(g.type, [{ id: 'story', key: 'ho.story', html: '📖 ' }]);
+        this.counterEl.textContent = '📖';
+        this.setTask(t('ho.q.story'));
+      });
+    }
+    if (g.step === 'story') { sfx.pop(); return this.story(); }
+    if (g.step === 'light') { g.busy = true; sfx.tap(); return this.night(); }
+  }
+
+  // Gute-Nacht-Geschichte vorlesen, dann Licht aus
+  story() {
+    const g = this.game, ui = this.app.ui;
+    const list = STORIES[getLang()] || STORIES.de;
+    const p = this.app.profile;
+    p.storyIdx = ((p.storyIdx ?? -1) + 1) % list.length; this.app.saveProfile();
+    const [title, ...lines] = list[p.storyIdx];
+    const box = h('div', 'panel night-story');
+    box.appendChild(h('div', 'ns-moon', '🌙'));
+    const tt = h('div', 'ns-title'); tt.appendChild(wordEl(title, { isKey: false })); box.appendChild(tt);
+    const els = lines.map(l => { const e = h('p', 'ns-line'); e.appendChild(wordEl(l, { isKey: false, cls: 'small' })); box.appendChild(e); return e; });
+    const go = h('button', 'big-btn play', '💡 '); go.appendChild(wordEl('ho.lightOff', { cls: 'small' }));
+    box.appendChild(go);
+    ui.openModal(box, 'center');
+    stopSpeech();
+    sayLines([title, ...lines], { onLine: (i) => els.forEach((e, k) => e.classList.toggle('now', k === i - 1)) });
+    onTap(go, () => { stopSpeech(); ui.closeModal(); if (this.game === g) { g.step = 'light'; g.busy = true; this.night(); } });
+  }
+
+  night() {
+    const g = this.game, app = this.app;
+    const ov = h('div', 'night-ov', '<span class="night-moon">🌙</span><span class="night-stars">✨ ⭐ ✨</span><span class="night-z">💤</span>');
+    document.body.appendChild(ov);
+    requestAnimationFrame(() => ov.classList.add('on'));
+    this.counterEl.textContent = '🌙';
+    sayQueue(t('ho.goodnight'));
+    setTimeout(() => {
+      ov.classList.add('day');
+      ov.innerHTML = '<span class="night-moon">☀️</span>';
+      sfx.chime();
+      // neuer Tag: neuer Tagesplan, neue Katzen im Café
+      const p = app.profile;
+      p.plan = null; p.days = (p.days || 0) + 1;
+      ensurePlan(app); planButton(app);
+      app.todayCats = null;
+      app.saveProfile();
+      sayQueue(t('ho.morning'));
+      setTimeout(() => {
+        ov.classList.remove('on');
+        setTimeout(() => ov.remove(), 700);
+        if (this.game !== g) return;
+        this.reward();
+        setTimeout(() => { if (this.game === g) this.endGame(); }, 1800);
+      }, 2200);
+    }, 4500);
+  }
+
+  pressTable(btn) {
+    const g = this.game;
+    sfx.pop(); this.hop(btn);
+    const [x, z] = SEATS[g.k];
+    const dz = z > TABLE.z ? -0.35 : z < TABLE.z ? 0.35 : 0, dx = Math.abs(x - TABLE.x) > 1.5 ? (x > TABLE.x ? -0.35 : 0.35) : 0;
+    if (g.step === 'plate') {
+      const pl = cyl(0.2, 0.17, 0.04, '#ffffff', 18); at(pl, x + dx, 0.86, z + dz); this.scene.add(pl); this.plates.push(pl);
+      const rim = cyl(0.13, 0.13, 0.045, pick(['#ffb3c6', '#bfe6ff', '#ffe3a3']), 16); at(rim, x + dx, 0.865, z + dz); this.scene.add(rim); this.plates.push(rim);
+    } else {
+      const cup = cyl(0.08, 0.07, 0.18, pick(['#e8463c', '#3c8ce8', '#ffc93c', '#45b860']), 12); at(cup, x + dx * 0.4 + 0.25, 0.92, z + dz * 0.4); this.scene.add(cup); this.plates.push(cup);
+    }
+    this.tick(() => {
+      if (g.step === 'plate' && g.cups) {
+        g.step = 'cup'; g.k = 0;
+        this.showBar('table', [{ id: 'cup', key: 'ho.cup', html: '🥤 ' }]);
+        this.counterEl.textContent = `0/${g.need}`;
+        this.setTask(raw('ho.q.cup').replace(/\{n\}/g, g.need));
+        return;
+      }
+      // Essen kommt auf den Tisch
+      const pot = cyl(0.3, 0.25, 0.3, '#e8743c', 16); at(pot, TABLE.x, 0.98, TABLE.z); this.scene.add(pot); this.plates.push(pot);
+      this.sparkle(TABLE.x, 1.5, TABLE.z, '😋');
+      sayQueue(t('ho.enjoy'));
+      this.reward();
+      setTimeout(() => { if (this.game === g) this.endGame(); }, 2600);
+    });
+  }
+
+  pressBlocks(id, btn) {
+    const g = this.game;
+    const col = BLOCK_COLS.find(b => b.id === id);
+    if (g.pattern) {
+      const want = g.pattern[g.k % 2];
+      if (col !== want) { sfx.boing(); this.hop(btn); say(t('ho.q.patternSay')); return; }
+    }
+    sfx.pop(); this.hop(btn);
+    const b = rbox(0.5, 0.3, 0.5, col.c, 0.05);
+    const y = 0.2 + g.k * 0.3;
+    at(b, TOWER.x + (Math.random() - 0.5) * 0.06, y + 1.2, TOWER.z); b.rotation.y = (Math.random() - 0.5) * 0.3;
+    this.scene.add(b); this.tower.push(b);
+    this.tween(0.35, (k) => { b.position.y = y + 1.2 * (1 - ease(k)); });
+    this.tick(() => {
+      this.sparkle(TOWER.x, 0.4 + g.need * 0.3, TOWER.z, '🎉');
+      sayQueue(t('ho.tower'));
+      this.reward();
+      setTimeout(() => { if (this.game === g) this.endGame(); }, 2600);
+    });
+  }
+
+  // Memory: Kärtchen paarweise aufdecken, nichts geht verloren
+  memory() {
+    const g = this.game, ui = this.app.ui, big = this.app.profile.level === 'big';
+    const pairs = big ? 4 : 3;
+    const icons = [...MEMO].sort(() => Math.random() - 0.5).slice(0, pairs);
+    const cards = [...icons, ...icons].sort(() => Math.random() - 0.5);
+    const box = h('div', 'panel memo-panel');
+    const tt = h('div', 'set-title', '🃏 '); tt.appendChild(wordEl('ho.memory')); box.appendChild(tt);
+    const grid = h('div', 'memo-grid' + (big ? ' big' : ''));
+    let open = [], found = 0, lock = false;
+    cards.forEach((ic) => {
+      const c = h('button', 'memo-card', `<span class="memo-back">🐾</span><span class="memo-front">${ic}</span>`);
+      onTap(c, () => {
+        if (lock || c.classList.contains('up')) return;
+        sfx.tap(); c.classList.add('up'); open.push([c, ic]);
+        if (open.length < 2) return;
+        const [[a, x], [b, y]] = open; open = [];
+        if (x === y) {
+          a.classList.add('found'); b.classList.add('found'); sfx.chime(); found++;
+          if (found === pairs) setTimeout(() => {
+            ui.closeModal();
+            if (this.game !== g) return;
+            this.counterEl.textContent = '⭐';
+            this.reward();
+            setTimeout(() => { if (this.game === g) this.endGame(); }, 2200);
+          }, 800);
+        } else { lock = true; setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); lock = false; }, 1000); }
+      });
+      grid.appendChild(c);
+    });
+    box.appendChild(grid);
+    box.appendChild(ui.closeBtn());
+    ui.openModal(box, 'center');
+  }
+
+  pressBaby(id, btn) {
+    const g = this.game, b = g.baby;
+    sfx.pop(); this.hop(btn);
+    if (g.step === 'bottle') {
+      this.sparkle(b.position.x, 1.1, b.position.z, '🍼');
+      return this.tick(() => {
+        // frisch machen: nur angedeutet, man sieht nichts davon
+        g.step = 'fresh';
+        this.showBar('baby', [{ id: 'fresh', key: 'ho.fresh', html: '🧷 ' }]);
+        this.counterEl.textContent = '🧷';
+        this.setTask(t('ho.q.fresh'));
+      });
+    }
+    if (g.step === 'fresh') {
+      for (let i = 0; i < 3; i++) this.sparkle(b.position.x, 1.0, b.position.z, '✨');
+      sayQueue(t('ho.freshDone'));
+      g.step = 'rock'; g.k = 0; g.need = 4;
+      this.showBar('baby', [{ id: 'rock', key: 'ho.rock', html: '🎵 ' }]);
+      this.counterEl.textContent = `0/${g.need}`;
+      this.setTask(raw('ho.q.rock').replace('{n}', g.need));
+      return;
+    }
+    // wiegen: das Bettchen schaukelt, leise Töne
+    playNote([523, 440, 392, 330][g.k % 4], 0.6);
+    this.tween(0.6, (k) => { this.crib.rotation.z = Math.sin(k * Math.PI * 2) * 0.08; });
+    this.tick(() => {
+      this.sparkle(b.position.x, 1.2, b.position.z, '💤');
+      sayQueue(t('ho.babySleeps'));
+      this.reward();
+      setTimeout(() => { if (this.game === g) this.endGame(); }, 2600);
+    });
+  }
+
+  sparkle(x, y, z, icon) {
+    const sp = iconSprite(icon, 0.45);
+    sp.position.set(x + (Math.random() - 0.5) * 0.5, y, z + (Math.random() - 0.5) * 0.3);
+    this.scene.add(sp);
+    this.tween(1.0, (k) => { sp.position.y += 0.01; sp.material.opacity = 1 - k; }, () => this.scene.remove(sp));
+  }
+
+  cleanup(g) {
+    (g.objs || []).forEach(o => this.scene.remove(o));
+    const L = this.party.leader;
+    L.sitHeight = undefined; L.group.rotation.x = 0;
+    if (g.type === 'bath' || g.type === 'bed' || g.type === 'bigbed') {
+      const sp = this.stations[g.type].spot; L.position.set(sp[0], 0, sp[1]);
+    }
+    this.crib.rotation.z = 0;
+    this.cats?.forEach(c => { c.busy = false; });
+    if (g.type === 'memory' && this.app.ui.modal.querySelector('.memo-panel')) this.app.ui.closeModal();
+  }
+
+  exit() {
+    document.querySelectorAll('.night-ov').forEach(e => e.remove());
+    super.exit();
+  }
+
+  updateExtra(dt, time) {
+    for (const c of this.cats || []) c.update(dt, time, () => this.freeSpot());
+    for (const p of this.folks || []) {
+      if (!p.baby && !p.moving && (p.idleT -= dt) <= 0) {
+        p.idleT = rand(5, 12);
+        const to = this.freeSpot();
+        if (to && Math.random() < 0.6) p.walkTo(this.grid.find(p.position, to));
+        else p.lookAround();
+      }
+      p.update(dt, time);
+    }
+    for (const b of this.babies || []) b.position.y = 0;
+  }
+}
+
+// ---------- Familie zusammenstellen ----------
+export function openFamily(app, onDone) {
+  const ui = app.ui, p = app.profile;
+  p.family = p.family || [];
+  const box = h('div', 'panel family-panel');
+  const tt = h('div', 'set-title', '👪 '); tt.appendChild(wordEl('ho.family')); box.appendChild(tt);
+  const list = h('div', 'fam-list');
+  const add = h('div', 'fam-add');
+  const count = h('div', 'fam-count');
+  const render = () => {
+    list.innerHTML = '';
+    const me = h('div', 'fam-card me');
+    if (p.portrait) me.appendChild(Object.assign(document.createElement('img'), { src: p.portrait, className: 'fam-portrait' }));
+    else me.appendChild(h('span', 'fam-ico', '🙂'));
+    me.appendChild(wordEl('ho.me', { cls: 'small' }));
+    list.appendChild(me);
+    p.family.forEach((m, i) => {
+      const role = ROLES.find(r => r.id === m.role) || ROLES[0];
+      const c = h('div', 'fam-card');
+      const ico = h('button', 'fam-ico', role.icon);
+      ico.style.background = ['#e8463c', '#3c8ce8', '#f5c531', '#45b860', '#9a5ce0', '#ff8fb8', '#ff9a2e', '#2ec4c4'][m.colors?.shirt ?? 0];
+      onTap(ico, () => { m.colors = { ...(m.colors || randomColors()), shirt: ((m.colors?.shirt ?? 0) + 1) % 8 }; sfx.pop(); app.saveProfile(); render(); });
+      const name = h('input', 'fam-name');
+      name.value = m.name || ''; name.placeholder = t('ho.role.' + role.id); name.maxLength = 14;
+      name.addEventListener('input', () => { m.name = name.value; app.saveProfile(); });
+      name.addEventListener('click', (e) => e.stopPropagation());
+      const del = h('button', 'fam-del', '✕');
+      onTap(del, () => { p.family.splice(i, 1); sfx.tap(); app.saveProfile(); render(); });
+      c.append(ico, name, del);
+      list.appendChild(c);
+    });
+    const n = familyCount(app);
+    count.textContent = `${n} / ${FAMILY_MAX}`;
+    add.querySelectorAll('button').forEach(b => { b.disabled = n >= FAMILY_MAX; });
+  };
+  for (const r of ROLES) {
+    const b = h('button', 'seg-btn fam-addbtn', `<span class="seg-icon">${r.icon}</span>`);
+    b.appendChild(wordEl('ho.role.' + r.id, { cls: 'tiny' }));
+    onTap(b, () => {
+      if (familyCount(app) >= FAMILY_MAX) return;
+      sfx.pop(); say(t('ho.role.' + r.id));
+      const m = { role: r.id, name: '', colors: randomColors() };
+      if (r.baby) m.look = Math.random() < 0.5 ? 'girl' : 'boy';
+      p.family.push(m); app.saveProfile(); render();
+    });
+    add.appendChild(b);
+  }
+  const hint = h('div', 'fam-hint'); hint.appendChild(wordEl('ho.famHint', { cls: 'tiny' }));
+  const done = h('button', 'big-btn play', '✔ '); done.appendChild(wordEl('cs.done', { cls: 'small' }));
+  onTap(done, () => { sfx.chime(); ui.closeModal(); onDone && onDone(); });
+  box.append(list, count, add, hint, done);
+  ui.openModal(box, 'center');
+  render();
+  sayQueue(t('ho.famSay'));
+}
+
+// Beim ersten Spielen: "Nur ich" oder "Meine Familie"
+export function askFamily(app, then) {
+  const ui = app.ui, p = app.profile;
+  const box = h('div', 'panel family-ask');
+  box.appendChild(h('div', 'intro-pic', '<span class="intro-biscat">🏠</span>'));
+  const q = h('div', 'intro-text'); q.appendChild(wordEl('ho.ask', { cls: 'small' })); box.appendChild(q);
+  const row = h('div', 'intro-nav');
+  const solo = h('button', 'big-btn', '🧍 '); solo.appendChild(wordEl('ho.solo', { cls: 'small' }));
+  const fam = h('button', 'big-btn play', '👨‍👩‍👧 '); fam.appendChild(wordEl('ho.withFam', { cls: 'small' }));
+  row.append(solo, fam); box.appendChild(row);
+  const finish = () => { p.familyAsked = true; app.saveProfile(); then && then(); };
+  onTap(solo, () => { sfx.pop(); ui.closeModal(); finish(); });
+  onTap(fam, () => { sfx.pop(); openFamily(app, finish); });
+  ui.openModal(box, 'center');
+  sayQueue(t('ho.ask'));
+}

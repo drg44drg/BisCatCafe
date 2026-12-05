@@ -10,11 +10,12 @@ function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation
 // Alle Orte in der Reihenfolge der Straße (links nach rechts). Neue Welten kommen hier dazu.
 export const PLACES = [
   { id: 'street', icon: '🏙️', key: 'map.street', color: '#cfe4f2' },
+  { id: 'playground', icon: '🛝', key: 'street.playground', color: '#f5d98f' },
   { id: 'groom', icon: '🛁', key: 'street.groom', color: '#fbd3e3' },
   { id: 'gym', icon: '🤸', key: 'street.gym', color: '#f8d7e8' },
   { id: 'climb', icon: '🧗', key: 'street.climb', color: '#ffd9b0' },
-  { id: 'playground', icon: '🛝', key: 'street.playground', color: '#f5d98f' },
   { id: 'market', icon: '🍎', key: 'street.grocery', color: '#f4ead2' },
+  { id: 'home', icon: '🏠', key: 'street.home', color: '#e9d8f0' },
   { id: 'cafe', icon: '🐱', key: 'street.cafe', color: '#f6e7a8' },
   { id: 'catshop', icon: '🧶', key: 'street.catshop', color: '#e8e2f2' },
   { id: 'fashion', icon: '👗', key: 'street.fashion', color: '#f8e1ec' },
@@ -24,8 +25,8 @@ export const PLACES = [
 
 // Wo man welche Tagesplan-Aufgabe erledigen kann (für das Bienchen auf dem Plan)
 const TASK_PLACES = {
-  sport: ['gym', 'climb', 'playground'], walk: ['street'], music: ['school'], pet: ['cafe'], cuddle: ['cafe'], feed: ['cafe'],
-  serve: ['cafe'], shop: ['market'], school: ['school'], read: ['cafe'], paint: ['school'], site: ['site'], groom: ['groom'],
+  sport: ['gym', 'climb', 'playground'], walk: ['street'], music: ['school', 'home'], pet: ['cafe'], cuddle: ['cafe'], feed: ['cafe', 'home'],
+  serve: ['cafe'], shop: ['market'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], site: ['site'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'],
 };
 
 export function markVisited(app, id) {
