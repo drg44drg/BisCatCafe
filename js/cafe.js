@@ -350,6 +350,9 @@ export class Cafe {
   enter() {
     const app = this.app;
     app.leash = [];   // zurück im Café: Leinen ab, die Katzen sind wieder frei
+    // Hat man das Café mitten beim Füttern/Spielen verlassen, darf nichts hängen bleiben
+    this.busy = false;
+    for (const c of this.cats || []) { c.busy = false; c.leashPause = false; c.leashed = false; }
     this.party = app.party;
     this.scene.add(this.party.group);
     this.party.placeAt(DOOR_SPOT.x, DOOR_SPOT.z, Math.PI / 2);
