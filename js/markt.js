@@ -431,23 +431,24 @@ export class Markt extends ShopRoom {
     card.addEventListener('pointerdown', (e) => {
       const c = e.target.closest('.menu-item'); if (!c) return;
       e.preventDefault();
+      if (drag) return;   // zweiter Finger während des Ziehens: nicht noch ein Bild erzeugen (sonst bleibt eins hängen)
       const r = c.getBoundingClientRect();
       const ghost = c.cloneNode(true); ghost.classList.add('ghost');
       ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
       document.body.appendChild(ghost);
-      drag = { id: c.dataset.id, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top, home: r, sx: e.clientX, sy: e.clientY, moved: false, src: c };
+      drag = { id: c.dataset.id, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top, home: r, sx: e.clientX, sy: e.clientY, moved: false, src: c, pid: e.pointerId };
       move(e); c.classList.add('lifted');
       card.setPointerCapture?.(e.pointerId);
     });
     const move = (e) => {
-      if (!drag) return;
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
       drag.ghost.style.transform = `translate(${e.clientX - drag.ox}px, ${e.clientY - drag.oy}px) scale(1.15) rotate(-4deg)`;
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
       cartWrap.classList.toggle('hover', over(e));
     };
     card.addEventListener('pointermove', move);
     const end = (e) => {
-      if (!drag) return;
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
       const d = drag; drag = null;
       d.src.classList.remove('lifted'); cartWrap.classList.remove('hover');
       if (!d.moved) { d.ghost.remove(); say(t('gro.' + d.id)); return; }
@@ -467,6 +468,7 @@ export class Markt extends ShopRoom {
     };
     card.addEventListener('pointerup', end);
     card.addEventListener('pointercancel', end);
+    card.addEventListener('lostpointercapture', end);
     this.dropItem = (id) => this.pick(id, true);   // für Tests
   }
 
