@@ -74,7 +74,13 @@ const BLOCK_COLS = [
   { id: 'red', c: '#e8463c', icon: '🟥' }, { id: 'blue', c: '#3c8ce8', icon: '🟦' },
   { id: 'yellow', c: '#ffc93c', icon: '🟨' }, { id: 'green', c: '#45b860', icon: '🟩' },
 ];
-let MAPPED = false;
+// unveränderliche Kopie aller alten Maße, damit ein zweites Bauen nicht doppelt umrechnet
+const ORIG = JSON.stringify({ TUB, BED, BIGBED, CRIB, TABLE, TOWER, PIANO, BOOKS, DESK, FAMWALL, BOWLS, SEATS, IDLE_SPOTS });
+function restoreOld() {
+  const o = JSON.parse(ORIG);
+  for (const [k, v] of Object.entries({ TUB, BED, BIGBED, CRIB, TABLE, TOWER, PIANO, BOOKS, DESK, FAMWALL })) Object.assign(v, o[k]);
+  for (const [arr, src] of [[BOWLS, o.BOWLS], [SEATS, o.SEATS], [IDLE_SPOTS, o.IDLE_SPOTS]]) arr.forEach((p, i) => { p[0] = src[i][0]; p[1] = src[i][1]; });
+}
 const O = { TUB: { ...TUB }, BED: { ...BED }, BIGBED: { ...BIGBED }, CRIB: { ...CRIB }, TABLE: { ...TABLE }, TOWER: { ...TOWER } };   // alte Maße
 const xyz = (x, y, z) => { const [a, b] = M(x, z); return [a, y, b]; };
 const MEMO = ['🐱', '🐶', '🐰', '🦆', '🐻', '🦊'];
@@ -147,6 +153,8 @@ export class Zuhause extends SportHall {
       blockRect: (x0, z0, x1, z1, pad) => { const [cx, cz] = M((x0 + x1) / 2, (z0 + z1) / 2); grid.blockRect(cx - (x1 - x0) / 2, cz - (z1 - z0) / 2, cx + (x1 - x0) / 2, cz + (z1 - z0) / 2, pad); },
       blockCircle: (x, z, r) => { const [cx, cz] = M(x, z); grid.blockCircle(cx, cz, r); },
     };
+    // jedes Bauen beginnt wieder mit den alten Maßen (die Wohnung wird z. B. nach Sprachwechsel neu gebaut)
+    restoreOld();
     this.moved = new Map();   // Objekte, die als Gruppe gemeinsam verschoben werden (Küchenzeile, Stühle …)
     this.buildOld();
     this.grid = grid;
@@ -156,8 +164,7 @@ export class Zuhause extends SportHall {
       const [x, z] = M(o.position.x, o.position.z); o.position.x = x; o.position.z = z;
     }
     const bd = this.bowlShift; this.bowls.forEach(b => { b.x += bd[0]; b.z += bd[1]; });
-    if (!MAPPED) {
-      MAPPED = true;
+    {
       [TUB, BED, BIGBED, CRIB, TABLE, TOWER, PIANO, BOOKS, DESK, FAMWALL].forEach(MP);
       const td = shift(O.TABLE.x, O.TABLE.z);
       SEATS.forEach(p => { p[0] += td[0]; p[1] += td[1]; });

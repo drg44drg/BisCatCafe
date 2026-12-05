@@ -283,6 +283,14 @@ export class Baustelle extends SportHall {
     if (type) this.addWork(type);
   }
 
+  // jede fertige Runde ruft count(); nur beim Ziel gibt es reward(). Arbeit zählt immer.
+  count() {
+    const g = this.game, type = g?.type;
+    const rewarded = g && g.count + 1 === this.goal(type);
+    super.count();
+    if (type && !rewarded) this.addWork(type);
+  }
+
   addWork(type) {
     const app = this.app, p = app.profile;
     p.siteWork = p.siteWork || {};
