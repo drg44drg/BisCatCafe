@@ -78,6 +78,11 @@ const TEXT = {
     'cafe.exit': 'Raus',
     'cafe.wait': 'Gleich kommt ein Gast.',
     'cafe.coin1': 'Ei|ne Mün|ze',
+    'cafe.orderTpl': 'Ich möch|te {list}, bit|te!',
+    'shop.itemTpl': '{times} {item}',
+    'times.1': 'ein|mal', 'times.2': 'zwei|mal', 'times.3': 'drei|mal',
+    'menu.lang': 'Spra|che',
+    'cat.is': 'ist',
     'pay.plus': 'plus',
     'pay.is': 'ist',
     // Einkaufen
@@ -137,11 +142,103 @@ const TEXT = {
     'num.1': 'eins', 'num.2': 'zwei', 'num.3': 'drei', 'num.4': 'vier', 'num.5': 'fünf',
     'num.6': 'sechs', 'num.7': 'sie|ben', 'num.8': 'acht', 'num.9': 'neun', 'num.10': 'zehn',
   },
+  en: {
+    speechLang: 'en-GB',
+    'item.cocoa': 'Co|coa', 'item.juice': 'Juice', 'item.water': 'Wa|ter', 'item.tea': 'Tea', 'item.milk': 'Milk',
+    'item.cake': 'Cake', 'item.muffin': 'Muf|fin', 'item.cookie': 'Cook|ie', 'item.pretzel': 'Pret|zel',
+    'item.sandwich': 'Sand|wich', 'item.soup': 'Soup', 'item.noodles': 'Noo|dles',
+    'item.crepes': 'Pa|pa Lu|lu’s Crêpes', 'item.pancakes': 'Ma|ma Ste|pha|nie’s Pan|cakes', 'item.dumplings': 'Dump|lings with Gra|vy',
+    'fig.girl': 'Girl', 'fig.boy': 'Boy', 'fig.woman': 'Wo|man', 'fig.man': 'Man', 'fig.grandma': 'Gran|ny', 'fig.grandpa': 'Grand|pa',
+    'fig.momkid': 'Mum and Child', 'fig.dadkid': 'Dad and Child', 'fig.girls': 'Girl|friends', 'fig.boys': 'Bud|dies',
+    'menu.who': 'Who is play|ing?', 'menu.new': 'New', 'menu.choose': 'Choose your fig|ure', 'menu.colors': 'Col|ours',
+    'menu.skin': 'Skin', 'menu.hair': 'Hair', 'menu.shirt': 'Top', 'menu.pants': 'Trou|sers', 'menu.name': 'Name',
+    'menu.level': 'Lev|el', 'menu.easy': 'Ea|sy', 'menu.big': 'For big kids', 'menu.play': 'Let’s go!',
+    'menu.person1': 'Fig|ure 1', 'menu.person2': 'Fig|ure 2', 'menu.delete': 'De|lete?', 'menu.yes': 'Yes', 'menu.no': 'No',
+    'menu.sound': 'Sound', 'menu.home': 'Start', 'menu.lang': 'Lan|guage',
+    'street.cafe': 'Bis|Cat Ca|fé', 'street.grocery': 'Gro|cer', 'street.catshop': 'Cat Shop', 'street.soon': 'O|pen soon!',
+    'street.look': 'Look left, look right!', 'street.green': 'Green! Now we go.',
+    'cafe.orderTpl': 'I would like {list}, please!', 'cafe.and': 'and', 'cafe.thanks': 'Thank you! Yum|my!',
+    'cafe.kitchen': 'Kitch|en', 'cafe.tray': 'Tray', 'cafe.order': 'Or|der', 'cafe.bring': 'Bring it',
+    'cafe.count': 'Count the coins!', 'cafe.howmany': 'How ma|ny coins?', 'cafe.coins': 'coins', 'cafe.coin1': 'One coin',
+    'cafe.hello': 'Hel|lo!', 'cafe.bye': 'Bye|bye!', 'cafe.exit': 'Out', 'cafe.wait': 'A guest is com|ing soon.',
+    'pay.plus': 'plus', 'pay.is': 'is',
+    'shop.empty': 'We ran out of food. Let’s go shop|ping!', 'shop.goto': 'Go to the gro|cer.', 'shop.need': 'We need',
+    'shop.itemTpl': '{item}: {n}',
+    'shop.hello': 'Hel|lo! Nice to see you.', 'shop.checkout': 'Pay', 'shop.howmuch': 'How ma|ny things?',
+    'shop.costs': 'That makes', 'shop.gift': 'The rest is a pre|sent from me!', 'shop.thanks': 'Thank you! See you soon!',
+    'gro.eggs': 'Eggs', 'gro.milk': 'Milk', 'gro.butter': 'But|ter', 'gro.apple': 'Ap|ples', 'gro.banana': 'Ba|na|nas',
+    'gro.strawberry': 'Straw|ber|ries', 'gro.bread': 'Bread', 'gro.cheese': 'Cheese', 'gro.carrot': 'Car|rots',
+    'gro.chocolate': 'Choc|o|late', 'gro.potato': 'Po|ta|toes', 'gro.lemon': 'Lem|ons',
+    'cs.hello': 'Wel|come to the cat shop!', 'cs.treats': 'Treats', 'cs.collar': 'Col|lar', 'cs.bed': 'Cat bed',
+    'cs.cave': 'Cat cave', 'cs.tree': 'Scratch|ing tree', 'cs.have': 'You al|rea|dy have that.', 'cs.more': 'You still need',
+    'cs.treatsDone': 'Three treats for your cats!', 'cs.cafeDone': 'It is in the ca|fé now!', 'cs.who': 'Which cat gets it?',
+    'cs.collarDone': 'The col|lar is for',
+    'cafe.read': 'Read|ing Cor|ner', 'read.all': 'All', 'read.cats': 'Cats', 'read.animals': 'An|i|mals', 'read.fables': 'Fa|bles',
+    'read.poems': 'Songs', 'read.xmas': 'Win|ter', 'read.listen': 'Read a|loud', 'read.done': 'I read it!', 'read.next': 'New book',
+    'album.title': 'Stick|er Al|bum', 'album.hint': 'Make a cat su|per hap|py and its pic|ture sticks here. Tap 🤍 and it comes to the ca|fé.',
+    'album.new': 'New stick|er!', 'album.open': 'Al|bum',
+    'cat.food': 'Food', 'cat.water': 'Wa|ter', 'cat.ball': 'Ball', 'cat.rod': 'Cat toy', 'cat.cuddle': 'Cud|dle', 'cat.treat': 'Treat',
+    'cat.is': 'is', 'cat.happy1': 'con|tent', 'cat.happy2': 'hap|py', 'cat.happy3': 'su|per hap|py', 'cat.wants': 'would like',
+    'num.1': 'one', 'num.2': 'two', 'num.3': 'three', 'num.4': 'four', 'num.5': 'five',
+    'num.6': 'six', 'num.7': 'sev|en', 'num.8': 'eight', 'num.9': 'nine', 'num.10': 'ten',
+  },
+  pl: {
+    speechLang: 'pl-PL',
+    'item.cocoa': 'Ka|ka|o', 'item.juice': 'Sok', 'item.water': 'Wo|da', 'item.tea': 'Her|ba|ta', 'item.milk': 'Mle|ko',
+    'item.cake': 'Cia|sto', 'item.muffin': 'Muf|fin|ka', 'item.cookie': 'Ciast|ko', 'item.pretzel': 'Pre|cel',
+    'item.sandwich': 'Ka|nap|ka', 'item.soup': 'Zu|pa', 'item.noodles': 'Ma|ka|ron',
+    'item.crepes': 'Na|leś|ni|ki Ta|ty Lu|lu', 'item.pancakes': 'Pan|ca|ki Ma|my Ste|pha|nie', 'item.dumplings': 'Kne|dle z so|sem',
+    'acc.water': 'wo|dę', 'acc.tea': 'her|ba|tę', 'acc.soup': 'zu|pę', 'acc.sandwich': 'ka|nap|kę', 'acc.muffin': 'muf|fin|kę',
+    'fig.girl': 'Dziew|czyn|ka', 'fig.boy': 'Chło|piec', 'fig.woman': 'Ko|bie|ta', 'fig.man': 'Męż|czy|zna', 'fig.grandma': 'Bab|cia', 'fig.grandpa': 'Dzia|dek',
+    'fig.momkid': 'Ma|ma z dziec|kiem', 'fig.dadkid': 'Ta|ta z dziec|kiem', 'fig.girls': 'Przy|ja|ciół|ki', 'fig.boys': 'Ko|le|dzy',
+    'menu.who': 'Kto gra?', 'menu.new': 'No|wy', 'menu.choose': 'Wy|bierz po|stać', 'menu.colors': 'Ko|lo|ry',
+    'menu.skin': 'Skó|ra', 'menu.hair': 'Wło|sy', 'menu.shirt': 'Blu|za', 'menu.pants': 'Spodnie', 'menu.name': 'I|mię',
+    'menu.level': 'Po|ziom', 'menu.easy': 'Ła|twy', 'menu.big': 'Dla du|żych', 'menu.play': 'Za|czy|na|my!',
+    'menu.person1': 'Po|stać 1', 'menu.person2': 'Po|stać 2', 'menu.delete': 'U|su|nąć?', 'menu.yes': 'Tak', 'menu.no': 'Nie',
+    'menu.sound': 'Dźwięk', 'menu.home': 'Start', 'menu.lang': 'Ję|zyk',
+    'street.cafe': 'Bis|Cat Ca|fé', 'street.grocery': 'Spo|żyw|czy', 'street.catshop': 'Sklep dla ko|tów', 'street.soon': 'Wkrót|ce o|twar|te!',
+    'street.look': 'Pa|trz w le|wo, pa|trz w pra|wo!', 'street.green': 'Zie|lo|ne! Idzie|my.',
+    'cafe.orderTpl': 'Po|pro|szę {list}!', 'cafe.qtyTpl': '{n} ra|zy {item}', 'cafe.and': 'i', 'cafe.thanks': 'Dzię|ku|ję! Pysz|ne!',
+    'cafe.kitchen': 'Kuch|nia', 'cafe.tray': 'Tac|ka', 'cafe.order': 'Za|mó|wie|nie', 'cafe.bring': 'Za|nieś',
+    'cafe.count': 'Po|licz mo|ne|ty!', 'cafe.howmany': 'Ile mo|net?', 'cafe.coins': 'mo|ne|ty', 'cafe.coins5': 'mo|net', 'cafe.coin1': 'Jed|na mo|ne|ta',
+    'cafe.hello': 'Cześć!', 'cafe.bye': 'Pa pa!', 'cafe.exit': 'Wyj|ście', 'cafe.wait': 'Za|raz przyj|dzie gość.',
+    'pay.plus': 'plus', 'pay.is': 'to',
+    'shop.empty': 'Za|pa|sy się skoń|czy|ły. Idzie|my na za|ku|py!', 'shop.goto': 'Idź do skle|pu spo|żyw|cze|go.', 'shop.need': 'Po|trze|bu|je|my:',
+    'shop.itemTpl': '{item}: {n}',
+    'shop.hello': 'Dzień do|bry! Miło cię wi|dzieć.', 'shop.checkout': 'Do ka|sy', 'shop.howmuch': 'Ile to rze|czy?',
+    'shop.costs': 'Ra|zem', 'shop.gift': 'Resz|tę ci da|ru|ję!', 'shop.thanks': 'Dzię|ku|ję! Do zo|ba|cze|nia!',
+    'gro.eggs': 'Jaj|ka', 'gro.milk': 'Mle|ko', 'gro.butter': 'Ma|sło', 'gro.apple': 'Jabł|ka', 'gro.banana': 'Ba|na|ny',
+    'gro.strawberry': 'Tru|skaw|ki', 'gro.bread': 'Chleb', 'gro.cheese': 'Ser', 'gro.carrot': 'Mar|chew|ki',
+    'gro.chocolate': 'Cze|ko|la|da', 'gro.potato': 'Ziem|nia|ki', 'gro.lemon': 'Cy|try|ny',
+    'cs.hello': 'Wi|ta|my w skle|pie dla ko|tów!', 'cs.treats': 'Przy|sma|ki', 'cs.collar': 'Ob|ro|ża', 'cs.bed': 'Le|go|wi|sko',
+    'cs.cave': 'Dom|ek dla ko|ta', 'cs.tree': 'Dra|pak', 'cs.have': 'To już masz.', 'cs.more': 'Bra|ku|je jesz|cze',
+    'cs.treatsDone': 'Trzy przy|sma|ki dla two|ich ko|tów!', 'cs.cafeDone': 'To stoi te|raz w ka|wiar|ni!', 'cs.who': 'Któ|ry kot to do|sta|nie?',
+    'cs.collarDone': 'Ob|ro|ża jest dla',
+    'cafe.read': 'Kącik czy|tel|ni|czy', 'read.all': 'Wszyst|ko', 'read.cats': 'Ko|ty', 'read.animals': 'Zwie|rzę|ta', 'read.fables': 'Baj|ki',
+    'read.poems': 'Pio|sen|ki', 'read.xmas': 'Zi|ma', 'read.listen': 'Czy|taj', 'read.done': 'Prze|czy|ta|ne!', 'read.next': 'No|wa książ|ka',
+    'album.title': 'Al|bum z na|klej|ka|mi', 'album.hint': 'Gdy kot jest su|per szczęś|li|wy, je|go zdję|cie tra|fia tu|taj. Do|tknij 🤍, a przyj|dzie do ka|wiar|ni.',
+    'album.new': 'No|wa na|klej|ka!', 'album.open': 'Al|bum',
+    'cat.food': 'Je|dze|nie', 'cat.water': 'Wo|da', 'cat.ball': 'Pił|ka', 'cat.rod': 'Wędka z my|szką', 'cat.cuddle': 'Przy|tu|las', 'cat.treat': 'Przy|smak',
+    'catw.water': 'wo|dę', 'catw.ball': 'pił|kę', 'catw.cuddle': 'się przy|tu|lić', 'catw.food': 'jeść',
+    'cat.is': 'czu|je się', 'cat.happy1': 'do|brze', 'cat.happy2': 'świet|nie', 'cat.happy3': 'su|per', 'cat.wants': 'chce',
+    'num.1': 'je|den', 'num.2': 'dwa', 'num.3': 'trzy', 'num.4': 'czte|ry', 'num.5': 'pięć',
+    'num.6': 'sześć', 'num.7': 'sie|dem', 'num.8': 'o|siem', 'num.9': 'dzie|więć', 'num.10': 'dzie|sięć',
+  },
 };
 
 let lang = 'de';
 
-export function setLang(l) { if (TEXT[l]) lang = l; }
+export const LANGS = [{ id: 'de', flag: '🇩🇪' }, { id: 'en', flag: '🇬🇧' }, { id: 'pl', flag: '🇵🇱' }];
+export function setLang(l) { if (TEXT[l]) { lang = l; document.documentElement.lang = l; } }
+export function has(key) { return !!(TEXT[lang] && TEXT[lang][key]); }
+// "zwei Münzen" / "two coins" / "pięć monet"
+export function coinsText(n) {
+  if (n === 1) return t('cafe.coin1');
+  const word = lang === 'pl' && n >= 5 ? t('cafe.coins5') : t('cafe.coins');
+  return t('num.' + n) + ' ' + word;
+}
+// Text mit Platzhaltern {name}
+export function fill(key, vals) { return t(key).replace(/\{(\w+)\}/g, (_, k) => vals[k] ?? ''); }
 export function getLang() { return lang; }
 export function speechLang() { return t('speechLang'); }
 

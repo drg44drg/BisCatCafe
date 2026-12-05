@@ -1,6 +1,6 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
 import * as THREE from './vendor/three.module.min.js';
-import { raw, t, wordEl, syllableHTML, plain } from './i18n.js';
+import { raw, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
 import { sfx, say } from './audio.js';
 import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES } from './data.js';
 import { iconHTML, pick } from './toy.js';
@@ -319,7 +319,7 @@ export class UI {
     }
     const finish = (n) => {
       setTimeout(() => {
-        say(`${n === 1 ? t('cafe.coin1') : t('num.' + n) + ' ' + t('cafe.coins')}! ${t('cafe.thanks').split('!')[0]}!`);
+        say(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
         this.closeModal();
         this.flyCoins(n);
         onDone(n);
@@ -511,12 +511,23 @@ export class UI {
     snd.appendChild(wordEl('menu.sound', { cls: 'small' }));
     onTap(snd, () => { app.setSound(!app.soundOn()); snd.classList.toggle('on', app.soundOn()); snd.querySelector('.seg-icon').textContent = app.soundOn() ? '🔊' : '🔈'; });
     box.appendChild(snd);
+    box.appendChild(this.langRow(() => this.closeModal()));
     const home = h('button', 'big-btn', '🏠 ');
     home.appendChild(wordEl('menu.home', { cls: 'small' }));
     onTap(home, () => { this.closeModal(); app.toProfiles(); });
     box.appendChild(home);
     box.appendChild(this.closeBtn());
     this.openModal(box, 'center');
+  }
+
+  langRow(before) {
+    const row = h('div', 'seg lang-row');
+    for (const L of LANGS) {
+      const b = h('button', 'seg-btn lang' + (getLang() === L.id ? ' on' : ''), `<span class="seg-icon">${L.flag}</span>`);
+      onTap(b, () => { if (getLang() === L.id) return; sfx.pop(); before && before(); this.app.setLang(L.id); });
+      row.appendChild(b);
+    }
+    return row;
   }
 
   // ---------- Startbildschirm: Wer spielt? ----------
@@ -542,6 +553,7 @@ export class UI {
     onTap(add, () => { sfx.pop(); onNew(); });
     grid.appendChild(add);
     scr.appendChild(grid);
+    const lr = this.langRow(); lr.classList.add('lang-corner'); scr.appendChild(lr);
     this.showScreen('profiles');
   }
 

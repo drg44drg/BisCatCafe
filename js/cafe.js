@@ -6,7 +6,7 @@ import { Cat, coatFor, NEEDS } from './cats.js';
 import { Grid } from './pathfind.js';
 import { MENU, PRICE, CAT_NAMES, GROCERY } from './data.js';
 import { sfx, say } from './audio.js';
-import { t } from './i18n.js';
+import { t, has, fill, getLang } from './i18n.js';
 import { openReading } from './leseecke.js';
 
 const ROOM = { x0: -10, x1: 10, z0: -7, z1: 7 };
@@ -465,9 +465,13 @@ export class Cafe {
   }
 
   orderSentence(order) {
-    const parts = order.map(o => (o.qty > 1 ? t('num.' + o.qty) + ' ' : '') + t('item.' + o.id));
+    const low = (id, w) => getLang() === 'de' || /crepes|pancakes/.test(id) ? w : w.charAt(0).toLowerCase() + w.slice(1);
+    const word = (id) => has('acc.' + id) ? t('acc.' + id) : low(id, t('item.' + id));
+    const parts = order.map(o => o.qty > 1
+      ? (has('cafe.qtyTpl') ? fill('cafe.qtyTpl', { n: t('num.' + o.qty), item: word(o.id) }) : t('num.' + o.qty) + ' ' + word(o.id))
+      : word(o.id));
     const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' ' + t('cafe.and') + ' ' + parts[parts.length - 1] : parts[0];
-    return `${t('cafe.iwant')} ${list}, ${t('cafe.please')}!`;
+    return fill('cafe.orderTpl', { list });
   }
 
   // ---------- Gäste ----------
@@ -637,8 +641,11 @@ export class Cafe {
     sfx.meow();
     const h = cat.happiness();
     const w = cat.wish();
-    let s = `${cat.name} ${t('cat.happy' + h)}.`;
-    if (w) s += ` ${cat.name} ${t('cat.wants')} ${t(w === 'play' ? 'cat.ball' : 'cat.' + w)}.`;
+    let s = `${cat.name} ${t('cat.is')} ${t('cat.happy' + h)}.`;
+    if (w) {
+      const k = w === 'play' ? 'ball' : w;
+      s += ` ${cat.name} ${t('cat.wants')} ${has('catw.' + k) ? t('catw.' + k) : t('cat.' + k)}.`;
+    }
     say(s);
     this.app.ui.catMenu(cat, (action) => this.catAction(cat, action));
   }

@@ -3,7 +3,7 @@
 // Alles ohne Stress: Falsches hüpft zurück, und wenn das Geld im
 // Lebensmittelladen nicht reicht, schenkt die Verkäuferin den Rest.
 import { GROCERY, CATSHOP, COLLAR_COLORS, CAT_NAMES } from './data.js';
-import { t, wordEl } from './i18n.js';
+import { t, wordEl, coinsText, fill, has } from './i18n.js';
 import { sfx, say } from './audio.js';
 import { pick } from './toy.js';
 
@@ -27,7 +27,7 @@ export function listNote(list, { dots = false } = {}) {
 }
 
 export function listSentence(list) {
-  const parts = list.map(o => `${t('num.' + o.qty)} ${t('gro.' + o.id)}`);
+  const parts = list.map(o => fill('shop.itemTpl', { times: has('times.' + o.qty) ? t('times.' + o.qty) : t('num.' + o.qty), n: t('num.' + o.qty), item: t('gro.' + o.id) }));
   return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' ' + t('cafe.and') + ' ' + parts[parts.length - 1] : parts[0];
 }
 
@@ -124,7 +124,7 @@ export function openGrocery(ui, app, onDone) {
     }
 
     function coinsStep() {
-      talk('shop.costs', ` ${total === 1 ? t('cafe.coin1') : t('num.' + total) + ' ' + t('cafe.coins')}.`);
+      talk('shop.costs', ` ${coinsText(total)}.`);
       box.appendChild(purse);
       let paid = 0;
       if (own === 0) { setTimeout(gift, 1500); return; }
@@ -203,7 +203,7 @@ export function openCatShop(ui, app) {
     if (p.coins < it.price) {
       sfx.boing();
       const miss = it.price - p.coins;
-      talk('cs.more', ` ${miss === 1 ? t('cafe.coin1') : t('num.' + miss) + ' ' + t('cafe.coins')}`);
+      talk('cs.more', ` ${coinsText(miss)}`);
       return;
     }
     if (it.id === 'collar') return chooseCollar(it, card);

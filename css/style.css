@@ -366,3 +366,6 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
   .keeper-face { font-size: 44px; } .basket-ico { font-size: 36px; }
   .cs-item { width: 130px; } .cs-icon { font-size: 40px; }
 }
+.lang-row .seg-btn { padding: 4px 12px; }
+.lang-corner { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
+#screen-profiles { position: fixed; }

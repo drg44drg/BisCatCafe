@@ -8,6 +8,7 @@ import { Cat, coatFor } from './cats.js';
 import { Street } from './street.js';
 import { Cafe } from './cafe.js';
 import { unlockAudio, setSound, soundOn, sfx } from './audio.js';
+import { setLang } from './i18n.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -38,6 +39,16 @@ app.catPortrait = (name) => {
 };
 window.__app = app; // für automatische Tests
 setSound(save.settings().sound !== false);
+setLang(save.settings().lang || 'de');
+// Sprache wechseln: Szenen mit Schildern neu bauen
+app.setLang = (l) => {
+  setLang(l); save.setSetting('lang', l);
+  const playing = !!app.current;
+  leaveWorld();
+  app.scenes = {};
+  thumbs = null;
+  if (playing && app.profile) startGame(app.profile); else toProfiles();
+};
 
 // ---------- Vorschau-Renderer (Figurenwahl & Porträts) ----------
 const preview = (() => {
