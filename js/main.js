@@ -10,6 +10,7 @@ import { Cafe } from './cafe.js';
 import { Markt } from './markt.js';
 import { KatzenLaden } from './katzenladen.js';
 import { ModeLaden } from './modeladen.js';
+import { Spielplatz } from './spielplatz.js';
 import { unlockAudio, setSound, soundOn, sfx } from './audio.js';
 import { setLang } from './i18n.js';
 
@@ -231,6 +232,7 @@ function startGame(p) {
   if (!app.scenes.market) app.scenes.market = new Markt(app);
   if (!app.scenes.catshop) app.scenes.catshop = new KatzenLaden(app);
   if (!app.scenes.fashion) app.scenes.fashion = new ModeLaden(app);
+  if (!app.scenes.playground) app.scenes.playground = new Spielplatz(app);
   fade(() => enterScene('street', null));
 }
 
@@ -307,7 +309,7 @@ canvas.addEventListener('pointerup', (e) => {
     let o = h.object, interesting = false;
     for (let p = o; p; p = p.parent) {
       const u = p.userData;
-      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
+      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.product || u.station || u.bucket || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
     }
     if (interesting) { hit.object = o; break; }
     if (o.userData.ground || o.userData.floor) break;
