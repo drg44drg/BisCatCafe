@@ -289,15 +289,22 @@ export class Person {
 export class Party {
   constructor(figure, colorsList) {
     this.members = figure.members.map((m, i) => new Person({ look: m.look, age: m.age, colors: colorsList?.[i] }));
-    this.leader = this.members[0];
-    this.leader.isPlayer = true;
-    this.followers = this.members.slice(1);
     this.group = new THREE.Group();
     this.members.forEach(m => this.group.add(m.group));
+    this.setLeader(0);
+  }
+  // Bei Paaren: wer gerade gesteuert wird (die andere Figur läuft mit)
+  setLeader(i) {
+    i = Math.max(0, Math.min(this.members.length - 1, i | 0));
+    this.leaderIdx = i;
+    this.leader = this.members[i];
+    this.members.forEach(m => { m.isPlayer = m === this.leader; });
+    this.followers = this.members.filter(m => m !== this.leader);
   }
   placeAt(x, z, facing = 0) {
-    this.members.forEach((m, i) => {
-      m.position.set(x + (i ? -0.9 : 0), 0, z + (i ? -0.2 : 0));
+    this.members.forEach((m) => {
+      const f = m !== this.leader;
+      m.position.set(x + (f ? -0.9 : 0), 0, z + (f ? -0.2 : 0));
       m.facing = m.targetFacing = facing;
     });
   }
