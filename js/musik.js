@@ -84,7 +84,7 @@ function piano(body, app, big, onDone) {
   const songRow = h('div', 'mu-songs');
   const info = h('div', 'mu-info');
   const keys = h('div', 'mu-keys');
-  let song = null, line = 0, pos = 0, demoT = [], demoing = false;
+  let song = null, line = 0, pos = 0, demoT = [], demoing = false, progT = [];
   const keyEls = FREQ.map((f, i) => {
     const k = h('button', 'mu-key', `<span>${names[i]}</span>`);
     k.style.setProperty('--k', KEY_COL[i]);
@@ -130,7 +130,7 @@ function piano(body, app, big, onDone) {
   // Zeile im Rhythmus vorspielen: Kärtchen und Taste leuchten mit
   const demo = (delay = 300) => {
     stopDemo();
-    const l = cur(); if (!l) return;
+    const l = cur(); if (!l || pos >= l.length) return;   // Zeile fertig: gleich kommt die nächste
     demoing = true; mark();
     let at = delay;
     l.forEach(({ n, d }, i) => {
@@ -145,6 +145,7 @@ function piano(body, app, big, onDone) {
     if (!song) return;
     if (demoing) { stopDemo(); mark(); }   // wer selbst spielt, unterbricht das Vorspielen
     const l = cur();
+    if (pos >= l.length) return;          // Zeile schon fertig, die nächste kommt gleich
     if (i !== l[pos].n) return;           // falsche Töne klingen auch, bringen nur nicht weiter
     pos++;
     if (pos < l.length) { mark(); return; }
@@ -152,11 +153,11 @@ function piano(body, app, big, onDone) {
     if (line < song.lines.length - 1) {
       // Zeile geschafft: kurz freuen, dann die nächste vorspielen
       sfx.pop();
-      demoT.push(setTimeout(() => { line++; pos = 0; build(); demo(500); }, 700));
+      progT.push(setTimeout(() => { line++; pos = 0; build(); demo(500); }, 700));
       return;
     }
     const s = song;
-    demoT.push(setTimeout(() => {
+    progT.push(setTimeout(() => {
       if (song !== s) return;
       sayQueue(t('mu.songdone')); onDone();
       song = null; songBtns.forEach(b => b.classList.remove('on')); build();
@@ -167,7 +168,7 @@ function piano(body, app, big, onDone) {
     b.appendChild(wordEl('mu.' + s.id, { cls: 'small' }));
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      stopDemo();
+      stopDemo(); progT.forEach(clearTimeout); progT = [];
       if (song === s) { song = null; b.classList.remove('on'); build(); return; }
       song = s; line = 0; pos = 0;
       songBtns.forEach(x => x.classList.toggle('on', x === b));
@@ -180,7 +181,7 @@ function piano(body, app, big, onDone) {
   });
   body.append(songRow, info, keys);
   build();
-  return () => { stopDemo(); song = null; };
+  return () => { stopDemo(); progT.forEach(clearTimeout); progT = []; song = null; };
 }
 
 // ---------- Schlagzeug: hören und nachtrommeln ----------
