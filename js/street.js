@@ -183,7 +183,9 @@ export class Street {
       const car = {};
       [['red', 4.1], ['yellow', 3.7], ['green', 3.3]].forEach(([c, y]) => {
         const m = new THREE.MeshStandardMaterial({ color: '#333', emissive: '#000', roughness: 0.3 });
-        const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), m); at(l, px, y, pz + 0.2 * side); s.add(l); car[c] = m;
+        // Die Autoampel schaut zu den Autos (zur Seite), nicht zum Gehweg.
+        // So sieht man von vorne nur die Fußgängerampel und verwechselt nichts.
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), m); l.scale.x = 0.45; at(l, px - 0.26 * side, y, pz); s.add(l); car[c] = m;
       });
       // Fußgängerampel
       const pbox = rbox(0.45, 0.9, 0.35, '#2e3240', 0.1); at(pbox, px, 2.2, pz); s.add(pbox);
@@ -421,7 +423,7 @@ export class Street {
       this.pedLight = 'green'; this.updateLights();
       if (c.timerEl) {
         c.timerEl.innerHTML = '<span class="pt-light green"></span><span class="pt-num go">🚶</span>';
-        const tm = c.timer; setTimeout(() => tm.remove(), 2500);
+
       }
       c.phase = 'go';
       sfx.chime();
@@ -431,6 +433,7 @@ export class Street {
         this.party.leader.walkTo([new THREE.Vector3(ZEBRA_X, 0, c.otherZ)], () => {
           c.phase = 'done';
           this.pedLight = 'red'; this.updateLights();
+          c.timer?.remove();
           setTimeout(() => { if (!this.crossing || this.crossing.phase === 'done') { this.carLight = 'green'; this.updateLights(); } }, 1200);
           c.then && c.then();
         });

@@ -377,3 +377,25 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 .lang-row .seg-btn { padding: 4px 12px; }
 .lang-corner { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
 #screen-profiles { position: fixed; }
+.rot-btns { position: fixed; right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); display: flex; gap: 10px; z-index: 5; }
+.round-btn.rot { font-size: 30px; font-weight: 900; color: var(--blue); }
+@media (max-height: 520px) {
+  .round-btn.rot { width: 46px; height: 46px; font-size: 24px; }
+  .cat-name { font-size: 13px; padding: 0 7px; }
+  .wish-bubble { width: 32px; height: 32px; line-height: 32px; font-size: 18px; }
+  .cat-hearts { font-size: 10px; }
+  .sign-label { font-size: 16px; padding: 3px 10px; }
+  .sign-icon { font-size: 18px; }
+  .thought-inner { padding: 6px 10px; min-width: 90px; }
+  .order-row { font-size: 14px; }
+  .order-row .emoji, .order-row .icon-img { font-size: 24px; width: 28px; height: 28px; line-height: 28px; }
+}
+.version { text-align: center; font-size: 13px; color: #9a8fa8; margin-top: 8px; }
+.version.corner { position: absolute; left: calc(14px + var(--safe-l)); bottom: calc(10px + var(--safe-b)); margin: 0; }
+@media (max-width: 500px) {
+  #hud .round-btn { width: 44px; height: 44px; font-size: 22px; }
+  #hud-name { max-width: 24vw; font-size: 16px; }
+  #hud-portrait { width: 38px; height: 38px; }
+  #coins { font-size: 20px; padding: 4px 10px; }
+  .hud-right { gap: 5px; }
+}

@@ -1,6 +1,6 @@
 // Start des Spiels: Bildschirme, 3D-Darstellung, Antippen, Spielstände.
 import * as THREE from './vendor/three.module.min.js';
-import { UI, Labels } from './ui.js';
+import { UI, Labels, displayName } from './ui.js';
 import { save, newProfile } from './save.js';
 import { Party } from './people.js';
 import { FIGURES, CAT_NAMES } from './data.js';
@@ -169,7 +169,7 @@ function startGame(p) {
   app.party = new Party(fig, app.profile.colors);
   app.ui.showScreen('none');
   app.ui.showHud(true);
-  document.querySelector('#hud-name').textContent = app.profile.name;
+  document.querySelector('#hud-name').textContent = displayName(app.profile);
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
   app.ui.shoppingHud(app.profile.shopping);
@@ -223,7 +223,13 @@ document.getElementById('btn-settings').addEventListener('click', (e) => { e.sto
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let down = null;
-canvas.addEventListener('pointerdown', (e) => { unlockAudio(); down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerdown', (e) => { unlockAudio(); down = { x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX }; });
+// Wischen dreht den Raum (im Café)
+canvas.addEventListener('pointermove', (e) => {
+  if (!down || !app.current?.rotate) return;
+  if (Math.abs(e.clientX - down.x) > 12) { app.current.rotate(e.clientX - down.lx); }
+  down.lx = e.clientX;
+});
 canvas.addEventListener('pointerup', (e) => {
   if (!down || !app.current || fading) return;
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
