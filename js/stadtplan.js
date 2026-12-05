@@ -10,6 +10,7 @@ function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation
 // Alle Orte in der Reihenfolge der Straße (links nach rechts). Neue Welten kommen hier dazu.
 export const PLACES = [
   { id: 'street', icon: '🏙️', key: 'map.street', color: '#cfe4f2' },
+  { id: 'groom', icon: '🛁', key: 'street.groom', color: '#fbd3e3' },
   { id: 'gym', icon: '🤸', key: 'street.gym', color: '#f8d7e8' },
   { id: 'climb', icon: '🧗', key: 'street.climb', color: '#ffd9b0' },
   { id: 'playground', icon: '🛝', key: 'street.playground', color: '#f5d98f' },
@@ -24,7 +25,7 @@ export const PLACES = [
 // Wo man welche Tagesplan-Aufgabe erledigen kann (für das Bienchen auf dem Plan)
 const TASK_PLACES = {
   sport: ['gym', 'climb', 'playground'], walk: ['street'], music: ['school'], pet: ['cafe'], cuddle: ['cafe'], feed: ['cafe'],
-  serve: ['cafe'], shop: ['market'], school: ['school'], read: ['cafe'], paint: ['school'], site: ['site'],
+  serve: ['cafe'], shop: ['market'], school: ['school'], read: ['cafe'], paint: ['school'], site: ['site'], groom: ['groom'],
 };
 
 export function markVisited(app, id) {

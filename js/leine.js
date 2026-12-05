@@ -17,6 +17,7 @@ export class Leash {
     this.cats = cats || names.map(n => {
       const c = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), () => []);
       const col = app.profile?.collars?.[n]; if (col) c.setCollar(col);
+      const st = app.profile?.catStyle?.[n]; if (st) c.setStyle(st);
       return c;
     });
     this.lines = [];

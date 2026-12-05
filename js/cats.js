@@ -161,6 +161,24 @@ export class Cat {
     this.rig.add(c); this.collar = c;
   }
 
+  // Schleife (am Ohr) oder Halstuch vom Katzenfriseur: { kind: 'bow' | 'scarf', color }
+  setStyle(st) {
+    if (this.styleObj) { this.styleObj.parent?.remove(this.styleObj); this.styleObj = null; }
+    if (!st) return;
+    const g = new THREE.Group();
+    if (st.kind === 'bow') {
+      for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 4), mat(st.color)); w.rotation.z = s * Math.PI / 2; at(w, s * 0.07, 0, 0); g.add(w); }
+      g.add(sphere(0.04, st.color, 10, 8));
+      at(g, 0.17, 0.2, 0.06); g.rotation.z = -0.35; this.head.add(g);
+    } else {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.04, 8, 24), mat(st.color)); band.rotation.x = Math.PI / 2 - 0.55; g.add(band);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.2, 3), mat(st.color)); tip.rotation.x = Math.PI; at(tip, 0, -0.1, 0.13); g.add(tip);
+      at(g, 0, 0.55, 0.35); this.rig.add(g);
+    }
+    g.traverse(o => { o.userData.cat = this; });
+    this.styleObj = g;
+  }
+
   get position() { return this.group.position; }
 
   happiness() {

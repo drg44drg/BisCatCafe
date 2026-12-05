@@ -15,9 +15,10 @@ const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -44, X_MAX = 44;
+const X_MIN = -54, X_MAX = 44;
 
 const SHOPS = [
+  { id: 'groom', x: -50, color: '#fbd3e3', awning: ['#d94f8a', '#ffffff'], sign: 'street.groom', icon: '🛁', open: true },
   { id: 'gym', x: -40, color: '#f8d7e8', awning: ['#e85aa8', '#ffffff'], sign: 'street.gym', icon: '🤸', open: true },
   { id: 'climb', x: -30, color: '#ffd9b0', awning: ['#ff8f3c', '#3c8ce8'], sign: 'street.climb', icon: '🧗', open: true },
   { id: 'playground', x: -20, color: '#f5d98f', awning: ['#45b860', '#ffd23f'], sign: 'street.playground', icon: '🛝', open: true },
@@ -29,10 +30,10 @@ const SHOPS = [
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
 const PLAIN_HOUSES = [
-  { x: -50, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
+  { x: -60, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
   { x: 50, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
 ];
-const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' }, school: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, climb: { floors: 5, erker: 3.3, base: '#fff1e0' }, gym: { floors: 5, balcony: 0, base: '#fde8f1' } };
+const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' }, school: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, climb: { floors: 5, erker: 3.3, base: '#fff1e0' }, gym: { floors: 5, balcony: 0, base: '#fde8f1' }, groom: { floors: 5, erker: -3.3, base: '#fff0f6' } };
 
 // Ampelmännchen auf schwarzem Grund (weiß, wird über die Materialfarbe rot/grün)
 function pedTexture(walking) {
@@ -102,7 +103,7 @@ export class Street {
       const curb = rbox(120, 0.28, 0.3, '#c9c0b4', 0.06); at(curb, -5, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
     }
     // Pflasterfugen
-    for (let x = -38; x < 47; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
+    for (let x = -56; x < 47; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
       const l = rbox(0.04, 0.01, 3.4, '#d6ccbf', 0.005); at(l, x, 0.19, z); s.add(l);
     }
   }
@@ -231,7 +232,7 @@ export class Street {
 
   shopWindow(g, shop) {
     // kleine Deko im Schaufenster
-    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'], playground: ['#45b860', '#ffd23f', '#3c8ce8', '#ff5d8f'], school: ['#e8463c', '#3c8ce8', '#ffd23f'], climb: ['#ff8f3c', '#45b860', '#3c8ce8', '#ff5d8f'], gym: ['#e85aa8', '#ffd23f', '#9a7ec8'] }[shop.id];
+    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'], playground: ['#45b860', '#ffd23f', '#3c8ce8', '#ff5d8f'], school: ['#e8463c', '#3c8ce8', '#ffd23f'], climb: ['#ff8f3c', '#45b860', '#3c8ce8', '#ff5d8f'], gym: ['#e85aa8', '#ffd23f', '#9a7ec8'], groom: ['#ff8fb8', '#ffffff', '#9a7ec8', '#ffd23f'] }[shop.id];
     if (shop.id === 'cafe') {
       // Fensterbank: hier laufen ein, zwei Katzen aus dem Café entlang (siehe windowCats)
       const sill = rbox(4.6, 0.16, 0.8, '#e4c494', 0.05); at(sill, -1.9, 0.62, 0.5); g.add(sill);
@@ -321,7 +322,7 @@ export class Street {
       if (bx !== 7.2) { const bike = this.makeBike(true); bike.group.position.set(bx + 0.3, 0.1, 6.8); bike.group.rotation.y = Math.PI / 2; s.add(bike.group); }
     }
     // Poller
-    for (let x = -45; x <= 35; x += 3) { if (Math.abs(x - ZEBRA_X) < 2.5) continue; const p = cyl(0.12, 0.14, 0.8, '#3e4a5e', 10); at(p, x, 0.5, CURB_NEAR + 0.6); s.add(p); const c = sphere(0.13, '#3e4a5e', 10, 6); at(c, x, 0.9, CURB_NEAR + 0.6); s.add(c); }
+    for (let x = -57; x <= 35; x += 3) { if (Math.abs(x - ZEBRA_X) < 2.5) continue; const p = cyl(0.12, 0.14, 0.8, '#3e4a5e', 10); at(p, x, 0.5, CURB_NEAR + 0.6); s.add(p); const c = sphere(0.13, '#3e4a5e', 10, 6); at(c, x, 0.9, CURB_NEAR + 0.6); s.add(c); }
     // Hängelampen über der Straße: Kabel vom Haus hinten zu einem schlanken Mast am vorderen Bordstein
     const wireM = new THREE.LineBasicMaterial({ color: '#555' });
     const MZ = CURB_NEAR + 0.45;
@@ -639,6 +640,8 @@ export class Street {
         walkIn(() => this.app.go('school'));
       } else if (shop.id === 'climb') {
         walkIn(() => this.app.go('climb'));
+      } else if (shop.id === 'groom') {
+        walkIn(() => this.app.go('groom'));
       } else if (shop.id === 'site') {
         walkIn(() => this.app.go('site'));
       } else if (shop.id === 'gym') {
@@ -664,7 +667,7 @@ export class Street {
     this.updateVehicles(dt, time);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -38, 40);
+    const px = clamp(this.party.leader.position.x, -48, 40);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;
