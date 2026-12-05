@@ -332,7 +332,7 @@ app.swapRole = () => {
 // HUD-Knöpfe
 document.getElementById('btn-swap').addEventListener('click', (e) => { e.stopPropagation(); app.swapRole(); });
 document.getElementById('btn-plan').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); openPlan(app); });
-document.getElementById('btn-map').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); if (app.profile && !fading) openMap(app); });
+document.getElementById('btn-map').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); if (app.profile && !fading && !app.ui.isOpen()) openMap(app); });
 // Stadtplan: sofort am Ort sein, ohne hinzulaufen
 app.jump = (id) => { if (!app.scenes[id] || fading) return; app.go(id, id === 'street' ? (app.currentName === 'street' ? null : app.currentName) : 'street'); };
 app.openIntro = () => openIntro(app);

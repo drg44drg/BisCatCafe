@@ -680,7 +680,9 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 .intro-dots span { width: 10px; height: 10px; border-radius: 50%; background: #ddd; }
 .intro-dots span.on { background: #ff8f3c; }
 .intro-nav { display: flex; gap: 12px; align-items: center; }
-.parents-panel { width: min(640px, 92vw); max-height: 86vh; overflow-y: auto; }
+.parents-panel { width: min(640px, 92vw); max-height: 86vh; overflow-y: auto; touch-action: pan-y; }
+.map-panel { touch-action: pan-y; }
+#modal.show ~ .help-btn { display: none; }
 .parents-body p { font-size: 17px; line-height: 1.45; margin: 8px 0; }
 .set-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; }
 .set-coins { background: #fff7d6; border-radius: 30px; padding: 6px 16px; font-size: 24px; font-weight: 900; }

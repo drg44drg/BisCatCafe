@@ -73,6 +73,7 @@ export function helpButton(app) {
     b = h('button', 'round-btn help-btn', '?'); b.id = 'btn-help';
     document.body.appendChild(b);
     onTap(b, () => {
+      if (app.ui.isOpen()) return;   // nie ein offenes Fenster (z. B. Bezahlen) ersetzen
       sfx.tap();
       const key = 'help.' + (app.currentName || 'street');
       const box = h('div', 'panel help-panel');
