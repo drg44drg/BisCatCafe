@@ -95,8 +95,27 @@ function pickVoices() {
   const all = speechSynthesis.getVoices();
   for (const want of ['de-DE', 'en-GB', 'pl-PL']) {
     const pref = all.filter(v => v.lang && v.lang.replace('_', '-').startsWith(want.slice(0, 2)));
-    voices[want] = pref.find(v => /Anna|Petra|Helena|Marlene|Vicki|Serena|Kate|Martha|Zosia|Ewa|Paulina/i.test(v.name)) || pref.find(v => v.lang.replace('_', '-') === want) || pref[0] || null;
+    voices[want] = bestVoice(pref, want);
   }
+}
+
+// Weichste weibliche Stimme wählen: erst Premium/Erweitert, dann bekannte
+// Frauenstimmen. Die schrillen Spaß- und Roboterstimmen (Eloquence) meiden.
+const ROBOTIC = /Eddy|Flo|Grandma|Grandpa|Oma|Opa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy/i;
+const FEMALE = /Anna|Petra|Helena|Marlene|Vicki|Katja|Hedda|Amala|Seraphina|Klara|Female|weiblich|Samantha|Karen|Moira|Serena|Kate|Martha|Zosia|Ewa|Paulina|Google Deutsch/i;
+function bestVoice(list, want) {
+  let best = null, bestScore = -1e9;
+  for (const v of list) {
+    let sc = 0;
+    if (ROBOTIC.test(v.name)) sc -= 100;
+    if (/Premium/i.test(v.name) || /premium/i.test(v.voiceURI || '')) sc += 50;
+    if (/Enhanced|Erweitert|Natural|Neural|Online/i.test(v.name) || /enhanced/i.test(v.voiceURI || '')) sc += 30;
+    if (FEMALE.test(v.name)) sc += 20;
+    if (v.lang && v.lang.replace('_', '-') === want) sc += 5;
+    if (v.localService) sc += 1;
+    if (sc > bestScore) { bestScore = sc; best = v; }
+  }
+  return best;
 }
 if ('speechSynthesis' in window) {
   pickVoices();
@@ -112,14 +131,14 @@ function utter(text, lang, rate, pitch) {
   return u;
 }
 
-export function say(text, { rate = 0.9, pitch = 1.1, lang } = {}) {
+export function say(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
   if (!enabled || !('speechSynthesis' in window) || !text) return;
   speechSynthesis.cancel();
   speechSynthesis.speak(utter(text, lang || speechLang(), rate, pitch));
 }
 
 // Mehrere Zeilen nacheinander vorlesen; onLine(i) beim Start jeder Zeile.
-export function sayLines(lines, { lang, rate = 0.8, pitch = 1.1, onLine, onDone } = {}) {
+export function sayLines(lines, { lang, rate = 0.85, pitch = 1.0, onLine, onDone } = {}) {
   if (!enabled || !('speechSynthesis' in window)) { onDone && onDone(); return; }
   speechSynthesis.cancel();
   const token = (sayLines.token = (sayLines.token || 0) + 1);
