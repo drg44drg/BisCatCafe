@@ -350,6 +350,9 @@ export class Cafe {
   enter() {
     const app = this.app;
     app.leash = [];   // zurück im Café: Leinen ab, die Katzen sind wieder frei
+    // Hat man das Café mitten beim Füttern/Spielen verlassen, darf nichts hängen bleiben
+    this.busy = false;
+    for (const c of this.cats || []) { c.busy = false; c.leashPause = false; c.leashed = false; }
     this.party = app.party;
     this.scene.add(this.party.group);
     this.party.placeAt(DOOR_SPOT.x, DOOR_SPOT.z, Math.PI / 2);
@@ -791,6 +794,7 @@ export class Cafe {
   catAction(cat, action) {
     if (action === 'walk') return this.toggleLeash(cat);
     cat.lastCare = Date.now();
+    cat.leashPause = true;   // während Füttern/Spielen/Kuscheln zieht die Leine nicht
     if (cat.perch) { this.leavePerch(cat, () => this.catAction(cat, action)); return; }
     const L = this.party.leader;
     this.busy = true; cat.busy = true;
@@ -800,7 +804,7 @@ export class Cafe {
       this.hearts(cat.position, cat.happiness() === 3 ? 8 : 4);
       if (cat.happiness() === 3) { sfx.purr(3); this.app.ui.flashCatTag(cat); this.giveSticker(cat); }
       else sfx.chime();
-      this.busy = false; cat.busy = false;
+      this.busy = false; cat.busy = !!cat.leashed; cat.leashPause = false;
       this.app.ui.refreshCatTag(cat);
       this.saveCats();
     };
