@@ -347,6 +347,7 @@ export class Street {
     this.labels.forEach(l => l.remove()); this.labels = [];
     this.scene.remove(this.party.group);
     this.vehicles.forEach(v => this.scene.remove(v.group)); this.vehicles = [];
+    this.crossing?.timer?.remove();
     this.crossing = null; this.carLight = 'green'; this.pedLight = 'red'; this.updateLights();
   }
 
@@ -379,9 +380,15 @@ export class Street {
   startCrossing(otherZ, then) {
     const L = this.party.leader;
     L.faceTowards(ZEBRA_X, otherZ);
-    this.crossing = { phase: 'look', t: 0, otherZ, then };
+    this.crossing = { phase: 'look', t: 0, otherZ, then, shown: 0 };
+    // Countdown an der Ampel: zeigt, wann es grün wird
+    const side = L.position.z > 0 ? 1 : -1;
+    const el = document.createElement('div'); el.className = 'ped-timer';
+    el.innerHTML = '<span class="pt-light red"></span><span class="pt-num">3</span>';
+    const anchor = new THREE.Vector3(ZEBRA_X + (side > 0 ? -2.1 : 2.1), 4.7, side > 0 ? CURB_NEAR + 0.4 : CURB_FAR - 0.4);
+    this.crossing.timer = this.app.labels.add(el, anchor, 0);
+    this.crossing.timerEl = el;
     L.lookAround(2.4);
-    sfx.beep();
     this.app.ui.bubble(L.group, '👀', 'street.look', 2.6);
     say(t('street.look'));
   }
@@ -390,10 +397,23 @@ export class Street {
     const c = this.crossing;
     if (!c || c.phase === 'done') return;
     c.t += dt;
-    if (c.phase === 'look' && c.t > 0.6 && this.carLight === 'green') { this.carLight = 'yellow'; this.updateLights(); }
-    if (c.phase === 'look' && c.t > 1.6 && this.carLight === 'yellow') { this.carLight = 'red'; this.updateLights(); }
-    if (c.phase === 'look' && c.t > 2.6 && this.carLight === 'red' && !this.carsInZebra()) {
+    if (c.phase === 'look' && c.t > 0.5 && this.carLight === 'green') { this.carLight = 'yellow'; this.updateLights(); }
+    if (c.phase === 'look' && c.t > 1.5 && this.carLight === 'yellow') { this.carLight = 'red'; this.updateLights(); }
+    if (c.phase === 'look' && c.timerEl) {
+      const left = Math.max(1, 3 - Math.floor(c.t));
+      if (left !== c.shown) {
+        c.shown = left;
+        const n = c.timerEl.querySelector('.pt-num');
+        n.textContent = left; n.classList.remove('tick'); void n.offsetWidth; n.classList.add('tick');
+        sfx.beep();
+      }
+    }
+    if (c.phase === 'look' && c.t > 3 && this.carLight === 'red' && !this.carsInZebra()) {
       this.pedLight = 'green'; this.updateLights();
+      if (c.timerEl) {
+        c.timerEl.innerHTML = '<span class="pt-light green"></span><span class="pt-num go">🚶</span>';
+        const tm = c.timer; setTimeout(() => tm.remove(), 2500);
+      }
       c.phase = 'go';
       sfx.chime();
       this.app.ui.bubble(this.party.leader.group, '🟢', 'street.green', 2);
@@ -408,6 +428,8 @@ export class Street {
       }, 500);
     }
   }
+
+  goCafe() { this.goShop(SHOPS.find(s => s.id === 'cafe')); }
 
   goShop(shop) {
     if (this.crossing && this.crossing.phase !== 'done') return;

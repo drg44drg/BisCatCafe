@@ -95,14 +95,33 @@ function pickVoice() {
   const voices = speechSynthesis.getVoices();
   const pref = voices.filter(v => v.lang && v.lang.replace('_', '-').startsWith(want.slice(0, 2)));
   // bevorzugt freundliche Stimmen, wenn vorhanden
-  voice = pref.find(v => /Anna|Petra|Helena|Marlene|Vicki/i.test(v.name)) || pref.find(v => v.lang === want) || pref[0] || null;
+  voice = bestVoice(pref, want);
+}
+
+// Weichste weibliche Stimme wählen: erst Premium/Erweitert, dann bekannte
+// Frauenstimmen. Die schrillen Spaß- und Roboterstimmen (Eloquence) meiden.
+const ROBOTIC = /Eddy|Flo|Grandma|Grandpa|Oma|Opa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy/i;
+const FEMALE = /Anna|Petra|Helena|Marlene|Vicki|Katja|Hedda|Amala|Seraphina|Klara|Female|weiblich|Samantha|Karen|Moira|Serena|Kate|Martha|Zosia|Ewa|Paulina|Google Deutsch/i;
+function bestVoice(list, want) {
+  let best = null, bestScore = -1e9;
+  for (const v of list) {
+    let sc = 0;
+    if (ROBOTIC.test(v.name)) sc -= 100;
+    if (/Premium/i.test(v.name) || /premium/i.test(v.voiceURI || '')) sc += 50;
+    if (/Enhanced|Erweitert|Natural|Neural|Online/i.test(v.name) || /enhanced/i.test(v.voiceURI || '')) sc += 30;
+    if (FEMALE.test(v.name)) sc += 20;
+    if (v.lang && v.lang.replace('_', '-') === want) sc += 5;
+    if (v.localService) sc += 1;
+    if (sc > bestScore) { bestScore = sc; best = v; }
+  }
+  return best;
 }
 if ('speechSynthesis' in window) {
   pickVoice();
   speechSynthesis.onvoiceschanged = pickVoice;
 }
 
-export function say(text, { rate = 0.9, pitch = 1.1 } = {}) {
+export function say(text, { rate = 0.95, pitch = 1.0 } = {}) {
   if (!enabled || !('speechSynthesis' in window) || !text) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);

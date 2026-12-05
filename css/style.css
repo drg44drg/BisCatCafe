@@ -67,6 +67,14 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 @keyframes hintbob { 50% { transform: translateY(-14px); } }
 .label3d.hint-arrow, .label3d.hint-arrow * { pointer-events: none !important; }
 
+.ped-timer { translate: -50% -100%; display: flex; align-items: center; gap: 8px; background: #2e3240; border-radius: 22px; padding: 6px 14px 6px 8px; box-shadow: 0 4px 0 rgba(0,0,0,.2); pointer-events: none !important; animation: popin .3s cubic-bezier(.3,1.6,.5,1); }
+.pt-light { width: 34px; height: 34px; border-radius: 50%; display: inline-block; }
+.pt-light.red { background: #ff3b30; box-shadow: 0 0 12px #ff3b30; }
+.pt-light.green { background: #34c759; box-shadow: 0 0 12px #34c759; }
+.pt-num { color: #fff; font-size: 40px; font-weight: 900; min-width: 30px; text-align: center; line-height: 1; }
+.pt-num.tick { animation: bump .4s; }
+@media (max-height: 520px) { .pt-light { width: 24px; height: 24px; } .pt-num { font-size: 28px; } }
+
 /* ---------- HUD ---------- */
 #hud { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l)); pointer-events: none; gap: 8px; }
 #hud > * { pointer-events: auto; }

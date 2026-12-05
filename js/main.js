@@ -153,7 +153,7 @@ function enterScene(name, from) {
   resize();
   // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
   if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c));
-  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); app.go('cafe'); });
+  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); app.scenes.street.goCafe(); });
 }
 
 let fading = false;
