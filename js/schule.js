@@ -1,6 +1,7 @@
 // Die Schule: drei Tische zum Üben. Lesen (Wort lesen, Bild antippen), Rechnen
 // und Tierwissen mit 10 Tierkarten. Ohne Noten und ohne Verlieren: Falsches wird
 // nur freundlich wiederholt. Alle Texte selbst geschrieben.
+import { openMusic } from './musik.js';
 import { planDone } from './tagesplan.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, iconSprite, pick, answerChoices } from './toy.js';
@@ -82,6 +83,7 @@ const DESKS = {
   animals: { x: 2.0, z: -0.6, icon: '🐾', color: '#a9d98a' },
   paint: { x: 5.9, z: -0.6, icon: '🎨', color: '#ffd23f' },
 };
+const MUSIC = { x: 5.6, z: 3.6, icon: '🎵' };   // Musikecke vorne rechts: Klavier und Trommel
 
 export class Schule extends ShopRoom {
   constructor(app) {
@@ -116,6 +118,16 @@ export class Schule extends ShopRoom {
       g.traverse(o => { if (o.isMesh) { o.userData.station = id; o.castShadow = true; } });
       this.grid.blockRect(d.x - 1.4, d.z - 0.8, d.x + 1.4, d.z + 0.8, 0.2);
     }
+    // Musikecke: kleines Klavier mit bunten Tasten und eine Trommel
+    const mu = new THREE.Group(); at(mu, MUSIC.x, 0, MUSIC.z); s.add(mu);
+    mu.add(at(rbox(2.4, 1.0, 0.9, '#3b2f2a', 0.08), 0, 0.5, 0));
+    mu.add(at(rbox(2.4, 0.9, 0.3, '#3b2f2a', 0.06), 0, 1.4, -0.35));
+    ['#e8463c', '#ff8f3c', '#ffd23f', '#45b860', '#3cc8c8', '#3c8ce8', '#9a7ec8', '#ff5d8f'].forEach((c, i) => mu.add(at(rbox(0.26, 0.08, 0.5, c, 0.02), -0.95 + i * 0.27, 1.04, 0.15)));
+    mu.add(at(cyl(0.45, 0.45, 0.6, '#e8463c', 18), 1.9, 0.3, 0.2));
+    mu.add(at(cyl(0.46, 0.46, 0.05, '#f6f1e6', 18), 1.9, 0.62, 0.2));
+    const mic = iconSprite(MUSIC.icon, 0.8); at(mic, 0, 2.3, -0.3); mu.add(mic);
+    mu.traverse(o => { if (o.isMesh) { o.userData.station = 'music'; o.castShadow = true; } });
+    this.grid.blockRect(MUSIC.x - 1.4, MUSIC.z - 0.6, MUSIC.x + 2.5, MUSIC.z + 0.7, 0.2);
     // Bücherregal und Weltkugel
     s.add(at(rbox(1.0, 2.4, 3, '#c98b4a', 0.05), -8.3, 1.2, -3.5));
     ['#e8463c', '#3c8ce8', '#ffd23f', '#45b860', '#9a7ec8'].forEach((c, i) => s.add(at(rbox(0.5, 0.6, 0.3, c, 0.03), -8.0, 0.5 + (i % 3) * 0.7, -4.6 + i * 0.5)));
@@ -134,6 +146,8 @@ export class Schule extends ShopRoom {
       const a = new THREE.Object3D(); a.position.set(d.x, id === 'math' || id === 'paint' ? 3.1 : 2.5, d.z); this.scene.add(a);
       this.labels.push(app.labels.add(app.ui.signLabel(d.icon, 'sc.' + id, () => this.goDesk(id)), a));
     }
+    const ma = new THREE.Object3D(); ma.position.set(MUSIC.x, 3.0, MUSIC.z); this.scene.add(ma);
+    this.labels.push(app.labels.add(app.ui.signLabel(MUSIC.icon, 'sc.music', () => this.goDesk('music')), ma));
     setTimeout(() => { if (this.app.current === this) { this.seller.wave(1.2); say(t('sc.hello')); } }, 500);
   }
 
@@ -150,6 +164,19 @@ export class Schule extends ShopRoom {
 
   goDesk(id) {
     sfx.tap();
+    if (id === 'music') {
+      this.walk(MUSIC.x, MUSIC.z + 1.4, () => {
+        this.party.leader.faceTowards(MUSIC.x, MUSIC.z);
+        openMusic(this.app, (inst) => {
+          const p = this.app.profile;
+          if (this.stars['music.' + inst]) return;
+          this.stars['music.' + inst] = true;
+          p.coins += 1; this.app.ui.setCoins(p.coins); this.app.ui.flyCoins(1); this.app.saveProfile();
+          sayQueue(t('pg.great') + ' ' + t('pg.star'));
+        });
+      });
+      return;
+    }
     const d = DESKS[id];
     this.walk(d.x - 0.6, d.z + 1.9, () => {
       this.party.leader.faceTowards(d.x, d.z);
