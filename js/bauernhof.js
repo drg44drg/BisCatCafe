@@ -1,6 +1,7 @@
 // Der Bauernhof: man kommt mit dem Bus (oder Bus und Zug) hin.
 // Hühner (Eier zählen), Kuh melken, Äpfel pflücken (Farben), Gemüse ernten (Wörter lesen),
-// Pony bürsten und reiten, Schaf scheren. Bewegungsspiele ohne Stimme.
+// Pony bürsten und reiten, Schaf scheren, Kartoffeln graben (Zahl lesen, mitzählen),
+// Heu mit dem Traktor holen, Honig beim Imker (Bienen zählen). Bewegungsspiele ohne Stimme.
 // Ein Stern pro Station und Besuch; die Ernte kommt in den Vorrat.
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, pick, answerChoices, signTexture } from './toy.js';
@@ -18,6 +19,9 @@ const TREE = { x: 3.0, z: -4.6 };
 const FIELD = { x: 9.6, z: -4.0 };
 const PONY = { x: -5.5, z: 3.2, r: 2.2 };
 const SHEEP = { x: 3.4, z: 3.4 };
+const SPUD = { x: -0.6, z: 3.6 };
+const TRAC = { x: 10.4, z: 3.6 };
+const HIVE = { x: 12.6, z: -0.5 };
 const APPLES = [{ id: 'red', c: '#e8463c' }, { id: 'green', c: '#8fd06a' }, { id: 'yellow', c: '#ffd23f' }];
 const VEG = [{ id: 'carrot', icon: '🥕' }, { id: 'potato', icon: '🥔' }, { id: 'onion', icon: '🧅' }, { id: 'salad', icon: '🥬' }];
 
@@ -71,11 +75,14 @@ export class Bauernhof extends SportHall {
       field: { spot: [FIELD.x - 0.4, FIELD.z + 2.2], watch: [FIELD.x + 1, FIELD.z + 2.8], buttons: nums },
       pony: { spot: [PONY.x + 2.8, PONY.z + 0.6], watch: [PONY.x + 3.6, PONY.z + 1.6], buttons: () => [{ id: 'brush', html: '🪮 ', key: 'fm.brush' }, { id: 'ride', html: '🐴 ', key: 'fm.ridebtn' }] },
       sheep: { spot: [SHEEP.x + 1.6, SHEEP.z + 0.8], watch: [SHEEP.x + 2.6, SHEEP.z + 1.6], buttons: () => [{ id: 'shear', html: '✂️ ', key: 'fm.shearbtn' }] },
+      spuds: { spot: [SPUD.x + 0.2, SPUD.z + 1.9], watch: [SPUD.x + 1.2, SPUD.z + 2.6], buttons: () => [{ id: 'dig', html: '🪏 ', key: 'fm.digbtn' }] },
+      hay: { spot: [TRAC.x - 2.4, TRAC.z + 1.4], watch: [TRAC.x - 3.2, TRAC.z + 2.4], buttons: () => [{ id: 'load', html: '🌾 ', key: 'fm.loadbtn' }, { id: 'drive', html: '🚜 ', key: 'fm.drivebtn' }] },
+      bees: { spot: [HIVE.x - 2.0, HIVE.z + 0.4], watch: [HIVE.x - 2.6, HIVE.z + 1.4], buttons: nums },
     };
   }
 
   big() { return this.app.profile?.level === 'big'; }
-  goal(type) { return type === 'hens' ? 2 : (type === 'apples' || type === 'field') ? 3 : 1; }
+  goal(type) { return (type === 'hens' || type === 'spuds' || type === 'bees') ? 2 : (type === 'apples' || type === 'field') ? 3 : 1; }
 
   buildRoom() {
     const s = this.scene, R = this.room;
@@ -112,13 +119,15 @@ export class Bauernhof extends SportHall {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.9), new THREE.MeshStandardMaterial({ map: signTexture(t('fm.name'), { bg: '#ffffff', fg: '#c94a3a', icon: '🚜' }), transparent: true }));
     at(sign, 0, 4.9, R.z0 - 0.02); s.add(sign);
     // Traktor und Heuballen, Bienenstöcke (Deko)
-    const tr = new THREE.Group(); at(tr, 10.4, 0, 3.6); tr.rotation.y = -0.4; s.add(tr);
+    const tr = new THREE.Group(); this.tractor = tr; at(tr, TRAC.x, 0, TRAC.z); tr.rotation.y = -0.4; s.add(tr);
     tr.add(at(rbox(2.0, 0.9, 1.1, '#45b860', 0.15), 0, 1.0, 0)); tr.add(at(rbox(0.9, 1.0, 1.0, '#45b860', 0.12), -0.4, 1.9, 0));
     tr.add(at(rbox(0.8, 0.7, 0.05, '#9fd3f0', 0.03), -0.4, 1.95, 0.52));
     for (const [wx, r] of [[-0.6, 0.65], [0.8, 0.4]]) for (const z of [-0.6, 0.6]) { const w = cyl(r, r, 0.3, '#2b2b33', 14); w.rotation.x = Math.PI / 2; at(w, wx, r, z); tr.add(w); }
-    this.grid.blockCircle(10.4, 3.6, 1.6);
-    for (const [hx, hz] of [[12.4, 6.4], [11.2, 6.6], [12.6, 5.2]]) { const b = cyl(0.55, 0.55, 0.9, '#e8c860', 14); b.rotation.z = Math.PI / 2; at(b, hx, 0.55, hz); s.add(b); }
-    for (let i = 0; i < 3; i++) { const hv = new THREE.Group(); at(hv, 12.6, 0, -1.6 + i * 1.1); s.add(hv); hv.add(at(rbox(0.7, 0.8, 0.7, '#ffd23f', 0.05), 0, 0.55, 0)); hv.add(at(rbox(0.8, 0.1, 0.8, '#ffffff', 0.02), 0, 1.0, 0)); hv.add(at(rbox(0.7, 0.1, 0.7, '#ffffff', 0.02), 0, 0.15, 0)); }
+    this.grid.blockCircle(10.4, 3.6, 1.6); this.grid.blockCircle(8.3, 2.7, 1.1);
+    this.bales = [];
+    for (const [hx, hz] of [[12.4, 6.4], [11.2, 6.6], [12.6, 5.2]]) { const b = cyl(0.55, 0.55, 0.9, '#e8c860', 14); b.rotation.z = Math.PI / 2; at(b, hx, 0.55, hz); b.userData.home = b.position.clone(); s.add(b); this.bales.push(b); }
+    this.hives = [];
+    for (let i = 0; i < 3; i++) { const hv = new THREE.Group(); at(hv, 12.6, 0, -1.6 + i * 1.1); s.add(hv); this.hives.push(hv); hv.add(at(rbox(0.7, 0.8, 0.7, '#ffd23f', 0.05), 0, 0.55, 0)); hv.add(at(rbox(0.8, 0.1, 0.8, '#ffffff', 0.02), 0, 1.0, 0)); hv.add(at(rbox(0.7, 0.1, 0.7, '#ffffff', 0.02), 0, 0.15, 0)); }
     this.grid.blockRect(12.1, -2.1, 13.1, 1.1, 0);
     // Bäume am Rand
     for (const [tx, tz] of [[-12.8, -1], [-12.6, 2.4], [13.2, -5.6]]) { s.add(at(cyl(0.25, 0.3, 2.0, '#8a5a3a', 10), tx, 1.0, tz)); for (let i = 0; i < 3; i++) s.add(at(sphere(0.9, '#45b860', 12, 8), tx + rand(-0.3, 0.3), 2.4 + i * 0.35, tz)); this.grid.blockCircle(tx, tz, 0.6); }
@@ -178,7 +187,37 @@ export class Bauernhof extends SportHall {
     this.woolBasket.add(at(cyl(0.4, 0.3, 0.4, '#c98b4a', 14), 0, 0.2, 0));
     [this.sheep, this.woolBasket].forEach(o => o.traverse(m => { if (m.isMesh) m.userData.station = 'sheep'; }));
     this.grid.blockCircle(SHEEP.x, SHEEP.z, 0.9);
+    // ----- Kartoffelacker -----
+    this.spudBed = new THREE.Group(); at(this.spudBed, SPUD.x, 0, SPUD.z); s.add(this.spudBed);
+    for (let r = 0; r < 2; r++) this.spudBed.add(at(rbox(2.4, 0.22, 0.7, '#7a4e32', 0.08), 0, 0.11, -0.45 + r * 0.9));
+    for (let i = 0; i < 6; i++) { const l = sphere(0.18, '#5aa64a', 8, 6); l.scale.y = 0.6; at(l, -0.9 + (i % 3) * 0.9, 0.3, -0.45 + Math.floor(i / 3) * 0.9); this.spudBed.add(l); }
+    this.spudBasket = new THREE.Group(); at(this.spudBasket, SPUD.x + 1.5, 0, SPUD.z + 0.9); s.add(this.spudBasket);
+    this.spudBasket.add(at(cyl(0.38, 0.28, 0.38, '#c98b4a', 14), 0, 0.19, 0));
+    [this.spudBed, this.spudBasket].forEach(o => o.traverse(m => { if (m.isMesh) m.userData.station = 'spuds'; }));
+    this.grid.blockRect(SPUD.x - 1.3, SPUD.z - 0.9, SPUD.x + 1.3, SPUD.z + 0.9, 0.1); this.grid.blockCircle(SPUD.x + 1.5, SPUD.z + 0.9, 0.4);
+    this.spudsOut = [];
+    // ----- Traktor mit Anhänger fürs Heu -----
+    this.trailer = new THREE.Group(); at(this.trailer, -2.3, 0, 0); this.tractor.add(this.trailer);
+    this.trailer.add(at(rbox(1.8, 0.2, 1.3, '#c98b4a', 0.04), 0, 0.75, 0));
+    for (const z of [-0.55, 0.55]) { const w = cyl(0.35, 0.35, 0.2, '#2b2b33', 12); w.rotation.x = Math.PI / 2; at(w, 0, 0.35, z); this.trailer.add(w); }
+    this.trailer.add(at(rbox(0.6, 0.08, 0.08, '#555', 0.02), 1.1, 0.6, 0));
+    [this.tractor, ...this.bales].forEach(o => o.traverse(m => { if (m.isMesh) m.userData.station = 'hay'; }));
+    this.loaded = [];
+    // ----- Bienen am Bienenstock -----
+    this.hives.forEach(o => o.traverse(m => { if (m.isMesh) m.userData.station = 'bees'; }));
+    this.beeObjs = [];
+    this.jars = new THREE.Group(); at(this.jars, HIVE.x - 1.2, 0, HIVE.z + 1.6); s.add(this.jars);
+    this.jars.add(at(rbox(1.4, 0.6, 0.5, '#c98b4a', 0.05), 0, 0.3, 0));
     this.flying = [];
+  }
+
+  bee() {
+    const b = new THREE.Group();
+    b.add(at(sphere(0.09, '#ffd23f', 8, 6), 0, 0, 0)); b.children[0].scale.x = 1.4;
+    b.add(at(rbox(0.04, 0.17, 0.17, '#2b2b33', 0.02), 0.02, 0, 0));
+    for (const z of [-0.08, 0.08]) { const w = sphere(0.07, '#ffffff', 6, 5); w.scale.set(1, 0.3, 1.4); at(w, 0, 0.09, z); b.add(w); }
+    b.scale.setScalar(1.9);
+    return b;
   }
 
   onEnter() {
@@ -192,6 +231,9 @@ export class Bauernhof extends SportHall {
       ['🥕', 'fm.field', FIELD.x, 1.8, FIELD.z, 'field'],
       ['🐴', 'fm.pony', PONY.x, 2.8, PONY.z, 'pony'],
       ['🐑', 'fm.sheep', SHEEP.x, 2.2, SHEEP.z, 'sheep'],
+      ['🥔', 'fm.spuds', SPUD.x, 1.6, SPUD.z, 'spuds'],
+      ['🚜', 'fm.hay', TRAC.x, 3.2, TRAC.z, 'hay'],
+      ['🍯', 'fm.bees', HIVE.x, 2.2, HIVE.z, 'bees'],
     ]);
   }
 
@@ -211,7 +253,7 @@ export class Bauernhof extends SportHall {
 
   begin(type) {
     const L = this.party.leader;
-    const st = { hens: HENS, cow: COW, apples: TREE, field: FIELD, pony: PONY, sheep: SHEEP }[type];
+    const st = { hens: HENS, cow: COW, apples: TREE, field: FIELD, pony: PONY, sheep: SHEEP, spuds: SPUD, hay: TRAC, bees: HIVE }[type];
     L.faceTowards(st.x, st.z);
     if (type === 'hens') this.newEggs();
     else if (type === 'cow') { this.squirts = 0; this.milk.scale.y = 1; this.milk.position.y = 0.03; this.setTask(''); }
@@ -219,6 +261,9 @@ export class Bauernhof extends SportHall {
     else if (type === 'field') this.newVeg();
     else if (type === 'pony') { this.brushes = 0; this.btnEls[1].style.opacity = '0.4'; this.setTask(''); }
     else if (type === 'sheep') { this.wool.forEach(w => { w.visible = true; }); this.shorn = 0; this.setTask(''); }
+    else if (type === 'spuds') this.newSpuds();
+    else if (type === 'hay') { this.btnEls[1].style.opacity = '0.4'; this.setTask(''); }
+    else if (type === 'bees') this.newBees();
   }
 
   cleanup() {
@@ -227,6 +272,11 @@ export class Bauernhof extends SportHall {
     this.apples.forEach(a => { a.visible = true; a.position.copy(a.userData.home); });
     this.vegOut.forEach(v => this.field.remove(v)); this.vegOut = [];
     this.wool.forEach(w => { w.visible = true; });
+    this.spudsOut.forEach(o => o.parent?.remove(o)); this.spudsOut = [];
+    this.beeObjs.forEach(o => o.parent?.remove(o)); this.beeObjs = [];
+    this.loaded.forEach(b => { this.trailer.remove(b); }); this.loaded = [];
+    this.bales.forEach(b => { b.visible = true; b.position.copy(b.userData.home); });
+    this.tractor.position.set(TRAC.x, 0, TRAC.z); this.tractor.rotation.y = -0.4;
     if (this.riding) {
       const L = this.party.leader; this.riding = false;
       this.pony.position.set(PONY.x, 0, PONY.z); this.pony.rotation.y = 0;
@@ -243,6 +293,9 @@ export class Bauernhof extends SportHall {
     if (g.type === 'field') return this.pickVeg(id, btn);
     if (g.type === 'pony') return id === 'brush' ? this.brush() : this.rideOn(btn);
     if (g.type === 'sheep') return this.shear();
+    if (g.type === 'spuds') return this.dig();
+    if (g.type === 'hay') return id === 'load' ? this.loadHay() : this.driveHay(btn);
+    if (g.type === 'bees') return this.pickBees(id, btn);
   }
 
   tapStation() {
@@ -250,6 +303,8 @@ export class Bauernhof extends SportHall {
     if (g?.type === 'cow') this.squirt();
     else if (g?.type === 'sheep') this.shear();
     else if (g?.type === 'pony') this.brush();
+    else if (g?.type === 'spuds') this.dig();
+    else if (g?.type === 'hay') this.loadHay();
   }
 
   fly(obj, to, dur, done) {
@@ -409,10 +464,104 @@ export class Bauernhof extends SportHall {
     }
   }
 
+  // ---------- Kartoffeln: Zahl lesen, so viele ausgraben (Mitzählen bleibt gesprochen) ----------
+  newSpuds() {
+    const g = this.game;
+    this.spudsOut.forEach(o => o.parent?.remove(o)); this.spudsOut = [];
+    g.want = 2 + Math.floor(Math.random() * (this.big() ? 8 : 4)); g.dug = 0;
+    this.setTask(raw('fm.spudq').replace('{n}', g.want), false);
+    sayQueue(raw('fm.spudq').replace('{n}', g.want).replace(/\|/g, ''));
+  }
+
+  dig() {
+    const g = this.game;
+    if (g.busy) return;
+    sfx.pop();
+    g.dug++;
+    const sp = sphere(0.14, '#c9a070', 8, 6); sp.scale.set(1.2, 0.9, 1);
+    at(sp, SPUD.x + rand(-0.9, 0.9), 0.25, SPUD.z + rand(-0.4, 0.4)); this.scene.add(sp); this.spudsOut.push(sp);
+    const from = sp.position.clone(), n = g.dug;
+    const to = new THREE.Vector3(SPUD.x + 1.5 + rand(-0.15, 0.15), 0.35 + Math.min(n, 6) * 0.03, SPUD.z + 0.9 + rand(-0.15, 0.15));
+    this.tween(0.5, (k) => { sp.position.lerpVectors(from, to, ease(k)); sp.position.y += Math.sin(Math.PI * k) * 1.1; });
+    say(String(n));
+    if (g.dug >= g.want) {
+      g.busy = true;
+      this.harvest('potato', g.want);
+      setTimeout(() => { if (this.game !== g) return; this.count(); g.busy = false; if (this.game === g) this.newSpuds(); }, 1300);
+    }
+  }
+
+  // ---------- Heu: Ballen auf den Anhänger laden, dann mit dem Traktor in die Scheune (ohne Stimme) ----------
+  loadHay() {
+    const g = this.game;
+    if (g.busy || this.loaded.length >= 3) return;
+    const b = this.bales.find(x => x.visible);
+    if (!b) return;
+    sfx.pop();
+    const k = this.loaded.length;
+    const c = b.clone(); b.visible = false;
+    c.position.set(-0.45 + (k % 2) * 0.9, 1.15 + (k === 2 ? 0.75 : 0), 0); c.rotation.set(0, 0, Math.PI / 2);
+    this.trailer.add(c); this.loaded.push(c);
+    if (this.loaded.length >= 3) { this.btnEls[1].style.opacity = ''; this.btnEls[0].style.opacity = '0.4'; }
+  }
+
+  driveHay(btn) {
+    const g = this.game;
+    if (g.busy) return;
+    if (this.loaded.length < 3) { sfx.boing(); this.hop(btn); return; }
+    g.busy = true; sfx.honk();
+    const T = this.tractor, x0 = TRAC.x, z0 = TRAC.z;
+    // Runde zur Scheune und zurück
+    const pts = [[x0, z0], [7, 1.0], [2.5, -1.2], [-1, 0.8], [3, 2.0], [x0, z0]];
+    const seg = (i) => {
+      if (this.game !== g) return;
+      if (i === 2) { this.loaded.forEach(b => this.trailer.remove(b)); this.loaded = []; sfx.pop(); }
+      if (i >= pts.length - 1) {
+        T.rotation.y = -0.4;
+        this.bales.forEach(b => { b.visible = true; });
+        this.btnEls[0].style.opacity = ''; this.btnEls[1].style.opacity = '0.4';
+        this.count(); g.busy = false; return;
+      }
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const ry = -Math.atan2(bz - az, bx - ax);
+      T.rotation.y = ry;
+      this.tween(Math.hypot(bx - ax, bz - az) / 3.2, (k) => { T.position.set(ax + (bx - ax) * k, Math.abs(Math.sin(k * 30)) * 0.03, az + (bz - az) * k); }, () => seg(i + 1));
+    };
+    seg(0);
+  }
+
+  // ---------- Honig: Bienen zählen, dann ein Glas Honig ----------
+  newBees() {
+    const g = this.game;
+    this.beeObjs.forEach(o => o.parent?.remove(o)); this.beeObjs = [];
+    const mk = (n, cx) => { for (let i = 0; i < n; i++) { const b = this.bee(); b.userData.c = [cx, HIVE.z]; b.userData.ph = i * 1.7 + cx; b.userData.r = 0.5 + (i % 3) * 0.25; this.scene.add(b); this.beeObjs.push(b); } };
+    if (this.big()) { const a = 1 + Math.floor(Math.random() * 4), b = 1 + Math.floor(Math.random() * 4); mk(a, HIVE.x - 0.6); mk(b, HIVE.x + 0.2); g.n = a + b; this.setTask(`🐝 ${a} + ${b} = ?`, false); }
+    else { g.n = 1 + Math.floor(Math.random() * 5); mk(g.n, HIVE.x - 0.3); this.setTask('🐝 ?', false); }
+    sayQueue(t('fm.beeq'));
+    const labels = answerChoices(g.n);
+    g.answer = labels.indexOf(g.n);
+    this.btnEls.forEach((k, i) => { k.style.background = '#fff3c4'; k.textContent = String(labels[i]); });
+  }
+
+  pickBees(i, btn) {
+    const g = this.game;
+    if (i !== g.answer) { sfx.boing(); this.hop(btn); chat(t('bs.try')); return; }
+    g.busy = true; sfx.pop(); say(String(g.n));
+    const n = this.jars.children.length - 1;
+    if (n < 6) {
+      const jar = new THREE.Group();
+      jar.add(at(cyl(0.13, 0.13, 0.26, '#f2a81d', 12), 0, 0.13, 0)); jar.add(at(cyl(0.14, 0.14, 0.06, '#e85a8a', 12), 0, 0.29, 0));
+      at(jar, -0.55 + n * 0.22, 0.6, 0); jar.scale.setScalar(0.01); this.jars.add(jar);
+      this.tween(0.4, (k) => jar.scale.setScalar(Math.max(0.01, k)));
+    }
+    this.harvest('honey');
+    setTimeout(() => { if (this.game !== g) return; this.count(); g.busy = false; if (this.game === g) this.newBees(); }, 1200);
+  }
+
   // Zählen ohne Stimme bei den Bewegungsspielen
   count() {
     const g = this.game;
-    if (g && ['cow', 'pony', 'sheep'].includes(g.type)) {
+    if (g && ['cow', 'pony', 'sheep', 'hay'].includes(g.type)) {
       g.count++;
       this.counterEl.textContent = g.count;
       this.counterEl.classList.remove('pop'); void this.counterEl.offsetWidth; this.counterEl.classList.add('pop');
@@ -435,6 +584,11 @@ export class Bauernhof extends SportHall {
     if (this.riding) {
       const L = this.party.leader;
       L.position.y = this.pony.position.y;
+    }
+    for (const b of this.beeObjs || []) {
+      const u = b.userData, a = time * 2.2 + u.ph;
+      b.position.set(u.c[0] - 0.6 + Math.cos(a) * u.r, 1.6 + Math.sin(a * 1.7) * 0.25, u.c[1] + 0.9 + Math.sin(a) * u.r * 0.6);
+      b.rotation.y = -a;
     }
   }
 }
