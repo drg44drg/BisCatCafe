@@ -122,8 +122,79 @@ if ('speechSynthesis' in window) {
   speechSynthesis.onvoiceschanged = pickVoices;
 }
 
+// ---------- Aussprache ----------
+// Die Gerätestimme liest manche Wörter falsch (englische Wörter und Namen in
+// deutschen Sätzen). Hier steht pro Sprache, wie ein Wort *klingen* soll.
+// Angezeigt wird weiterhin das richtige Wort, nur das Vorlesen ändert sich.
+// Groß-/Kleinschreibung egal; Endungen wie -s/-n bleiben erhalten.
+const AUSSPRACHE = {
+  de: [
+    ['Biscat', 'Biskätt'],        // Bis wie "Biskuit", cat englisch
+    ['BisCat', 'Biskätt'],
+    ['Muffin', 'Maffin'],
+    ['Pancakes', 'Pänkeiks'],
+    ['Pancake', 'Pänkeik'],
+    ['Cookie', 'Kucki'],
+    ['Stephanies', 'Stefanis'],
+    ['Stephanie', 'Stefani'],
+    ['Lulus', 'Luhlus'],
+    ['Lulu', 'Luhlu'],
+  ],
+  en: [
+    ['Krümel', 'Kroomel'],
+    ['Pünktchen', 'Poonktshen'],
+    ['Bärli', 'Bairlee'],
+    ['Schnurri', 'Shnoorry'],
+    ['Flocke', 'Flocka'],
+    ['Karamell', 'Karamel'],
+    ['Zimt', 'Tsimt'],
+    ['Wolke', 'Volka'],
+    ['Socke', 'Zocka'],
+    ['Keks', 'Kayks'],
+    ['Honig', 'Hohnig'],
+    ['Fussel', 'Foossel'],
+    ['Eva', 'Ayva'],
+    ['Mogli', 'Mowgli'],
+  ],
+  pl: [
+    ['Biscat', 'Biskat'],
+    ['BisCat', 'Biskat'],
+    ['Krümel', 'Krymel'],
+    ['Pünktchen', 'Pynktchen'],
+    ['Bärli', 'Berli'],
+    ['Schnurri', 'Sznurri'],
+    ['Flocke', 'Floke'],
+    ['Zimt', 'Cimt'],
+    ['Socke', 'Zoke'],
+    ['Fussel', 'Fusel'],
+    ['Honig', 'Honik'],
+    ['Lilli', 'Lili'],
+    ['Stephanie', 'Stefani'],
+    ['Pancaki', 'Pankejki'],
+    ['Café', 'Kafe'],
+  ],
+};
+const ausspracheRe = {};
+function aussprache(text, lang) {
+  const l = (lang || 'de').slice(0, 2);
+  const list = AUSSPRACHE[l];
+  text = String(text).replace(/\|/g, '');
+  if (!list) return text;
+  if (!ausspracheRe[l]) {
+    // längere Wörter zuerst, damit "Pancakes" vor "Pancake" greift
+    const sorted = [...list].sort((a, b) => b[0].length - a[0].length);
+    const map = new Map(sorted.map(([w, s]) => [w.toLowerCase(), s]));
+    const esc = sorted.map(([w]) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    // Wortgrenzen auch für Umlaute: keine Buchstaben direkt davor
+    ausspracheRe[l] = { map, re: new RegExp('(^|[^\\p{L}])(' + esc.join('|') + ')(?=s?(?:[^\\p{L}]|$))', 'giu') };
+  }
+  const { map, re } = ausspracheRe[l];
+  return text.replace(re, (_, pre, w) => pre + (map.get(w.toLowerCase()) || w));
+}
+export { aussprache as _aussprache }; // für Tests
+
 function utter(text, lang, rate, pitch) {
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(aussprache(text, lang));
   u.lang = lang;
   const v = voices[lang] || voices[Object.keys(voices).find(k => k.slice(0, 2) === lang.slice(0, 2))];
   if (v) u.voice = v;

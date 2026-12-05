@@ -1,6 +1,6 @@
 // Offline-Speicher: alle Dateien werden beim ersten Öffnen gemerkt.
 // Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'biscat-v6';
+const VERSION = 'biscat-v8';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/main.js', './js/ui.js', './js/i18n.js', './js/audio.js', './js/save.js', './js/data.js',
