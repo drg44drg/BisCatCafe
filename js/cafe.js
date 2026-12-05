@@ -8,7 +8,7 @@ import { familyPeople, makePerson, randomColors } from './familie.js';
 import { Cat, coatFor, NEEDS } from './cats.js';
 import { Grid } from './pathfind.js';
 import { MENU, PRICE, CAT_NAMES, GROCERY } from './data.js';
-import { sfx, say } from './audio.js';
+import { sfx, say, chat } from './audio.js';
 import { t, has, fill, getLang } from './i18n.js';
 import { openReading } from './leseecke.js';
 
@@ -524,7 +524,7 @@ export class Cafe {
       if (!g) {
         if (this.app.profile.shopping) { this.app.ui.bubble(L.group, '📝', 'shop.empty', 2.6); say(t('shop.empty')); return; }
         this.app.ui.bubble(L.group, '🙂', 'cafe.wait', 2.2);
-        say(t('cafe.wait'));
+        chat(t('cafe.wait'));
         return;
       }
       this.app.ui.openKitchen(g.order, (items) => {
@@ -545,7 +545,7 @@ export class Cafe {
     L.setBasket(false);
     sfx.coin && sfx.coin(2);
     this.app.ui.bubble(L.group, '🧺', 'shop.unpacked', 3);
-    say(t('shop.unpacked'));
+    chat(t('shop.unpacked'));
     this.app.ui.shoppingHud(null);
   }
 
@@ -686,7 +686,7 @@ export class Cafe {
       } else {
         food.clear();
         this.app.ui.bubble(g.person.group, '😋', 'cafe.thanks', 2.2);
-        say(t('cafe.thanks'));
+        chat(t('cafe.thanks'));
         g.person.wave(1.5);
         g.state = 'readyToPay';
       }
@@ -764,13 +764,13 @@ export class Cafe {
     app.leash = app.leash || [];
     if (app.leash.includes(cat.name)) {
       app.leash = app.leash.filter(n => n !== cat.name);
-      sfx.pop(); say(t('cat.free').replace('{name}', cat.name));
+      sfx.pop(); chat(t('cat.free').replace('{name}', cat.name));
     } else {
       if (app.leash.length >= this.party.members.length) app.leash.shift();
       app.leash.push(cat.name);
       if (cat.state === 'anim') { cat.anim = null; cat.animCb = null; cat.state = 'idle'; }
       if (cat.perch) this.leavePerch(cat);
-      sfx.meow(); say(t('cat.comes').replace('{name}', cat.name));
+      sfx.meow(); chat(t('cat.comes').replace('{name}', cat.name));
       this.hearts(cat.position, 3);
     }
     app.leashObj?.dispose();
@@ -916,7 +916,7 @@ export class Cafe {
       if (this.remindT <= 0 && !this.app.ui.isOpen() && !this.busy) {
         this.remindT = 60;
         this.app.ui.bubble(this.party.leader.group, '🛒', 'shop.please', 3);
-        say(t('shop.please'));
+        chat(t('shop.please'));
       }
     }
     this.party.update(dt, time);

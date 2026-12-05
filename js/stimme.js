@@ -2,7 +2,8 @@
 // audio/manifest.json ordnet jedem Satz/Wort eine kleine MP3-Datei zu.
 // Ein Text wird in möglichst lange bekannte Stücke zerlegt (ganzer Satz,
 // sonst Satzteile, sonst einzelne Wörter). Was es nicht als Aufnahme gibt
-// (z. B. selbst getippte Namen), liest die Gerätestimme.
+// und nichts davon aufgenommen ist (z. B. ein selbst getippter Name allein), liest die Gerätestimme.
+// Steckt Unbekanntes in einem sonst aufgenommenen Satz, wird es weggelassen, damit nie zwei Stimmen mischen.
 // Erzeugt werden die Dateien mit tools/stimme/erzeugen.mjs.
 
 let manifest = null;          // { base, langs: { de: { "text": "id" } } }
@@ -71,7 +72,10 @@ export function plan(text, lang) {
     p.gap = /[.!?…]/.test(gapTxt) ? 0.45 : /[,;:–-]/.test(gapTxt) ? 0.18 : 0.04;
   }
   if (!out.some(p => p.clip)) return null; // nichts aufgenommen: ganz der Gerätestimme überlassen
-  return out;
+  // Nie zwei Stimmen in einem Satz: Unbekanntes (z. B. selbst getippte Namen) fällt dann weg
+  const rec = out.filter(p => p.clip);
+  if (rec.length < out.length && typeof window !== 'undefined') (window.__ttsMiss ||= new Set()).add(out.filter(p => p.tts).map(p => p.text).join(' | '));
+  return rec;
 }
 
 const clipUrl = (l, id) => `./audio/${l}/${id}.mp3?v=${encodeURIComponent(manifest.v || '1')}`;

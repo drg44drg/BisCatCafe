@@ -6,7 +6,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, clamp, pick, iconSprite, answerChoices } from './toy.js';
 import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, raw, wordEl } from './i18n.js';
 import { ShopRoom, ROOM } from './markt.js';
 
@@ -46,7 +46,7 @@ export class SportHall extends ShopRoom {
     this.enterRoom();
     this.stars = {};
     this.onEnter?.();
-    setTimeout(() => { if (this.app.current === this) say(t(this.helloKey)); }, 500);
+    setTimeout(() => { if (this.app.current === this) chat(t(this.helloKey)); }, 500);
   }
 
   exit() { this.endGame(true); this.exitRoom(); }
@@ -71,7 +71,7 @@ export class SportHall extends ShopRoom {
   start(type) {
     if (this.game) { if (this.game.type === type) return; this.endGame(); }
     sfx.tap();
-    say(t(this.prefix + type));
+    chat(t(this.prefix + type));
     const st = this.stations[type];
     const members = this.party.members;
     this.walk(st.spot[0], st.spot[1], () => this.tween(0, () => {}, () => {
@@ -141,7 +141,7 @@ export class SportHall extends ShopRoom {
     g.count++;
     this.counterEl.textContent = g.count;
     this.counterEl.classList.remove('pop'); void this.counterEl.offsetWidth; this.counterEl.classList.add('pop');
-    if (g.count === this.goal(g.type)) this.reward(); else say(String(g.count));
+    if (g.count === this.goal(g.type)) this.reward(); else chat(String(g.count));
   }
 
   reward() {
@@ -153,8 +153,8 @@ export class SportHall extends ShopRoom {
     if (!this.stars[g.type]) {
       this.stars[g.type] = true;
       p.coins += 1; app.ui.setCoins(p.coins); app.ui.flyCoins(1); app.saveProfile();
-      sayQueue(t('pg.great') + ' ' + t('pg.star'));
-    } else sayQueue(t('pg.great'));
+      chatQ(t('pg.great') + ' ' + t('pg.star'));
+    } else chatQ(t('pg.great'));
     if (fresh) this.onStar?.(g.type);
   }
 
@@ -362,7 +362,7 @@ export class Kletterhalle extends SportHall {
     const g = this.game, L = this.party.leader;
     if (i !== g.answer) {
       sfx.boing(); this.hop(btn);
-      say(t('cl.try'));
+      chat(t('cl.try'));
       return;
     }
     g.busy = true; sfx.pop(); L.wave(0.3);
@@ -372,7 +372,7 @@ export class Kletterhalle extends SportHall {
       g.row++;
       if (g.row >= WALL.rows) {
         this.ring(this.wallBell);
-        sayQueue(t('cl.top'));
+        chatQ(t('cl.top'));
         this.count();
         // ganz sanft am Seil wieder herunter auf die weiche Matte
         setTimeout(() => {
@@ -391,7 +391,7 @@ export class Kletterhalle extends SportHall {
 
   pullRope(id, btn) {
     const g = this.game, L = this.party.leader;
-    if (id !== g.next) { sfx.boing(); this.hop(this.btnEls[g.next === 'L' ? 0 : 1]); say(t('cl.other')); return; }
+    if (id !== g.next) { sfx.boing(); this.hop(this.btnEls[g.next === 'L' ? 0 : 1]); chat(t('cl.other')); return; }
     g.busy = true; sfx.pop();
     g.next = id === 'L' ? 'R' : 'L'; this.markHand();
     const climbTop = ROPE.top - 2.0 * L.scale - 0.2;
@@ -399,10 +399,10 @@ export class Kletterhalle extends SportHall {
     L.group.rotation.z = id === 'L' ? 0.08 : -0.08;
     this.tween(0.35, (k) => { L.position.y = y0 + (y1 - y0) * ease(k); }, () => {
       g.step++;
-      say(String(g.step));
+      chat(String(g.step));
       if (g.step >= ROPE.steps) {
         this.ring(this.ropeBell);
-        sayQueue(t('cl.top'));
+        chatQ(t('cl.top'));
         this.count();
         setTimeout(() => {
           if (this.game !== g) return;
@@ -424,7 +424,7 @@ export class Kletterhalle extends SportHall {
       to = new THREE.Vector3(CATWALL.x + dx, y + 0.16, CATWALL.z + 0.15);
       done = () => {
         this.catStep = next; g.busy = false;
-        if (next === CATWALL.shelves.length - 1) { sfx.meow(); sayQueue(t('cl.cattop')); this.count(); }
+        if (next === CATWALL.shelves.length - 1) { sfx.meow(); chatQ(t('cl.cattop')); this.count(); }
       };
     } else {
       to = new THREE.Vector3(CATWALL.x + 1.2, 0, CATWALL.z + 1.2);
@@ -546,11 +546,11 @@ export class Turnhalle extends SportHall {
     const wob = g.step % 2 ? 1 : -1;
     this.tween(0.5, (k) => { L.position.x = x0 + (x1 - x0) * ease(k); L.group.rotation.z = Math.sin(k * Math.PI) * 0.12 * wob; L.position.y = BEAM.y + Math.sin(k * Math.PI) * 0.06; }, () => {
       L.group.rotation.z = 0; g.step++;
-      say(String(g.step));
+      chat(String(g.step));
       if (g.step >= steps) {
         // am Ende ein kleiner Sprung auf die Matte
         this.tween(0.6, (k) => { L.position.x = x1 + k * 0.9; L.position.y = BEAM.y * (1 - k) + 0.12 + Math.sin(k * Math.PI) * 0.6; }, () => {
-          L.position.y = 0.12; L.setPose('up'); sfx.chime(); sayQueue(t('gy.good'));
+          L.position.y = 0.12; L.setPose('up'); sfx.chime(); chatQ(t('gy.good'));
           this.count();
           setTimeout(() => {
             if (this.game !== g) return;
@@ -587,10 +587,10 @@ export class Turnhalle extends SportHall {
     this.animMove(L, id, () => {
       g.busy = false;
       if (!this.game) return;
-      if (!right) { say(t('gy.now') + ' ' + t('gy.' + g.seq[g.pos])); this.hop(this.btnEls[MOVES.findIndex(m => m.id === g.seq[g.pos])]); return; }
+      if (!right) { chat(t('gy.now') + ' ' + t('gy.' + g.seq[g.pos])); this.hop(this.btnEls[MOVES.findIndex(m => m.id === g.seq[g.pos])]); return; }
       g.pos++; this.showSeq(); sfx.pop();
       if (g.pos >= g.seq.length) {
-        sayQueue(t('gy.good'));
+        chatQ(t('gy.good'));
         this.count();
         setTimeout(() => { if (this.game === g) this.newMoves(); }, 1800);
       }
@@ -653,7 +653,7 @@ export class Turnhalle extends SportHall {
       const start = this.barPivot.rotation.x;
       this.tween(1.3, (k) => { this.barPivot.rotation.x = start + ease(k) * Math.PI * 2; }, () => {
         this.barPivot.rotation.x = start; g.turning = false; g.amp = 0.5; sfx.chime();
-        sayQueue(t('gy.turn'));
+        chatQ(t('gy.turn'));
         this.count();
       });
     }

@@ -4,7 +4,7 @@
 // Lebensmittelladen nicht reicht, schenkt die Verkäuferin den Rest.
 import { GROCERY, CATSHOP, COLLAR_COLORS, CAT_NAMES } from './data.js';
 import { t, wordEl, coinsText, fill, has } from './i18n.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { pick, answerChoices } from './toy.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -40,7 +40,7 @@ export function openCheckout(ui, app, list, onDone) {
   const keeper = h('div', 'keeper', '<span class="keeper-face">👩🏽‍🦱</span>');
   const keeperSay = h('div', 'keeper-say');
   keeper.appendChild(keeperSay);
-  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); sayQueue(t(key) + extra); };
+  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); chatQ(t(key) + extra); };
   const total = list.reduce((a, o) => a + o.qty, 0);
   const own = p.coins;
   box.appendChild(keeper);
@@ -129,7 +129,7 @@ export function openCatItem(ui, app, it, onDone) {
   const keeper = h('div', 'keeper', '<span class="keeper-face">🧔🏻</span>');
   const keeperSay = h('div', 'keeper-say');
   keeper.appendChild(keeperSay);
-  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); sayQueue(t(key) + extra); };
+  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); chatQ(t(key) + extra); };
   const card = h('div', 'cs-item big');
   card.innerHTML = `<span class="cs-icon emoji">${it.icon}</span>`;
   card.appendChild(wordEl('cs.' + it.id));

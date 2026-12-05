@@ -2,7 +2,7 @@
 // Werkzeuge: Pinsel, Füllen, Radierer. Fertige Bilder kommen ins Bilderalbum
 // (pro Spielstand im Gerät gespeichert) und lassen sich in die Fotos sichern.
 import { planDone } from './tagesplan.js';
-import { sfx, say } from './audio.js';
+import { sfx, say, chat } from './audio.js';
 import { t, wordEl } from './i18n.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -162,7 +162,7 @@ export function openAtelier(app) {
       grid.appendChild(b);
     });
     body.appendChild(grid);
-    say(t('at.pick'));
+    chat(t('at.pick'));
   };
 
   const paint = (pg) => {
@@ -180,7 +180,7 @@ export function openAtelier(app) {
     for (const [id, icon] of [['fill', '🪣'], ['brush', '🖌️'], ['eraser', '🧽']]) {
       const b = h('button', 'at-tool' + (id === tool ? ' on' : ''), icon);
       b.title = t('at.' + id);
-      onTap(b, () => { tool = id; Object.values(toolBtns).forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.tap(); say(t('at.' + id)); });
+      onTap(b, () => { tool = id; Object.values(toolBtns).forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.tap(); chat(t('at.' + id)); });
       toolBtns[id] = b; tools.appendChild(b);
     }
     const sizeBtn = h('button', 'at-tool at-size', '●');
@@ -222,7 +222,7 @@ export function openAtelier(app) {
       list.unshift({ page: pg.id, img, at: Date.now() });
       if (!storePaintings(app, list)) { sfx.boing(); say(t('at.full')); return; }
       planDone(app, 'paint');
-      sfx.chime(); ui.confetti(save, ['🎨', '⭐', '💖']); say(t('at.saved'));
+      sfx.chime(); ui.confetti(save, ['🎨', '⭐', '💖']); chat(t('at.saved'));
       setTimeout(() => { if (ui.isOpen()) album(); }, 900);
     });
     actions.append(back, save);

@@ -9,7 +9,7 @@ import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
 import { Person } from './people.js';
 import { randomColors } from './familie.js';
-import { sfx, say, sayQueue, sayLines, stopSpeech, playNote } from './audio.js';
+import { sfx, say, sayQueue, sayLines, stopSpeech, playNote, chat, chatQ } from './audio.js';
 import { t, raw, wordEl, getLang } from './i18n.js';
 import { ROOM } from './markt.js';
 import { SportHall } from './sport.js';
@@ -343,7 +343,7 @@ export class Zuhause extends SportHall {
     if (this.game) this.endGame(true);
     sfx.tap();
     const spot = { music: [PIANO.x - 1.0, PIANO.z], read: [BOOKS.x, BOOKS.z - 1.1], family: [FAMWALL.x, FAMWALL.z - 1.1], trace: [DESK.x - 0.9, DESK.z] }[what];
-    say(t({ music: 'ho.piano', read: 'ho.books', family: 'ho.family', trace: 'ho.trace' }[what]));
+    chat(t({ music: 'ho.piano', read: 'ho.books', family: 'ho.family', trace: 'ho.trace' }[what]));
     this.walk(spot[0], spot[1], () => {
       const L = this.party.leader;
       if (what === 'music') {
@@ -404,7 +404,7 @@ export class Zuhause extends SportHall {
     if (this.stars[id]) return;
     this.stars[id] = true;
     p.coins += 1; this.app.ui.setCoins(p.coins); this.app.ui.flyCoins(1); this.app.saveProfile();
-    sayQueue(t('pg.great') + ' ' + t('pg.star'));
+    chatQ(t('pg.great') + ' ' + t('pg.star'));
   }
 
   // ---------- Spiele ----------
@@ -501,7 +501,7 @@ export class Zuhause extends SportHall {
     const g = this.game;
     g.k++;
     this.counterEl.textContent = `${g.k}/${g.need}`;
-    say(String(g.k));
+    chat(String(g.k));
     if (g.k >= g.need) { g.busy = true; setTimeout(() => { if (this.game === g) { g.busy = false; done(); } }, 700); }
   }
 
@@ -516,7 +516,7 @@ export class Zuhause extends SportHall {
     }
     this.sparkle(L.position.x, 1.6, L.position.z, '🫧');
     this.tick(() => {
-      sayQueue(t('ho.rinse')); sfx.chime();
+      chatQ(t('ho.rinse')); sfx.chime();
       g.busy = true;
       this.tween(1.4, (k) => g.objs.forEach(o => { o.material.transparent = true; o.material.opacity = 1 - k; o.position.y -= 0.003; }), () => {
         g.objs.forEach(o => this.scene.remove(o)); g.objs = [];
@@ -546,7 +546,7 @@ export class Zuhause extends SportHall {
       }
       // Biscat und Eva kommen zum Fressen
       g.busy = true;
-      sayQueue(t('ho.catsCome'));
+      chatQ(t('ho.catsCome'));
       this.cats.forEach((c, i) => {
         c.busy = true;
         c.goTo(this.bowls[i].x, this.bowls[i].z + 0.45, () => {
@@ -625,7 +625,7 @@ export class Zuhause extends SportHall {
       ensurePlan(app); planButton(app);
       app.todayCats = null;
       app.saveProfile();
-      sayQueue(t('ho.morning'));
+      chatQ(t('ho.morning'));
       setTimeout(() => {
         ov.classList.remove('on');
         setTimeout(() => ov.remove(), 700);
@@ -659,7 +659,7 @@ export class Zuhause extends SportHall {
       g.busy = true;
       const pot = cyl(0.3, 0.25, 0.3, '#e8743c', 16); at(pot, TABLE.x, 0.98, TABLE.z); this.scene.add(pot); this.plates.push(pot);
       this.sparkle(TABLE.x, 1.5, TABLE.z, '😋');
-      sayQueue(t('ho.enjoy'));
+      chatQ(t('ho.enjoy'));
       this.reward();
       setTimeout(() => { if (this.game === g) this.endGame(); }, 2600);
     });
@@ -681,7 +681,7 @@ export class Zuhause extends SportHall {
     this.tick(() => {
       g.busy = true;
       this.sparkle(TOWER.x, 0.4 + g.need * 0.3, TOWER.z, '🎉');
-      sayQueue(t('ho.tower'));
+      chatQ(t('ho.tower'));
       this.reward();
       setTimeout(() => { if (this.game === g) this.endGame(); }, 2600);
     });
@@ -737,7 +737,7 @@ export class Zuhause extends SportHall {
     }
     if (g.step === 'fresh') {
       for (let i = 0; i < 3; i++) this.sparkle(b.position.x, 1.0, b.position.z, '✨');
-      sayQueue(t('ho.freshDone'));
+      chatQ(t('ho.freshDone'));
       g.step = 'rock'; g.k = 0; g.need = 4;
       this.showBar('baby', [{ id: 'rock', key: 'ho.rock', html: '🎵 ' }]);
       this.counterEl.textContent = `0/${g.need}`;
@@ -750,7 +750,7 @@ export class Zuhause extends SportHall {
     this.tick(() => {
       g.busy = true;
       this.sparkle(b.position.x, 1.2, b.position.z, '💤');
-      sayQueue(t('ho.babySleeps'));
+      chatQ(t('ho.babySleeps'));
       this.reward();
       setTimeout(() => { if (this.game === g) this.endGame(); }, 2600);
     });

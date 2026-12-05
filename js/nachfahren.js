@@ -4,7 +4,7 @@
 // Formen bestehen aus Strichen; jeder Strich ist eine Punktliste (x, y von 0 bis 1).
 // Schwungübungen sind selbst erzeugt. Buchstaben und Ziffern kommen erst dazu, wenn
 // die offizielle bayerische Vorlage (Richtformen der Druckschrift) vorliegt.
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, wordEl } from './i18n.js';
 import { planDone } from './tagesplan.js';
 import { DIGIT_SHAPES, LETTER_SHAPES } from './schrift.js';
@@ -81,7 +81,7 @@ export function openTracing(app, onStar) {
     const b = h('button', 'seg-btn mu-tab', `<span class="seg-icon">${icon}</span>`);
     b.dataset.id = id;
     b.appendChild(wordEl('tr.' + id, { cls: 'small' }));
-    onTap(b, () => { sfx.tap(); say(t('tr.' + id)); show(id); });
+    onTap(b, () => { sfx.tap(); chat(t('tr.' + id)); show(id); });
     tabs.appendChild(b);
   }
   const close = ui.closeBtn();
@@ -145,7 +145,7 @@ function board(body, app, list, aspect, onDone) {
     if (shape.key) name.appendChild(wordEl(shape.key, { cls: 'small' }));
     chips?.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === idx));
     const intro = shape.key ? t(shape.key) : shape.text ? (/\d/.test(shape.text) ? shape.text : t(shape.big ? 'tr.bigL' : 'tr.smallL') + ' ' + shape.text) : '';
-    sayQueue((intro ? intro + '. ' : '') + t('tr.start'));
+    if (intro) sayQueue(intro); else chatQ(t('tr.start'));
   };
   const path = (pts, upto) => {
     g.beginPath();
@@ -207,13 +207,13 @@ function board(body, app, list, aspect, onDone) {
       stroke++; pos = 0; done[stroke] = 0; sfx.pop();
       // geht der nächste Strich genau hier weiter (wie beim e), einfach weitermalen
       const nx = shape.strokes[stroke];
-      if (!(nx.length > 1 && near(pt, nx[0]))) { drawing = false; say(t('tr.next')); }
+      if (!(nx.length > 1 && near(pt, nx[0]))) { drawing = false; chat(t('tr.next')); }
     } else { drawing = false; finish(); }
   };
   const finish = () => {
     finished = true; sfx.chime();
     app.ui.confetti(cv, ['⭐', '✨', '✏️']);
-    sayQueue(t('pg.great'));
+    chatQ(t('pg.great'));
     onDone(shape);
     autoT = setTimeout(() => { autoT = 0; if (idx < list.length - 1) { idx++; load(); } }, 2200);
   };
@@ -223,7 +223,7 @@ function board(body, app, list, aspect, onDone) {
     const pt = local(e);
     const st = shape.strokes[stroke];
     if (st.slice(0, pos + 1).some(q => near(pt, q))) { drawing = true; last = pt; if (done[stroke] < 0) done[stroke] = 0; advance(pt); }
-    else { sfx.boing(); say(t('tr.start')); }
+    else { sfx.boing(); chat(t('tr.start')); }
   });
   // Schnelle Finger: Zwischenpunkte zwischen zwei Meldungen mitnehmen (Geräte fassen Bewegungen zusammen)
   let last = null;

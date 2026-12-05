@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, iconSprite } from './toy.js';
 import { Person } from './people.js';
 import { CATSHOP, COLLAR_COLORS } from './data.js';
-import { sfx, say } from './audio.js';
+import { sfx, say, chat } from './audio.js';
 import { t } from './i18n.js';
 import { ShopRoom } from './markt.js';
 import { openCatItem } from './shops.js';
@@ -95,7 +95,7 @@ export class KatzenLaden extends ShopRoom {
       el.appendChild(Object.assign(document.createElement('span'), { className: 'price-tag', textContent: '★'.repeat(it.price) }));
       this.labels.push(app.labels.add(el, a));
     }
-    setTimeout(() => { if (this.app.current === this) { this.seller.wave(1.2); say(t('cs.hello')); } }, 500);
+    setTimeout(() => { if (this.app.current === this) { this.seller.wave(1.2); chat(t('cs.hello')); } }, 500);
   }
 
   exit() { this.exitRoom(); }

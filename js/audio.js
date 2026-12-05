@@ -316,3 +316,10 @@ export function sayLines(lines, { lang, rate = 0.85, pitch = 1.0, onLine, onDone
   setTimeout(() => next(0), 60);
 }
 export function stopSpeech() { stopAll(); }
+
+// Plaudern: Begrüßungen, Lob, "Versuch es noch mal", Mitzählen beim Bewegen usw.
+// Standard ist leise (Wunsch der Eltern: viel weniger Kommentare); im ⚙ kann man es einschalten.
+export const chatty = () => { try { return localStorage.getItem('biscat.chatty') === '1'; } catch { return false; } };
+export function setChatty(on) { try { localStorage.setItem('biscat.chatty', on ? '1' : '0'); } catch {} }
+export function chat(text, o) { if (chatty()) say(text, o); }
+export function chatQ(text, o) { if (chatty()) sayQueue(text, o); }

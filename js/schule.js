@@ -5,7 +5,7 @@ import { openMusic } from './musik.js';
 import { planDone } from './tagesplan.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, iconSprite, pick, answerChoices } from './toy.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, wordEl, getLang } from './i18n.js';
 import { ShopRoom } from './markt.js';
 import { openAtelier } from './atelier.js';
@@ -148,7 +148,7 @@ export class Schule extends ShopRoom {
     }
     const ma = new THREE.Object3D(); ma.position.set(MUSIC.x, 3.0, MUSIC.z); this.scene.add(ma);
     this.labels.push(app.labels.add(app.ui.signLabel(MUSIC.icon, 'sc.music', () => this.goDesk('music')), ma));
-    setTimeout(() => { if (this.app.current === this) { this.seller.wave(1.2); say(t('sc.hello')); } }, 500);
+    setTimeout(() => { if (this.app.current === this) { this.seller.wave(1.2); chat(t('sc.hello')); } }, 500);
   }
 
   exit() { this.exitRoom(); }
@@ -172,7 +172,7 @@ export class Schule extends ShopRoom {
           if (this.stars['music.' + inst]) return;
           this.stars['music.' + inst] = true;
           p.coins += 1; this.app.ui.setCoins(p.coins); this.app.ui.flyCoins(1); this.app.saveProfile();
-          sayQueue(t('pg.great') + ' ' + t('pg.star'));
+          chatQ(t('pg.great') + ' ' + t('pg.star'));
         });
       });
       return;
@@ -220,8 +220,8 @@ export class Schule extends ShopRoom {
       if (!this.stars[id]) {
         this.stars[id] = true;
         p.coins += 1; this.app.ui.setCoins(p.coins); this.app.ui.flyCoins(1); this.app.saveProfile();
-        sayQueue(t('pg.great') + ' ' + t('pg.star'));
-      } else sayQueue(t('pg.great'));
+        chatQ(t('pg.great') + ' ' + t('pg.star'));
+      } else chatQ(t('pg.great'));
     }
   }
 
@@ -246,7 +246,7 @@ export class Schule extends ShopRoom {
         onTap(b, () => {
           if (done) return;
           if (c === w) { done = true; b.classList.add('right'); this.correct('read', b); say(plain(w[li])); setTimeout(round, 1600); }
-          else { sfx.boing(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); say(plain(c[li]) + '? ' + t('sc.again')); }
+          else { sfx.boing(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); chat(plain(c[li]) + '? ' + t('sc.again')); }
         });
         row.appendChild(b);
       });
@@ -286,7 +286,7 @@ export class Schule extends ShopRoom {
             btn.classList.add('right'); this.correct('math', btn);
             say(`${a} ${op === '+' ? t('sc.plus') : t('sc.minus')} ${b} ${t('sc.is')} ${res}`);
             setTimeout(round, 2000);
-          } else { sfx.boing(); btn.classList.remove('hop'); void btn.offsetWidth; btn.classList.add('hop'); say(t('sc.count')); }
+          } else { sfx.boing(); btn.classList.remove('hop'); void btn.offsetWidth; btn.classList.add('hop'); chat(t('sc.count')); }
         });
         row.appendChild(btn);
       });

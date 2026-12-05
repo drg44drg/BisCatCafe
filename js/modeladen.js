@@ -4,7 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, iconSprite } from './toy.js';
 import { Person } from './people.js';
 import { WEAR } from './data.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, wordEl, coinsText } from './i18n.js';
 import { ShopRoom } from './markt.js';
 
@@ -65,7 +65,7 @@ export class ModeLaden extends ShopRoom {
       el.appendChild(Object.assign(document.createElement('span'), { className: 'price-tag', textContent: '★'.repeat(it.price) }));
       this.labels.push(app.labels.add(el, a));
     }
-    setTimeout(() => { if (this.app.current === this) { this.seller.wave(1.2); say(t('fd.hello')); } }, 500);
+    setTimeout(() => { if (this.app.current === this) { this.seller.wave(1.2); chat(t('fd.hello')); } }, 500);
   }
 
   exit() { this.exitRoom(); }
@@ -98,7 +98,7 @@ export class ModeLaden extends ShopRoom {
     const keeper = h('div', 'keeper', '<span class="keeper-face">👩🏻‍🦰</span>');
     const keeperSay = h('div', 'keeper-say');
     keeper.appendChild(keeperSay);
-    const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); sayQueue(t(key) + extra); };
+    const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); chatQ(t(key) + extra); };
     const card = h('div', 'cs-item big');
     card.innerHTML = `<span class="cs-icon emoji">${it.icon}</span>`;
     card.appendChild(wordEl('wear.' + it.id));

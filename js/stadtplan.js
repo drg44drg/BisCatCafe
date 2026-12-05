@@ -1,7 +1,7 @@
 // Stadtplan, Einleitung mit Biscat, Hilfe-Fragezeichen und die Anleitung für Eltern.
 // Stadtplan: Ort antippen und man ist sofort dort (kein Laufen, kein Fahren).
 import { t, raw, wordEl } from './i18n.js';
-import { sfx, say, sayQueue, stopSpeech } from './audio.js';
+import { sfx, say, sayQueue, stopSpeech, chat } from './audio.js';
 import { ensurePlan } from './tagesplan.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -65,7 +65,7 @@ export function openMap(app) {
   box.appendChild(grid);
   box.appendChild(app.ui.closeBtn());
   app.ui.openModal(box, 'center');
-  say(t('map.say'));
+  chat(t('map.say'));
 }
 
 // Fragezeichen unten links: ein Satz, was man hier machen kann
