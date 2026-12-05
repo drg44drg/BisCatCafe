@@ -31,3 +31,13 @@ und funktioniert danach auch offline.
 Reines HTML/JavaScript mit [three.js](https://threejs.org) (MIT-Lizenz, liegt in
 `js/vendor/`). Kein Build-Schritt nötig. Texte stehen in `js/i18n.js`, Speisekarte,
 Katzen und Figuren in `js/data.js`. Bei jeder neuen Version `VERSION` in `sw.js` erhöhen.
+
+## Vorlesestimme
+Wörter und Geschichten werden, wo vorhanden, mit fertigen Aufnahmen einer KI-Stimme
+vorgelesen (`audio/`, erzeugt mit Google Cloud Text-to-Speech, Chirp 3 HD). Was es
+nicht als Aufnahme gibt (z. B. selbst getippte Namen), liest die Gerätestimme.
+Aussprache-Korrekturen stehen in `js/audio.js` (`AUSSPRACHE`).
+Nach Textänderungen fehlende Aufnahmen nachträglich erzeugen:
+`GOOGLE_TTS_KEY=… node tools/stimme/erzeugen.mjs` (braucht ffmpeg; der Schlüssel
+gehört nie ins Repo). Ohne neue Aufnahmen funktioniert alles trotzdem, neue Texte
+liest dann einfach die Gerätestimme.
