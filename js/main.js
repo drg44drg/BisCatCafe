@@ -14,6 +14,7 @@ import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
 import { Baustelle } from './baustelle.js';
+import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
 import { planButton, openPlan, planDone } from './tagesplan.js';
 import { Leash } from './leine.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
@@ -245,9 +246,12 @@ function startGame(p) {
   if (!app.scenes.gym) app.scenes.gym = new Turnhalle(app);
   if (!app.scenes.site) app.scenes.site = new Baustelle(app);
   fade(() => enterScene('street', null));
+  // beim allerersten Spielen erklärt Biscat kurz, wie alles geht
+  if (!app.profile.introDone) setTimeout(() => { if (app.profile && !app.profile.introDone && !app.ui.isOpen()) openIntro(app); }, 1500);
 }
 
 function leaveWorld() {
+  document.getElementById('btn-help')?.classList.add('hidden');
   if (app.current) { app.current.exit(); app.current = null; }
   app.labels.clear();
   app.ui.closeAll();
@@ -259,13 +263,18 @@ function enterScene(name, from) {
   app.leashObj?.dispose(); app.leashObj = null;
   if (app.current) app.current.exit();
   app.current = app.scenes[name];
+  app.currentName = name;
   app.current.enter(from);
+  markVisited(app, name);
+  helpButton(app);
+  // Münzen nur dort zeigen, wo man sie braucht (Café, Läden); sonst stehen sie im Rädchen-Menü
+  document.getElementById('coins').classList.toggle('away', !['cafe', 'market', 'catshop', 'fashion'].includes(name));
   // Katzen an der Leine kommen überallhin mit, nur im Café sind sie wieder frei
   if (name !== 'cafe' && app.leash?.length) { app.leashObj = new Leash(app.current.scene, app); planDone(app, 'walk'); }
   resize();
   // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
   if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c), true);
-  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); if (app.current === app.scenes.street) app.scenes.street.goCafe(); else app.go('cafe'); });
+  else app.ui.hudCats([], () => {});   // draußen bringt der Stadtplan einen ins Café
 }
 
 let fading = false;
@@ -323,7 +332,10 @@ app.swapRole = () => {
 // HUD-Knöpfe
 document.getElementById('btn-swap').addEventListener('click', (e) => { e.stopPropagation(); app.swapRole(); });
 document.getElementById('btn-plan').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); openPlan(app); });
-document.getElementById('btn-album').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.album(); });
+document.getElementById('btn-map').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); if (app.profile && !fading && !app.ui.isOpen()) openMap(app); });
+// Stadtplan: sofort am Ort sein, ohne hinzulaufen
+app.jump = (id) => { if (!app.scenes[id] || fading) return; app.go(id, id === 'street' ? (app.currentName === 'street' ? null : app.currentName) : 'street'); };
+app.openIntro = () => openIntro(app);
 document.getElementById('btn-settings').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.settings(); });
 
 // ---------- Antippen in der 3D-Welt ----------
