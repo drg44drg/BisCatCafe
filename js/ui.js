@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { raw, t, wordEl, syllableHTML, plain } from './i18n.js';
 import { sfx, say } from './audio.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS } from './data.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES } from './data.js';
 import { iconHTML, pick } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 
@@ -372,16 +372,103 @@ export class UI {
 
   // ---------- HUD ----------
   showHud(on) { $('#hud').classList.toggle('hidden', !on); }
-  hudCats(cats, fn) {
+  hudCats(cats, fn, inCafe = false) {
     const box = $('#hud-cats'); box.innerHTML = '';
-    cats.forEach(c => {
+    const fixed = cats.filter(c => c.name === 'Biscat' || c.name === 'Eva');
+    fixed.forEach(c => {
       const b = h('button', 'hud-cat');
       b.innerHTML = `<span>🐱</span>`;
       b.appendChild(wordEl(c.name, { isKey: false, cls: 'tiny' }));
       b.style.setProperty('--cat', c.coat.base);
-      onTap(b, (e) => { if (!e.target.closest('.word')) fn(c); else fn(c); });
+      onTap(b, () => fn(c));
       box.appendChild(b);
     });
+    const more = cats.length - fixed.length;
+    if (inCafe && more > 0) {
+      const b = h('button', 'hud-cat more', `<span>🐾</span><b>+${more}</b>`);
+      onTap(b, () => { sfx.tap(); this.catList(cats, fn); });
+      box.appendChild(b);
+    }
+  }
+
+  // Alle Katzen, die gerade im Café sind
+  catList(cats, fn) {
+    const box = h('div', 'panel cat-list');
+    const grid = h('div', 'cat-list-grid');
+    cats.forEach(c => {
+      const b = h('button', 'cat-card');
+      b.innerHTML = `<img src="${this.app.catPortrait(c.name)}" alt="">`;
+      b.appendChild(wordEl(c.name, { isKey: false, cls: 'small' }));
+      const lvl = c.happiness();
+      b.appendChild(h('div', 'cc-hearts', '💖'.repeat(lvl) + '🤍'.repeat(3 - lvl)));
+      onTap(b, (e) => { if (e.target.closest('.word')) return; this.closeModal(); fn(c); });
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'center');
+  }
+
+  // ---------- Stickeralbum ----------
+  album() {
+    const p = this.app.profile; if (!p) return;
+    p.stickers = p.stickers || []; p.favs = p.favs || [];
+    const box = h('div', 'panel album');
+    const head = h('div', 'album-head');
+    head.appendChild(wordEl('album.title', { cls: 'big' }));
+    head.appendChild(h('div', 'album-count', `<b>${p.stickers.length}</b> / ${CAT_NAMES.length}`));
+    box.appendChild(head);
+    const hint = h('div', 'album-hint'); hint.appendChild(wordEl('album.hint', { cls: 'tiny' })); box.appendChild(hint);
+    const grid = h('div', 'album-grid');
+    const render = () => {
+      grid.innerHTML = '';
+      CAT_NAMES.forEach(n => {
+        const got = p.stickers.includes(n);
+        const card = h('div', 'sticker' + (got ? ' got' : ''));
+        if (got) {
+          card.innerHTML = `<img src="${this.app.catPortrait(n)}" alt="">`;
+          card.appendChild(wordEl(n, { isKey: false, cls: 'tiny' }));
+          if (n === 'Biscat' || n === 'Eva') card.appendChild(h('span', 'fav always', '🏠'));
+          else {
+            const fav = h('button', 'fav' + (p.favs.includes(n) ? ' on' : ''), p.favs.includes(n) ? '💖' : '🤍');
+            onTap(fav, () => {
+              if (p.favs.includes(n)) p.favs = p.favs.filter(x => x !== n);
+              else { p.favs.push(n); if (p.favs.length > 3) p.favs.shift(); say(n); }
+              sfx.pop(); this.app.saveProfile(); render();
+            });
+            card.appendChild(fav);
+          }
+        } else {
+          card.innerHTML = '<div class="sticker-q">?</div>';
+          const nm = h('span', 'sticker-name', escapeHTML(n)); card.appendChild(nm);
+        }
+        grid.appendChild(card);
+      });
+    };
+    render();
+    box.appendChild(grid);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'center');
+    if (p.read?.length) {
+      const rs = h('div', 'album-read', `📚 ⭐ ${p.read.length}`);
+      head.appendChild(rs);
+    }
+  }
+
+  newSticker(name) {
+    if (this.modal.classList.contains('show')) { setTimeout(() => this.newSticker(name), 1500); return; }
+    const box = h('div', 'panel new-sticker');
+    box.appendChild(wordEl('album.new', { cls: 'big' }));
+    const img = h('img', 'ns-img'); img.src = this.app.catPortrait(name); box.appendChild(img);
+    box.appendChild(wordEl(name, { isKey: false, cls: 'big' }));
+    const ok = h('button', 'big-btn', '📒 '); ok.appendChild(wordEl('album.open', { cls: 'small' }));
+    onTap(ok, () => { sfx.tap(); this.closeModal(); this.album(); });
+    box.appendChild(ok);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'center');
+    sfx.chime();
+    say(t('album.new') + ' ' + name);
+    setTimeout(() => this.confetti(img, ['⭐', '💖', '✨', '🐾']), 200);
   }
 
   settings() {

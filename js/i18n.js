@@ -88,6 +88,11 @@ const TEXT = {
     'read.listen': 'Vor|le|sen',
     'read.done': 'Ge|le|sen!',
     'read.next': 'Neu|es Buch',
+    // Stickeralbum
+    'album.title': 'Sti|cker|al|bum',
+    'album.hint': 'Mach ei|ne Kat|ze ü|ber|glück|lich, dann klebt ihr Bild hier. Tip|pe 🤍, dann kommt sie ins Ca|fé.',
+    'album.new': 'Neu|er Sti|cker!',
+    'album.open': 'Al|bum',
     // Katzen
     'cat.food': 'Fut|ter',
     'cat.water': 'Was|ser',

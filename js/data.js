@@ -45,6 +45,34 @@ export const FIXED_COATS = {
   },
 };
 
+// Felle der anderen 23 Katzen, passend zum Namen (immer gleich, damit
+// man sie im Stickeralbum wiedererkennt).
+export const NAMED_COATS = {
+  Mimi: { base: '#fbf8f3', stripe: '#e88c3a', pattern: 'spots', spot2: '#2a2729', eyes: '#7fbf4d' },   // Glückskatze
+  Luna: { base: '#2a2729', stripe: '#2a2729', pattern: 'plain', eyes: '#d8b23a' },                     // schwarz
+  Felix: { base: '#2a2729', stripe: '#2a2729', pattern: 'tuxedo', eyes: '#7fbf4d' },                   // schwarz-weiß
+  Minka: { base: '#9c8f80', stripe: '#4f4740', pattern: 'tabby', eyes: '#7fbf4d', whiteChest: true },  // braun getigert
+  Momo: { base: '#8e9aa6', stripe: '#8e9aa6', pattern: 'plain', eyes: '#e0a030' },                     // blaugrau
+  Krümel: { base: '#b08a62', stripe: '#6e5034', pattern: 'tabby', eyes: '#7fbf4d', whitePaws: true },  // keksbraun
+  Flocke: { base: '#fbf8f3', stripe: '#fbf8f3', pattern: 'plain', eyes: '#6fa8dc' },                   // weiß
+  Karamell: { base: '#d9a066', stripe: '#b97a3e', pattern: 'tabby', eyes: '#7fbf4d', whiteChest: true },
+  Nala: { base: '#e8c08a', stripe: '#d19a58', pattern: 'plain', eyes: '#e0a030' },                     // sandfarben
+  Tiger: { base: '#f0a04b', stripe: '#b85f18', pattern: 'tabby', eyes: '#7fbf4d' },                    // rot getigert
+  Schnurri: { base: '#c8c8cc', stripe: '#77777f', pattern: 'tabby', eyes: '#d8b23a', whiteChest: true, whitePaws: true },
+  Pünktchen: { base: '#fbf8f3', stripe: '#7a7a7a', pattern: 'spots', eyes: '#6fa8dc' },                // grau gefleckt
+  Mogli: { base: '#4a3a30', stripe: '#2b211b', pattern: 'tabby', eyes: '#e0a030' },                    // dunkelbraun
+  Lilli: { base: '#f3e3c3', stripe: '#d9b98a', pattern: 'tabby', eyes: '#6fa8dc', whiteChest: true },  // creme
+  Keks: { base: '#c99a6a', stripe: '#c99a6a', pattern: 'plain', eyes: '#7fbf4d', whitePaws: true },
+  Fussel: { base: '#e6e0d6', stripe: '#b5aa98', pattern: 'spots', eyes: '#e0a030' },
+  Kiki: { base: '#fbf8f3', stripe: '#2a2729', pattern: 'spots', eyes: '#7fbf4d' },                     // weiß mit schwarzen Flecken
+  Bärli: { base: '#7a5a42', stripe: '#7a5a42', pattern: 'plain', eyes: '#d8b23a', whiteChest: true },  // bärenbraun
+  Zimt: { base: '#c46a2f', stripe: '#8e4318', pattern: 'tabby', eyes: '#d8b23a' },                     // zimtrot
+  Wolke: { base: '#b9c0c8', stripe: '#b9c0c8', pattern: 'plain', eyes: '#6fa8dc', whiteChest: true },  // hellgrau
+  Pauli: { base: '#f0a04b', stripe: '#c46a1f', pattern: 'tabby', eyes: '#6fa8dc', whiteChest: true, whitePaws: true },
+  Socke: { base: '#2a2729', stripe: '#2a2729', pattern: 'plain', eyes: '#d8b23a', whitePaws: true },   // schwarz mit weißen Pfoten
+  Honig: { base: '#f2c46a', stripe: '#d9a040', pattern: 'tabby', eyes: '#e0a030' },                    // honiggelb
+};
+
 // Zufällige Fellvarianten für die anderen Katzen
 export const RANDOM_COATS = [
   { base: '#f0a04b', stripe: '#c46a1f', pattern: 'tabby' },         // rot getigert

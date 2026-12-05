@@ -298,13 +298,15 @@ export class Cafe {
     this.party.members.forEach(m => m.setPose('stand'));
     this.party.leader.body.add(this.rod); at(this.rod, 0.4, 0.9, 0);
     this.rod.visible = false;
-    // Katzen: in der ersten Version Biscat und Eva
+    // Katzen: Biscat und Eva sind immer da, dazu Lieblingskatzen und
+    // zufällige Gäste-Katzen (zusammen 4 bis 5).
     const profile = app.profile;
-    const names = ['Biscat', 'Eva'];
-    this.cats = names.map((n, i) => {
+    this.cats = pickCats(profile).map((n) => {
       const cat = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), (a, b) => this.grid.find(a, b));
       if (profile.cats[n]) Object.assign(cat.needs, profile.cats[n]);
-      cat.position.set(-5 + i * 2.2, 0, 2 + i);
+      if (profile.collars?.[n]) cat.setCollar(profile.collars[n]);
+      const p = this.wanderPoint() || new THREE.Vector3(-4, 0, 2);
+      cat.position.set(p.x, 0, p.z);
       this.scene.add(cat.group);
       const tag = app.ui.catTag(cat, () => this.tapCat(cat));
       this.labels.push(app.labels.add(tag.el, cat.group, 1.35));
@@ -592,7 +594,7 @@ export class Cafe {
     const done = (need) => {
       cat.fulfil(need);
       this.hearts(cat.position, cat.happiness() === 3 ? 8 : 4);
-      if (cat.happiness() === 3) { sfx.purr(3); this.app.ui.flashCatTag(cat); }
+      if (cat.happiness() === 3) { sfx.purr(3); this.app.ui.flashCatTag(cat); this.giveSticker(cat); }
       else sfx.chime();
       this.busy = false; cat.busy = false;
       this.app.ui.refreshCatTag(cat);
@@ -644,6 +646,15 @@ export class Cafe {
         done('cuddle');
       };
     }
+  }
+
+  giveSticker(cat) {
+    const p = this.app.profile;
+    p.stickers = p.stickers || [];
+    if (p.stickers.includes(cat.name)) return;
+    p.stickers.push(cat.name);
+    this.app.saveProfile();
+    setTimeout(() => this.app.ui.newSticker(cat.name), 900);
   }
 
   throwBall(from, cat, n, cb) {
@@ -733,6 +744,16 @@ export class Cafe {
     this.camera.position.set(0, 14.5 * k, 13.5 * k);
     this.camera.lookAt(0, 0.5, -0.3);
   }
+}
+
+// Welche Katzen heute im Café sind
+export function pickCats(profile) {
+  const names = ['Biscat', 'Eva'];
+  for (const f of profile.favs || []) if (!names.includes(f) && names.length < 5) names.push(f);
+  const others = CAT_NAMES.filter(n => !names.includes(n));
+  const total = 2 + (Math.random() < 0.5 ? 4 : 5);
+  while (names.length < total && others.length) names.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
+  return names;
 }
 
 function collectUserData(o) {

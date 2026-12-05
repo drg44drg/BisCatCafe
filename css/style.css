@@ -287,3 +287,28 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
   .read-tab { font-size: 12px; padding: 2px 8px; }
   .read-btn { font-size: 17px; padding: 6px 12px; }
 }
+
+/* ---------- Katzenliste & Stickeralbum ---------- */
+.hud-cat.more b { font-size: 18px; }
+.cat-list { width: min(760px, 100%); max-height: 100%; overflow-y: auto; touch-action: pan-y; }
+.cat-list-grid { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.cat-card { background: #fff; border-radius: 22px; padding: 6px 8px 8px; width: 132px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 5px 0 rgba(0,0,0,.08); font-size: 15px; }
+.cat-card img { width: 110px; height: 110px; border-radius: 18px; background: radial-gradient(circle, #fff, #ffe3ec); }
+.cc-hearts { font-size: 13px; }
+.album { width: min(980px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px; background: #fff6e8; }
+.album-head { display: flex; align-items: center; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.album-count, .album-read { background: #fff; border-radius: 18px; padding: 4px 14px; font-size: 22px; box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+.album-hint { text-align: center; font-size: 16px; }
+.album-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; overflow-y: auto; touch-action: pan-y; padding: 6px; min-height: 0; }
+.sticker { position: relative; background: rgba(255,255,255,.55); border: 3px dashed #e8d6bf; border-radius: 20px; aspect-ratio: .85; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 14px; }
+.sticker.got { background: #fff; border: 4px solid #fff; box-shadow: 0 5px 0 rgba(0,0,0,.08), 0 0 0 3px #ffd6e0; transform: rotate(-2deg); }
+.sticker.got:nth-child(2n) { transform: rotate(2deg); }
+.sticker img { width: 82%; aspect-ratio: 1; border-radius: 14px; background: radial-gradient(circle, #fff, #ffeef3); }
+.sticker-q { font-size: 44px; color: #e8d6bf; font-weight: 900; }
+.sticker-name { color: #c9b8a5; font-weight: 800; }
+.fav { position: absolute; top: -10px; right: -10px; width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.12); font-size: 20px; line-height: 40px; text-align: center; }
+.fav.on { animation: bump .5s; }
+.new-sticker { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 36px; }
+.ns-img { width: 200px; height: 200px; border-radius: 30px; background: radial-gradient(circle, #fff, #ffe3ec); box-shadow: 0 0 0 6px #fff, 0 0 0 10px var(--yellow); animation: popin .6s cubic-bezier(.3,1.6,.5,1); }
+@media (max-width: 700px) { .album-grid { grid-template-columns: repeat(4, 1fr); } .hud-cat .word { display: none; } }
+@media (max-height: 520px) { .album-grid { grid-template-columns: repeat(7, 1fr); gap: 6px; } .album-hint { display: none; } }
