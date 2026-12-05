@@ -86,6 +86,7 @@ export class KatzenLaden extends ShopRoom {
 
   enter() {
     const app = this.app;
+    this.refreshStaff('seller');
     this.enterRoom();
     for (const it of CATSHOP) {
       const sp = SPOTS[it.id];

@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, iconSprite, rand, pick, clamp, signTexture } from './toy.js';
 import { Person } from './people.js';
+import { familyPeople, makePerson, randomColors } from './familie.js';
 import { Cat, coatFor, NEEDS } from './cats.js';
 import { Grid } from './pathfind.js';
 import { MENU, PRICE, CAT_NAMES, GROCERY } from './data.js';
@@ -573,8 +574,12 @@ export class Cafe {
   checkStock(entering = false) {
     const p = this.app.profile;
     if (p.stock === undefined) p.stock = 1 + Math.floor(Math.random() * 3);
+    // nie festhängen: wartet der Einkauf schon länger, kommt trotzdem ab und zu ein Gast
+    if (entering && p.stock <= 0 && p.shopping && !p.basket && Date.now() - (p.shoppingAt || 0) > 5 * 60000) {
+      p.stock = 1; p.shoppingAt = Date.now(); this.app.saveProfile();
+    }
     if (p.stock <= 0 && !p.shopping && !p.basket && !this.guests.length) {
-      p.shopping = makeShoppingList(p.level);
+      p.shopping = makeShoppingList(p.level); p.shoppingAt = Date.now();
       this.app.saveProfile();
       this.app.ui.shoppingHud(p.shopping);
       const L = this.party.leader;
@@ -590,10 +595,17 @@ export class Cafe {
     const free = this.tables.filter(tb => !this.guests.some(g => g.table === tb));
     if (!free.length) return;
     p.stock -= 1; this.app.saveProfile();
-    const looks = ['woman', 'man', 'grandma', 'grandpa', 'girl', 'boy', 'girl2', 'boy2'];
-    const look = pick(looks);
-    const age = /girl|boy/.test(look) ? 'child' : 'adult';
-    const person = new Person({ look, age, colors: { skin: Math.floor(rand(0, 5)), hair: Math.floor(rand(0, 7)), shirt: Math.floor(rand(0, 8)), pants: Math.floor(rand(0, 7)) } });
+    // manchmal kommt jemand aus der Familie (Figuren der anderen Spielstände) zu Besuch
+    const here = this.guests.map(g => g.person.family?.key);
+    const fam = familyPeople(this.app).filter(f => !here.includes(f.key));
+    let person, age;
+    if (fam.length && Math.random() < 0.4) {
+      const fp = pick(fam); person = makePerson(fp); age = fp.age;
+    } else {
+      const look = pick(['woman', 'man', 'grandma', 'grandpa', 'girl', 'boy', 'girl2', 'boy2']);
+      age = /girl|boy/.test(look) ? 'child' : 'adult';
+      person = new Person({ look, age, colors: randomColors() });
+    }
     person.position.copy(DOOR_SPOT); person.position.x -= 0.5;
     this.scene.add(person.group);
     const table = pick(free);
@@ -607,7 +619,7 @@ export class Cafe {
         g.state = 'waiting';
         g.bubbleEl = this.app.ui.orderBubble(g.order, () => this.tapGuest(g));
         g.bubble = this.app.labels.add(g.bubbleEl, person.group, age === 'child' ? 2.0 : 2.6);
-        setTimeout(() => { if (this.guests.includes(g) && !this.app.ui.isOpen()) say(t('cafe.hello') + ' ' + this.orderSentence(g.order)); }, 400);
+        setTimeout(() => { if (this.guests.includes(g) && !this.app.ui.isOpen()) say((person.family?.name ? person.family.name + ': ' : '') + t('cafe.hello') + ' ' + this.orderSentence(g.order)); }, 400);
       });
     });
   }
