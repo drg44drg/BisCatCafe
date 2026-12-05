@@ -506,3 +506,5 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 .shelf-panel .shelf-title { width: 100%; text-align: center; margin-bottom: 6px; }
 .cart-wrap .cart-icon { font-size: 46px; line-height: 1; }
 .shelf-panel .menu-card { align-content: flex-start; }
+.sign-label.shop-please { background: #fff3c4; border: 3px solid #ff8f3c; animation: pleasepulse 1.6s ease-in-out infinite; }
+@keyframes pleasepulse { 50% { box-shadow: 0 0 0 8px rgba(255,143,60,.35); } }
