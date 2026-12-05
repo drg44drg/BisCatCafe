@@ -2,6 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
 import { sfx, say, sayQueue, sayLines, stopSpeech } from './audio.js';
+import { planButton } from './tagesplan.js';
 import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
@@ -598,6 +599,10 @@ export class UI {
     onTap(snd, () => { app.setSound(!app.soundOn()); snd.classList.toggle('on', app.soundOn()); snd.querySelector('.seg-icon').textContent = app.soundOn() ? '🔊' : '🔈'; });
     box.appendChild(snd);
     box.appendChild(this.langRow(() => this.closeModal()));
+    const pl = h('button', 'seg-btn wide' + (app.profile && !app.profile.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
+    pl.appendChild(wordEl('plan.show', { cls: 'small' }));
+    onTap(pl, () => { if (!app.profile) return; app.profile.planOff = !app.profile.planOff; app.saveProfile(); pl.classList.toggle('on', !app.profile.planOff); planButton(app); });
+    box.appendChild(pl);
     const home = h('button', 'big-btn', '🏠 ');
     home.appendChild(wordEl('menu.home', { cls: 'small' }));
     onTap(home, () => { this.closeModal(); app.toProfiles(); });

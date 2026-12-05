@@ -13,6 +13,7 @@ import { ModeLaden } from './modeladen.js';
 import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
+import { planButton, openPlan } from './tagesplan.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
 import { setLang } from './i18n.js';
 
@@ -228,6 +229,7 @@ function startGame(p) {
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
   app.ui.shoppingHud(app.profile.shopping);
+  planButton(app);
   // Café-Einrichtung gehört zum Spielstand: bei anderem Kind neu bauen
   if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; app.todayCats = null; }
   if (!app.scenes.street) app.scenes.street = new Street(app);
@@ -314,6 +316,7 @@ app.swapRole = () => {
 
 // HUD-Knöpfe
 document.getElementById('btn-swap').addEventListener('click', (e) => { e.stopPropagation(); app.swapRole(); });
+document.getElementById('btn-plan').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); openPlan(app); });
 document.getElementById('btn-album').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.album(); });
 document.getElementById('btn-settings').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.settings(); });
 

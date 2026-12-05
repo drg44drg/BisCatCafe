@@ -1,6 +1,7 @@
 // Das Atelier in der Schule: Ausmalbilder (selbst gezeichnet) mit dem Finger ausmalen.
 // Werkzeuge: Pinsel, Füllen, Radierer. Fertige Bilder kommen ins Bilderalbum
 // (pro Spielstand im Gerät gespeichert) und lassen sich in die Fotos sichern.
+import { planDone } from './tagesplan.js';
 import { sfx, say } from './audio.js';
 import { t, wordEl } from './i18n.js';
 
@@ -220,6 +221,7 @@ export function openAtelier(app) {
       if (list.length >= MAX) { sfx.boing(); say(t('at.full')); ui.confetti(save, ['🖼️']); return; }
       list.unshift({ page: pg.id, img, at: Date.now() });
       if (!storePaintings(app, list)) { sfx.boing(); say(t('at.full')); return; }
+      planDone(app, 'paint');
       sfx.chime(); ui.confetti(save, ['🎨', '⭐', '💖']); say(t('at.saved'));
       setTimeout(() => { if (ui.isOpen()) album(); }, 900);
     });

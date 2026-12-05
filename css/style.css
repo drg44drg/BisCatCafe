@@ -595,3 +595,29 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 .sp-bar { width: max-content; }
 .sp-bar .pg-btns { flex-wrap: wrap; justify-content: center; }
 .sp-btn.sp-hold { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Tagesplan mit Fleißbienchen */
+.plan-btn { position: relative; }
+.plan-btn .plan-n { position: absolute; right: -6px; bottom: -6px; background: #ffd23f; color: #3b2f2a; font-size: 13px; font-weight: 800; border-radius: 10px; padding: 1px 6px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+.plan-btn.all .plan-n { background: #45b860; color: #fff; }
+.plan-btn.wiggle { animation: hop .6s; }
+.plan-panel { max-width: 560px; }
+.plan-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 16px; }
+.plan-card { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 18px; padding: 10px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.1); text-align: left; }
+.plan-card.done { background: #fff6cc; }
+.plan-ico { font-size: 34px; }
+.plan-check { margin-left: auto; font-size: 30px; min-width: 34px; }
+.plan-all { text-align: center; margin-bottom: 10px; }
+.plan-bees { font-size: 26px; line-height: 1.4; word-break: break-all; margin: 6px 0 14px; }
+.plan-bees-n { font-size: 20px; font-weight: 800; margin-left: 8px; color: #e8a400; }
+.bee-toast { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); z-index: 60; background: #fff6cc; border-radius: 24px; padding: 14px 22px; display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); animation: pgpop .5s; transition: transform .7s ease-in, opacity .7s; pointer-events: none; }
+.bee-toast .bee-big { font-size: 44px; }
+.bee-toast.fly { transform: translate(30vw, -45vh) scale(.3); opacity: 0; }
+.plan-panel { max-height: 92vh; overflow-y: auto; }
+#modal:not(:empty) ~ .pg-bar { display: none; }
+@media (max-height: 500px) {
+  .plan-list { gap: 6px; margin: 6px 0 10px; }
+  .plan-card { padding: 6px 12px; }
+  .plan-ico, .plan-check { font-size: 26px; }
+  .plan-bees { font-size: 20px; }
+}

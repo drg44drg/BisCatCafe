@@ -1,5 +1,6 @@
 // Der Spielplatz im Hinterhof: Rutsche, Schaukel, Wippe und Bälle werfen.
 // Kleine Spiele ohne Verlieren: man zählt mit, und wer mag, bekommt ab und zu einen Stern.
+import { planDone } from './tagesplan.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, clamp, pick } from './toy.js';
 import { Cat, coatFor } from './cats.js';
@@ -263,6 +264,7 @@ export class Spielplatz extends ShopRoom {
 
   reward() {
     const g = this.game, app = this.app, p = app.profile;
+    planDone(app, 'sport');
     sfx.chime();
     app.ui.confetti(this.counterEl, ['⭐', '✨', '💖']);
     if (!this.stars[g.type]) {

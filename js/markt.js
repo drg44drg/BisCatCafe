@@ -2,6 +2,7 @@
 // drei Regalen laufen, die Sachen vom Zettel holen, an der Kasse mit den
 // eigenen Münzen bezahlen. Ohne Zeitdruck: Falsches wird nur freundlich
 // erklärt, und wenn das Geld nicht reicht, schenkt die Kassiererin den Rest.
+import { planDone } from './tagesplan.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, iconSprite, rand, clamp } from './toy.js';
 import { Person } from './people.js';
@@ -522,6 +523,7 @@ export class Markt extends ShopRoom {
 
   afterPay() {
     this.paid = true;
+    planDone(this.app, 'shop');
     const L = this.party.leader;
     // Wagen bleibt an der Kasse, die Figur nimmt den Korb
     L.group.remove(this.cart);

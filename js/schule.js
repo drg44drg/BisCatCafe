@@ -1,6 +1,7 @@
 // Die Schule: drei Tische zum Üben. Lesen (Wort lesen, Bild antippen), Rechnen
 // und Tierwissen mit 10 Tierkarten. Ohne Noten und ohne Verlieren: Falsches wird
 // nur freundlich wiederholt. Alle Texte selbst geschrieben.
+import { planDone } from './tagesplan.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, iconSprite, pick, answerChoices } from './toy.js';
 import { sfx, say, sayQueue } from './audio.js';
@@ -187,6 +188,7 @@ export class Schule extends ShopRoom {
     this.app.ui.confetti(el, ['⭐', '✨', '💖']);
     this.right++; this.showScore();
     if (this.right === GOAL) {
+      planDone(this.app, 'school');
       const p = this.app.profile;
       if (!this.stars[id]) {
         this.stars[id] = true;

@@ -1,4 +1,5 @@
 // Das BisCat Café: Gäste, Bestellungen, Küche, Katzen.
+import { planDone } from './tagesplan.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, iconSprite, rand, pick, clamp, signTexture } from './toy.js';
 import { Person } from './people.js';
@@ -138,7 +139,7 @@ export class Cafe {
         }
         openReading(this.app.ui, this.app, {
           onClose: () => this.stopReading(),
-          onRead: () => { this.hearts(L.position, 5); if (this.readCat) { this.readCat.fulfil('cuddle', 0.3); this.hearts(this.readCat.position, 3); } },
+          onRead: () => { planDone(this.app, 'read'); this.hearts(L.position, 5); if (this.readCat) { this.readCat.fulfil('cuddle', 0.3); this.hearts(this.readCat.position, 3); } },
         });
       });
     });
@@ -693,6 +694,7 @@ export class Cafe {
     this.app.ui.openPay(g.order, this.app.profile.level, (coins) => {
       this.app.profile.coins += coins;
       this.app.profile.served += 1;
+      planDone(this.app, 'serve');
       this.app.saveProfile();
       this.app.ui.setCoins(this.app.profile.coins);
       this.guestToCats(g);
@@ -771,6 +773,7 @@ export class Cafe {
     this.busy = true; cat.busy = true;
     const done = (need) => {
       cat.fulfil(need);
+      planDone(this.app, need === 'play' ? 'pet' : need === 'cuddle' ? 'cuddle' : 'feed');
       this.hearts(cat.position, cat.happiness() === 3 ? 8 : 4);
       if (cat.happiness() === 3) { sfx.purr(3); this.app.ui.flashCatTag(cat); this.giveSticker(cat); }
       else sfx.chime();
