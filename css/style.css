@@ -733,3 +733,5 @@ body:has(.pg-bar) .help-btn { display: none; }
 .memo-card.found { background: #e3f6da; }
 @media (max-height: 520px) { .sign-label.home-label { font-size: 13px; padding: 2px 8px; gap: 3px; } .family-panel .fam-addbtn { padding: 4px 10px; } }
 .family-ask .intro-nav { width: 100%; } .family-ask .intro-nav .big-btn { flex: 1 1 0; }
+.fam-who { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.family-ask .intro-text { font-size: 1.5em; font-weight: 800; }

@@ -92,7 +92,7 @@ export class ModeLaden extends ShopRoom {
   openItem(it) {
     const app = this.app, ui = app.ui, p = app.profile;
     p.wardrobe = p.wardrobe || []; p.wear = p.wear || {};
-    const members = app.party.members;
+    const members = app.party.members.filter(m => !m.guest);   // Begleitung aus der Familie zieht sich nichts an
     const names = [p.name, p.name2].map((n, i) => n || (i ? '2' : '1'));
     const box = h('div', 'panel shop cs-one fd-one');
     const keeper = h('div', 'keeper', '<span class="keeper-face">👩🏻‍🦰</span>');
