@@ -1,6 +1,7 @@
 // Sport an der Straße: Bennos Kletterhalle (Kletterwand, Kletterseil, Katzen-Kletterecke)
 // und Lilos Turnhalle (Schwebebalken, Bodenturnen, Reck). Wie auf dem Spielplatz:
 // niemand fällt herunter, Falsches wird nur freundlich erklärt, ein Stern pro Station und Besuch.
+import { planDone } from './tagesplan.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, clamp, pick, iconSprite, answerChoices } from './toy.js';
 import { Cat, coatFor } from './cats.js';
@@ -145,6 +146,7 @@ class SportHall extends ShopRoom {
 
   reward() {
     const g = this.game, app = this.app, p = app.profile;
+    planDone(app, 'sport');
     sfx.chime();
     app.ui.confetti(this.counterEl, ['⭐', '✨', '💖']);
     if (!this.stars[g.type]) {
