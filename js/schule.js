@@ -211,10 +211,12 @@ export class Schule extends ShopRoom {
       body.appendChild(word);
       const others = shuffle(pool.filter(x => x !== w && x[0] !== w[0])).slice(0, 2);
       const row = h('div', 'choices sc-pics');
+      let done = false;   // jede Runde zählt nur einmal
       shuffle([w, ...others]).forEach(c => {
         const b = h('button', 'choice pic', c[0]);
         onTap(b, () => {
-          if (c === w) { b.classList.add('right'); this.correct('read', b); say(plain(w[li])); setTimeout(round, 1600); }
+          if (done) return;
+          if (c === w) { done = true; b.classList.add('right'); this.correct('read', b); say(plain(w[li])); setTimeout(round, 1600); }
           else { sfx.boing(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); say(plain(c[li]) + '? ' + t('sc.again')); }
         });
         row.appendChild(b);
@@ -245,10 +247,13 @@ export class Schule extends ShopRoom {
       body.appendChild(pics);
       body.appendChild(h('div', 'sum step', `${a} ${op} ${b} = ?`));
       const row = h('div', 'choices');
+      let done = false;   // jede Runde zählt nur einmal
       answerChoices(res).forEach(n => {
         const btn = h('button', 'choice', String(n));
         onTap(btn, () => {
+          if (done) return;
           if (n === res) {
+            done = true;
             btn.classList.add('right'); this.correct('math', btn);
             say(`${a} ${op === '+' ? t('sc.plus') : t('sc.minus')} ${b} ${t('sc.is')} ${res}`);
             setTimeout(round, 2000);
