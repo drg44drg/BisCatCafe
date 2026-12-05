@@ -11,6 +11,7 @@ import { Markt } from './markt.js';
 import { KatzenLaden } from './katzenladen.js';
 import { ModeLaden } from './modeladen.js';
 import { Spielplatz } from './spielplatz.js';
+import { Schule } from './schule.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
 import { setLang } from './i18n.js';
 
@@ -234,6 +235,7 @@ function startGame(p) {
   if (!app.scenes.catshop) app.scenes.catshop = new KatzenLaden(app);
   if (!app.scenes.fashion) app.scenes.fashion = new ModeLaden(app);
   if (!app.scenes.playground) app.scenes.playground = new Spielplatz(app);
+  if (!app.scenes.school) app.scenes.school = new Schule(app);
   fade(() => enterScene('street', null));
 }
 
