@@ -652,3 +652,6 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
   .mu-tribtn { width: 100px; height: 100px; font-size: 56px; }
   .mu-body { min-height: 0; gap: 6px; }
 }
+/* Baustelle: Punkte zum Zählen */
+.bs-dots { display: flex; gap: 6px; flex-wrap: wrap; max-width: 200px; font-size: 30px; line-height: 1; color: #e8463c; }
+@media (max-width: 700px) { .bs-dots { font-size: 22px; gap: 4px; } }

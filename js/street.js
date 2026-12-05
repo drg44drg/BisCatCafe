@@ -2,6 +2,7 @@
 // ab und zu ein Auto oder Fahrrad. Fahrzeuge halten immer an.
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite } from './toy.js';
+import { buildPark, makeDigger, makePile } from './baustelle.js';
 import { familyPeople, makePerson, randomColors } from './familie.js';
 import { Person } from './people.js';
 import { Cat, coatFor } from './cats.js';
@@ -14,7 +15,7 @@ const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -44, X_MAX = 36;
+const X_MIN = -44, X_MAX = 44;
 
 const SHOPS = [
   { id: 'gym', x: -40, color: '#f8d7e8', awning: ['#e85aa8', '#ffffff'], sign: 'street.gym', icon: '🤸', open: true },
@@ -24,11 +25,12 @@ const SHOPS = [
   { id: 'cafe', x: 0, color: '#f6e7a8', awning: ['#e85a8a', '#ffffff'], sign: 'street.cafe', icon: '🐱', open: true },
   { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: true },
   { id: 'school', x: 30, color: '#f2c9a0', awning: ['#3c8ce8', '#ffd23f'], sign: 'street.school', icon: '🏫', open: true },
+  { id: 'site', x: 40, color: '#ffc93c', awning: ['#ffc93c', '#3b3b42'], sign: 'street.site', icon: '🚧', open: true },
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
 const PLAIN_HOUSES = [
   { x: -50, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
-  { x: 40, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
+  { x: 50, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
 ];
 const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' }, school: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, climb: { floors: 5, erker: 3.3, base: '#fff1e0' }, gym: { floors: 5, balcony: 0, base: '#fde8f1' } };
 
@@ -68,7 +70,7 @@ export class Street {
     this.labels = [];
     this.lights();
     this.buildGround();
-    SHOPS.forEach(s => this.buildHouse(s.x, s.color, s, SHOP_OPT[s.id]));
+    SHOPS.forEach(s => s.id === 'site' ? this.buildSite(s) : this.buildHouse(s.x, s.color, s, SHOP_OPT[s.id]));
     PLAIN_HOUSES.forEach(h => this.buildHouse(h.x, h.color, null, h.opt));
     this.buildCrossing();
     this.buildGreenery();
@@ -100,7 +102,7 @@ export class Street {
       const curb = rbox(120, 0.28, 0.3, '#c9c0b4', 0.06); at(curb, -5, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
     }
     // Pflasterfugen
-    for (let x = -38; x < 40; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
+    for (let x = -38; x < 47; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
       const l = rbox(0.04, 0.01, 3.4, '#d6ccbf', 0.005); at(l, x, 0.19, z); s.add(l);
     }
   }
@@ -174,6 +176,57 @@ export class Street {
       if (opt.awning) { const aw = this.awning([opt.awning, opt.awning]); aw.scale.x = 0.6; at(aw, -1.8, 3.1, 0.75); g.add(aw); }
     }
     this.scene.add(g);
+  }
+
+  // Baustelle zwischen den Häusern: Bauzaun, Schranke als Eingang, Bagger, Sandhaufen, hinten wächst der Park
+  buildSite(shop) {
+    const g = new THREE.Group(); g.position.set(shop.x, 0, -6.2);
+    const sand = rbox(9.8, 0.12, 9, '#d9c9a8', 0.03); at(sand, 0, 0.06, -4.5); g.add(sand);
+    // Bauzaun vorne mit Lücke für die Schranke (Eingang rechts wie bei den Ladentüren)
+    for (const [x0, x1] of [[-4.8, 1.6], [3.6, 4.8]]) {
+      for (let x = x0; x < x1 - 0.01; x += 1.6) {
+        const w = Math.min(1.6, x1 - x);
+        const panel = rbox(w - 0.05, 1.8, 0.06, '#dfe6ea', 0.02, { transparent: true, opacity: 0.5 }); at(panel, x + w / 2, 1.05, 0.1); g.add(panel);
+        const top = rbox(w, 0.08, 0.1, '#9aa0a6', 0.02); at(top, x + w / 2, 1.95, 0.1); g.add(top);
+        const foot = rbox(0.45, 0.15, 0.45, '#c94a3a', 0.05); at(foot, x, 0.08, 0.1); g.add(foot);
+      }
+    }
+    // rot-weißes Band über dem Zaun
+    for (let i = 0; i < 16; i++) { const b = rbox(0.4, 0.14, 0.05, i % 2 ? '#ffffff' : '#e8463c', 0.02); at(b, -4.6 + i * 0.4, 1.7, 0.16); g.add(b); }
+    // Schranke am Eingang: geht beim Reingehen hoch
+    const post = rbox(0.25, 1.2, 0.25, '#e8463c', 0.05); at(post, 1.75, 0.6, 0.1); g.add(post);
+    const pivot = at(new THREE.Group(), 1.75, 1.05, 0.25); g.add(pivot);
+    for (let i = 0; i < 5; i++) { const seg = rbox(0.38, 0.16, 0.1, i % 2 ? '#ffffff' : '#e8463c', 0.03); at(seg, 0.2 + i * 0.38, 0, 0); pivot.add(seg); }
+    shop.barrier = pivot; shop.doorOpen = false;
+    // Schild "Baustelle" auf zwei Pfosten
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.9), new THREE.MeshStandardMaterial({ map: signTexture(t(shop.sign), { bg: '#ffd23f', fg: '#3b3b42', icon: shop.icon }), transparent: true, roughness: 0.6 }));
+    at(sign, -1.6, 2.9, 0.2); g.add(sign);
+    for (const dx of [-3.4, 0.2]) g.add(at(cyl(0.07, 0.07, 2.6, '#9aa0a6', 6), dx, 1.3, 0.12));
+    // Bagger und Sandhaufen
+    const dig = makeDigger(); at(dig.group, -2.4, 0, -2.6); dig.group.rotation.y = -0.5; g.add(dig.group);
+    dig.boom.rotation.z = -0.1; dig.turret.rotation.y = 0.6;
+    const pile = makePile(1.3); at(pile, 1.0, 0, -3.0); g.add(pile);
+    // Rückwand (Brandmauer) und Kran
+    const back = rbox(10, 6, 0.4, '#e9e1d4', 0.05); at(back, 0, 3, -9); g.add(back);
+    const mast = rbox(0.4, 9, 0.4, '#ffc93c', 0.04); at(mast, 3.8, 4.5, -7.8); g.add(mast);
+    const jib = rbox(7, 0.35, 0.35, '#ffc93c', 0.04); at(jib, 1.6, 9.0, -7.8); g.add(jib);
+    g.add(at(cyl(0.02, 0.02, 3, '#555', 4), -1.2, 7.5, -7.8));
+    g.add(at(rbox(0.6, 0.3, 0.6, '#3b3b42', 0.05), -1.2, 6.0, -7.8));
+    this.siteGroup = g; this.siteShop = shop;
+    g.traverse(o => { if (o.isMesh) o.userData.shop = shop; });
+    shop.door = new THREE.Vector3(shop.x + 2.6, 0, FAR_Z - 0.9);
+    this.scene.add(g);
+  }
+
+  // Park hinten auf der Baustelle zeigt, wie weit sie schon ist
+  refreshSite() {
+    const n = this.app.profile?.site || 0;
+    if (this.sitePark && this.siteParkN === n) return;
+    if (this.sitePark) this.siteGroup.remove(this.sitePark);
+    this.sitePark = buildPark(n); this.siteParkN = n;
+    at(this.sitePark, 1.8, 0.1, -6.0); this.sitePark.scale.setScalar(0.9);
+    this.sitePark.traverse(o => { if (o.isMesh) o.userData.shop = this.siteShop; });
+    this.siteGroup.add(this.sitePark);
   }
 
   shopWindow(g, shop) {
@@ -407,6 +460,7 @@ export class Street {
       });
     }
     this.refreshSigns();
+    this.refreshSite();
     this.addWindowCats();
     for (let i = 0; i < 3; i++) this.spawnVehicleAtRandom();
     this.camX = this.party.leader.position.x;
@@ -585,6 +639,8 @@ export class Street {
         walkIn(() => this.app.go('school'));
       } else if (shop.id === 'climb') {
         walkIn(() => this.app.go('climb'));
+      } else if (shop.id === 'site') {
+        walkIn(() => this.app.go('site'));
       } else if (shop.id === 'gym') {
         walkIn(() => this.app.go('gym'));
       } else {
@@ -603,11 +659,12 @@ export class Street {
       c.update(dt, time, () => new THREE.Vector3(rand(-3.8, 0.1), 0, 0.5));
       c.position.y = 0.7; c.position.z = 0.5;
     }
+    for (const s of SHOPS) if (s.barrier) s.barrier.rotation.z += ((s.doorOpen ? 1.35 : 0) - s.barrier.rotation.z) * clamp(dt * 5, 0, 1);
     for (const s of SHOPS) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
     this.updateVehicles(dt, time);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -38, 32);
+    const px = clamp(this.party.leader.position.x, -38, 40);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;

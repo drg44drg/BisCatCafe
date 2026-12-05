@@ -13,6 +13,7 @@ import { ModeLaden } from './modeladen.js';
 import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
+import { Baustelle } from './baustelle.js';
 import { planButton, openPlan, planDone } from './tagesplan.js';
 import { Leash } from './leine.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
@@ -242,6 +243,7 @@ function startGame(p) {
   if (!app.scenes.school) app.scenes.school = new Schule(app);
   if (!app.scenes.climb) app.scenes.climb = new Kletterhalle(app);
   if (!app.scenes.gym) app.scenes.gym = new Turnhalle(app);
+  if (!app.scenes.site) app.scenes.site = new Baustelle(app);
   fade(() => enterScene('street', null));
 }
 

@@ -18,7 +18,7 @@ const plain = (s) => s.replace(/\|/g, '');
 const MAT = '#3c8ce8';
 
 // Gemeinsame Grundlage beider Hallen: Spiel starten/beenden, Leiste unten, Sterne, kleine Animationen
-class SportHall extends ShopRoom {
+export class SportHall extends ShopRoom {
   constructor(app, opt) {
     super(app, opt);
     this.tweens = [];
@@ -146,7 +146,8 @@ class SportHall extends ShopRoom {
 
   reward() {
     const g = this.game, app = this.app, p = app.profile;
-    planDone(app, 'sport');
+    planDone(app, this.planId || 'sport');
+    const fresh = !this.stars[g.type];
     sfx.chime();
     app.ui.confetti(this.counterEl, ['⭐', '✨', '💖']);
     if (!this.stars[g.type]) {
@@ -154,6 +155,7 @@ class SportHall extends ShopRoom {
       p.coins += 1; app.ui.setCoins(p.coins); app.ui.flyCoins(1); app.saveProfile();
       sayQueue(t('pg.great') + ' ' + t('pg.star'));
     } else sayQueue(t('pg.great'));
+    if (fresh) this.onStar?.(g.type);
   }
 
   hop(btn) { if (!btn) return; btn.classList.remove('hop'); void btn.offsetWidth; btn.classList.add('hop'); }
