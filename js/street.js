@@ -269,12 +269,16 @@ export class Street {
     }
     // Poller
     for (let x = -45; x <= 35; x += 3) { if (Math.abs(x - ZEBRA_X) < 2.5) continue; const p = cyl(0.12, 0.14, 0.8, '#3e4a5e', 10); at(p, x, 0.5, CURB_NEAR + 0.6); s.add(p); const c = sphere(0.13, '#3e4a5e', 10, 6); at(c, x, 0.9, CURB_NEAR + 0.6); s.add(c); }
-    // Hängelampen über der Straße
+    // Hängelampen über der Straße: Kabel vom Haus hinten zu einem schlanken Mast am vorderen Bordstein
     const wireM = new THREE.LineBasicMaterial({ color: '#555' });
+    const MZ = CURB_NEAR + 0.45;
     for (const x of [-34, -18, -2, 14, 30]) {
-      s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 9, -6.3), new THREE.Vector3(x, 7.6, 0), new THREE.Vector3(x, 9, 9)]), wireM));
-      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.7, 0.3, 16), mat('#d9dde2')); at(lamp, x, 7.4, 0); s.add(lamp);
-      const glow = sphere(0.22, mat('#fff7cf', { emissive: '#fff0a0', emissiveIntensity: 0.4 })); at(glow, x, 7.25, 0); s.add(glow);
+      s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 9, -6.3), new THREE.Vector3(x, 7.6, -1.0), new THREE.Vector3(x, 8.3, MZ)]), wireM));
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.7, 0.3, 16), mat('#d9dde2')); at(lamp, x, 7.4, -1.0); s.add(lamp);
+      const glow = sphere(0.22, mat('#fff7cf', { emissive: '#fff0a0', emissiveIntensity: 0.4 })); at(glow, x, 7.25, -1.0); s.add(glow);
+      const mast = cyl(0.07, 0.1, 8.4, '#3e4a5e', 10); at(mast, x, 4.2, MZ); s.add(mast);
+      s.add(at(cyl(0.18, 0.2, 0.3, '#3e4a5e', 10), x, 0.3, MZ));
+      s.add(at(sphere(0.13, '#3e4a5e', 10, 8), x, 8.4, MZ));
     }
   }
 
