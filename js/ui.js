@@ -14,6 +14,9 @@ function onTap(el, fn) {
 }
 
 // ---------- Beschriftungen, die an 3D-Objekten hängen ----------
+// Bilder, die beim Ziehen am Finger hängen, nie liegen lassen
+export function clearGhosts() { document.querySelectorAll('body > .ghost').forEach(g => g.remove()); }
+
 export class Labels {
   constructor(root) { this.root = root; this.items = new Set(); this.v = new THREE.Vector3(); }
   add(el, target, offsetY = 0) {
@@ -203,17 +206,18 @@ export class UI {
     card.addEventListener('pointerdown', (e) => {
       const c = e.target.closest('.menu-item'); if (!c) return;
       e.preventDefault();
+      if (drag) return;   // zweiter Finger während des Ziehens: nicht noch ein Bild erzeugen (sonst bleibt eins hängen)
       const r = c.getBoundingClientRect();
       const ghost = c.cloneNode(true); ghost.classList.add('ghost');
       ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
       document.body.appendChild(ghost);
-      drag = { id: c.dataset.id, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top, home: r, sx: e.clientX, sy: e.clientY, moved: false, src: c };
+      drag = { id: c.dataset.id, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top, home: r, sx: e.clientX, sy: e.clientY, moved: false, src: c, pid: e.pointerId };
       moveGhost(e);
       c.classList.add('lifted');
       card.setPointerCapture?.(e.pointerId);
     });
     const moveGhost = (e) => {
-      if (!drag) return;
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
       drag.ghost.style.transform = `translate(${e.clientX - drag.ox}px, ${e.clientY - drag.oy}px) scale(1.15) rotate(-4deg)`;
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
       const tr = trayWrap.getBoundingClientRect();
@@ -221,7 +225,7 @@ export class UI {
     };
     card.addEventListener('pointermove', moveGhost);
     const end = (e) => {
-      if (!drag) return;
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pid)) return;
       const d = drag; drag = null;
       d.src.classList.remove('lifted');
       trayWrap.classList.remove('hover');
@@ -253,6 +257,7 @@ export class UI {
     };
     card.addEventListener('pointerup', end);
     card.addEventListener('pointercancel', end);
+    card.addEventListener('lostpointercapture', end);
 
     onTap(go, () => { sfx.pop(); this.closeModal(); onDone(trayList.slice()); });
   }
@@ -409,7 +414,7 @@ export class UI {
     this.modal.className = 'show ' + pos;
     this.modal.appendChild(content);
   }
-  closeModal() { this.modal.className = ''; this.modal.innerHTML = ''; }
+  closeModal() { this.modal.className = ''; this.modal.innerHTML = ''; clearGhosts(); }
   closeBtn() {
     const b = h('button', 'close-btn', '✕');
     onTap(b, () => { sfx.tap(); this.closeModal(); });

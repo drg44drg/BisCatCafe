@@ -1,6 +1,6 @@
 // Start des Spiels: Bildschirme, 3D-Darstellung, Antippen, Spielstände.
 import * as THREE from './vendor/three.module.min.js';
-import { UI, Labels, displayName } from './ui.js';
+import { UI, Labels, displayName, clearGhosts } from './ui.js';
 import { save, newProfile } from './save.js';
 import { Party } from './people.js';
 import { FIGURES, CAT_NAMES } from './data.js';
@@ -250,6 +250,7 @@ function leaveWorld() {
 }
 
 function enterScene(name, from) {
+  clearGhosts();
   if (app.current) app.current.exit();
   app.current = app.scenes[name];
   app.current.enter(from);
