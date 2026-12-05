@@ -54,7 +54,8 @@ export class Leash {
       const m = members[i] || members[0];
       const tg = this.target(m, i);
       const d = Math.hypot(tg.x - c.position.x, tg.z - c.position.z);
-      if (d > 0.18) {
+      if (c.leashPause) { /* Katze wird gerade versorgt: nicht ziehen */ }
+      else if (d > 0.18) {
         c.path = [tg]; c.state = 'walk'; c.speed = clamp(d * 3, 0.8, 6);
         if (d > 6) { c.position.set(tg.x, 0, tg.z); }   // nach einem Sprung (z. B. Szenenwechsel) gleich dabei sein
       } else if (c.state === 'walk') { c.path = []; c.state = 'idle'; c.stateT = 99; c.targetFacing = m.facing; }
