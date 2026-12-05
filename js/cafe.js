@@ -371,6 +371,12 @@ export class Cafe {
     // Hinweise über Küche und Tür
     const kAnchor = new THREE.Object3D(); kAnchor.position.set(-6, 3.0, -5.6); this.scene.add(kAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('🍳', 'cafe.kitchen', () => this.goKitchen()), kAnchor));
+    // Schild über der Küche, solange eingekauft werden muss
+    const sAnchor = new THREE.Object3D(); sAnchor.position.set(-6, 4.6, -5.6); this.scene.add(sAnchor);
+    this.shopSign = app.ui.signLabel('🛒', 'shop.please', () => say(t('shop.please') + ' ' + t('shop.goto')));
+    this.shopSign.classList.add('shop-please');
+    this.labels.push(app.labels.add(this.shopSign, sAnchor));
+    this.remindT = 45;
     const dAnchor = new THREE.Object3D(); dAnchor.position.set(ROOM.x0 + 0.3, 3.6, 4.2); this.scene.add(dAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('🚪', 'cafe.exit', () => this.goExit()), dAnchor));
     const rAnchor = new THREE.Object3D(); rAnchor.position.set(9.4, 3.2, READ.z - 0.2); this.scene.add(rAnchor);
@@ -574,8 +580,8 @@ export class Cafe {
   checkStock(entering = false) {
     const p = this.app.profile;
     if (p.stock === undefined) p.stock = 1 + Math.floor(Math.random() * 3);
-    // nie festhängen: wartet der Einkauf schon länger, kommt trotzdem ab und zu ein Gast
-    if (entering && p.stock <= 0 && p.shopping && !p.basket && Date.now() - (p.shoppingAt || 0) > 5 * 60000) {
+    // nie ganz festhängen: wartet der Einkauf sehr lange (30 Min.), kommt trotzdem ein Gast
+    if (entering && p.stock <= 0 && p.shopping && !p.basket && Date.now() - (p.shoppingAt || 0) > 30 * 60000) {
       p.stock = 1; p.shoppingAt = Date.now(); this.app.saveProfile();
     }
     if (p.stock <= 0 && !p.shopping && !p.basket && !this.guests.length) {
@@ -870,6 +876,17 @@ export class Cafe {
   }
 
   update(dt, time) {
+    // Erinnerung ans Einkaufen: Schild über der Küche und ab und zu ein Hinweis
+    const needShop = !!(this.app.profile.shopping && !this.app.profile.basket);
+    if (this.shopSign) this.shopSign.style.display = needShop ? '' : 'none';
+    if (needShop && !this.guests.length) {
+      this.remindT -= dt;
+      if (this.remindT <= 0 && !this.app.ui.isOpen() && !this.busy) {
+        this.remindT = 60;
+        this.app.ui.bubble(this.party.leader.group, '🛒', 'shop.please', 3);
+        say(t('shop.please'));
+      }
+    }
     this.party.update(dt, time);
     this.doorPivot.rotation.y += ((this.doorOpen ? -1.3 : 0) - this.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
     this.updateFlap(dt);
