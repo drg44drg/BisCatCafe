@@ -88,14 +88,15 @@ export const sfx = {
 };
 
 // ---------- Vorlesen ----------
-let voice = null;
-function pickVoice() {
+// Pro Sprache die freundlichste vorhandene Stimme merken
+const voices = {};
+function pickVoices() {
   if (!('speechSynthesis' in window)) return;
-  const want = speechLang();
-  const voices = speechSynthesis.getVoices();
-  const pref = voices.filter(v => v.lang && v.lang.replace('_', '-').startsWith(want.slice(0, 2)));
-  // bevorzugt freundliche Stimmen, wenn vorhanden
-  voice = bestVoice(pref, want);
+  const all = speechSynthesis.getVoices();
+  for (const want of ['de-DE', 'en-GB', 'pl-PL']) {
+    const pref = all.filter(v => v.lang && v.lang.replace('_', '-').startsWith(want.slice(0, 2)));
+    voices[want] = bestVoice(pref, want);
+  }
 }
 
 // Weichste weibliche Stimme wählen: erst Premium/Erweitert, dann bekannte
@@ -117,17 +118,41 @@ function bestVoice(list, want) {
   return best;
 }
 if ('speechSynthesis' in window) {
-  pickVoice();
-  speechSynthesis.onvoiceschanged = pickVoice;
+  pickVoices();
+  speechSynthesis.onvoiceschanged = pickVoices;
 }
 
-export function say(text, { rate = 0.95, pitch = 1.0 } = {}) {
+function utter(text, lang, rate, pitch) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  const v = voices[lang] || voices[Object.keys(voices).find(k => k.slice(0, 2) === lang.slice(0, 2))];
+  if (v) u.voice = v;
+  u.rate = rate; u.pitch = pitch;
+  return u;
+}
+
+export function say(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
   if (!enabled || !('speechSynthesis' in window) || !text) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = speechLang();
-  if (voice) u.voice = voice;
-  u.rate = rate; u.pitch = pitch;
-  speechSynthesis.speak(u);
+  speechSynthesis.speak(utter(text, lang || speechLang(), rate, pitch));
 }
-export function stopSpeech() { if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+
+// Mehrere Zeilen nacheinander vorlesen; onLine(i) beim Start jeder Zeile.
+export function sayLines(lines, { lang, rate = 0.85, pitch = 1.0, onLine, onDone } = {}) {
+  if (!enabled || !('speechSynthesis' in window)) { onDone && onDone(); return; }
+  speechSynthesis.cancel();
+  const token = (sayLines.token = (sayLines.token || 0) + 1);
+  // iOS verschluckt manchmal Ereignisse: darum Zeile für Zeile starten
+  const next = (i) => {
+    if (token !== sayLines.token) return;
+    if (i >= lines.length) { onDone && onDone(); return; }
+    const u = utter(lines[i], lang || speechLang(), rate, pitch);
+    onLine && onLine(i);
+    let fired = false;
+    const go = () => { if (fired) return; fired = true; setTimeout(() => next(i + 1), 250); };
+    u.onend = go; u.onerror = go;
+    speechSynthesis.speak(u);
+  };
+  setTimeout(() => next(0), 60);
+}
+export function stopSpeech() { sayLines.token = (sayLines.token || 0) + 1; if ('speechSynthesis' in window) speechSynthesis.cancel(); }

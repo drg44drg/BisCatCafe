@@ -3,10 +3,12 @@ import * as THREE from './vendor/three.module.min.js';
 import { UI, Labels } from './ui.js';
 import { save, newProfile } from './save.js';
 import { Party } from './people.js';
-import { FIGURES } from './data.js';
+import { FIGURES, CAT_NAMES } from './data.js';
+import { Cat, coatFor } from './cats.js';
 import { Street } from './street.js';
 import { Cafe } from './cafe.js';
 import { unlockAudio, setSound, soundOn, sfx } from './audio.js';
+import { setLang } from './i18n.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -29,7 +31,24 @@ const app = {
   saveProfile() { if (app.profile) save.upsert(app.profile); },
 };
 app.ui = new UI(app);
+const catPics = new Map();
+app.catPortrait = (name) => {
+  const key = name + (app.profile?.collars?.[name] || '');
+  if (!catPics.has(key)) catPics.set(key, preview.catSnapshot(name));
+  return catPics.get(key);
+};
+window.__app = app; // für automatische Tests
 setSound(save.settings().sound !== false);
+setLang(save.settings().lang || 'de');
+// Sprache wechseln: Szenen mit Schildern neu bauen
+app.setLang = (l) => {
+  setLang(l); save.setSetting('lang', l);
+  const playing = !!app.current;
+  leaveWorld();
+  app.scenes = {};
+  thumbs = null;
+  if (playing && app.profile) startGame(app.profile); else toProfiles();
+};
 
 // ---------- Vorschau-Renderer (Figurenwahl & Porträts) ----------
 const preview = (() => {
@@ -88,6 +107,25 @@ const preview = (() => {
       r.setPixelRatio(opr); r.setSize(ow / opr, oh / opr, false);
       return url;
     },
+    // Porträt einer Katze (für Stickeralbum)
+    catSnapshot(name, size = 180) {
+      const cat = new Cat(name, coatFor(name, (CAT_NAMES.indexOf(name) + 1) / 26), null);
+      const col = app.profile?.collars?.[name]; if (col) cat.setCollar(col);
+      cat.facing = cat.targetFacing = 0.45;
+      cat.play('sit', 100); cat.update(0.5, 0, null);
+      const s2 = new THREE.Scene();
+      s2.add(new THREE.HemisphereLight('#ffffff', '#d8c8b0', 2.2));
+      const dl = new THREE.DirectionalLight('#ffffff', 1.6); dl.position.set(3, 5, 6); s2.add(dl);
+      s2.add(cat.group);
+      const cm = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+      cm.position.set(0.2, 0.9, 2.6); cm.lookAt(0.05, 0.5, 0);
+      const ow = c.width, oh = c.height, opr = r.getPixelRatio();
+      r.setPixelRatio(1); r.setSize(size, size, false);
+      r.render(s2, cm);
+      const url = c.toDataURL('image/png');
+      r.setPixelRatio(opr); r.setSize(ow / opr || 1, oh / opr || 1, false);
+      return url;
+    },
   };
   return api;
 })();
@@ -134,6 +172,9 @@ function startGame(p) {
   document.querySelector('#hud-name').textContent = app.profile.name;
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
+  app.ui.shoppingHud(app.profile.shopping);
+  // Café-Einrichtung gehört zum Spielstand: bei anderem Kind neu bauen
+  if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; }
   if (!app.scenes.street) app.scenes.street = new Street(app);
   if (!app.scenes.cafe) app.scenes.cafe = new Cafe(app);
   fade(() => enterScene('street', null));
@@ -152,7 +193,7 @@ function enterScene(name, from) {
   app.current.enter(from);
   resize();
   // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
-  if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c));
+  if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c), true);
   else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); app.scenes.street.goCafe(); });
 }
 
@@ -175,6 +216,7 @@ app.go = (name, from) => {
 };
 
 // HUD-Knöpfe
+document.getElementById('btn-album').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.album(); });
 document.getElementById('btn-settings').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.settings(); });
 
 // ---------- Antippen in der 3D-Welt ----------
@@ -201,7 +243,7 @@ canvas.addEventListener('pointerup', (e) => {
     let o = h.object, interesting = false;
     for (let p = o; p; p = p.parent) {
       const u = p.userData;
-      if (u.cat || u.shop || u.kitchen || u.exit || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
+      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
     }
     if (interesting) { hit.object = o; break; }
     if (o.userData.ground || o.userData.floor) break;
@@ -238,6 +280,7 @@ loop();
 // Spielstand sichern, wenn die App in den Hintergrund geht
 document.addEventListener('visibilitychange', () => { if (document.hidden) { app.saveProfile(); app.current?.saveCats?.(); } });
 
+app.startGame = startGame; app.enterScene = enterScene;
 toProfiles();
 
 // Offline-Betrieb

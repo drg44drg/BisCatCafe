@@ -2,13 +2,19 @@
 // Bewegung und kleine Animationen.
 import * as THREE from './vendor/three.module.min.js';
 import { sphere, cyl, mat, at, rbox, angleLerp, clamp, rand, pick } from './toy.js';
-import { FIXED_COATS, RANDOM_COATS, EYE_COLORS } from './data.js';
+import { FIXED_COATS, NAMED_COATS, RANDOM_COATS, EYE_COLORS } from './data.js';
 
 export const NEEDS = ['food', 'water', 'play', 'cuddle'];
 export const NEED_ICON = { food: '🍗', water: '💧', play: '🧶', cuddle: '🤗' };
 
 export function coatFor(name, seed = Math.random()) {
   if (FIXED_COATS[name]) return FIXED_COATS[name];
+  const n = NAMED_COATS[name];
+  if (n) return {
+    white: '#fbf8f3', nose: '#e9a3a8', whiteMuzzle: n.pattern === 'tuxedo',
+    stripedTail: n.pattern === 'tabby', stripedLegs: false, headStripes: n.pattern === 'tabby',
+    whiteChest: n.pattern === 'tuxedo', whitePaws: n.pattern === 'tuxedo', ...n,
+  };
   const r = (n) => { seed = (seed * 9301 + 49297) % 233280 / 233280; return Math.floor(seed * n); };
   const c = RANDOM_COATS[r(RANDOM_COATS.length)];
   return {
@@ -140,6 +146,19 @@ export class Cat {
       h.add(new THREE.Line(g, wm));
     }
     r.traverse(o => { if (o.isMesh || o.isLine) o.userData.cat = this; });
+  }
+
+  // Halsband aus dem Katzenladen
+  setCollar(color) {
+    if (this.collar) { this.rig.remove(this.collar); this.collar = null; }
+    if (!color) return;
+    const c = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 24), mat(color));
+    ring.rotation.x = Math.PI / 2 - 0.55; c.add(ring);
+    const bell = sphere(0.045, '#ffd23f', 10, 8); at(bell, 0, -0.09, 0.15); c.add(bell);
+    at(c, 0, 0.57, 0.36);
+    c.traverse(o => { o.userData.cat = this; });
+    this.rig.add(c); this.collar = c;
   }
 
   get position() { return this.group.position; }

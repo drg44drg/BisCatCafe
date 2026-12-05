@@ -1,10 +1,11 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
 import * as THREE from './vendor/three.module.min.js';
-import { raw, t, wordEl, syllableHTML, plain } from './i18n.js';
+import { raw, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
 import { sfx, say } from './audio.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS } from './data.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES } from './data.js';
 import { iconHTML, pick } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
+import { listNote, listSentence } from './shops.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -48,7 +49,7 @@ export class UI {
     // Jedes Wort wird beim Antippen vorgelesen
     document.addEventListener('click', (e) => {
       const w = e.target.closest('.word');
-      if (w && w.dataset.say) { say(w.dataset.say); w.classList.remove('spoken'); void w.offsetWidth; w.classList.add('spoken'); }
+      if (w && w.dataset.say) { say(w.dataset.say, { lang: w.dataset.lang }); w.classList.remove('spoken'); void w.offsetWidth; w.classList.add('spoken'); }
     }, true);
   }
 
@@ -130,6 +131,8 @@ export class UI {
       { id: 'rod', icon: '🐭', key: 'cat.rod' },
       { id: 'cuddle', icon: '🤗', key: 'cat.cuddle' },
     ];
+    const tr = this.app.profile?.treats || 0;
+    if (tr > 0) acts.push({ id: 'treat', icon: '🐟', key: 'cat.treat', badge: tr });
     const box = h('div', 'panel cat-menu');
     const head = h('div', 'cat-menu-head');
     head.appendChild(wordEl(cat.name, { isKey: false, cls: 'big' }));
@@ -143,7 +146,7 @@ export class UI {
       const b = h('button', 'act-btn');
       const wished = wish && (a.id === wish || (wish === 'play' && (a.id === 'ball' || a.id === 'rod')));
       if (wished) b.classList.add('wished');
-      b.innerHTML = `<span class="act-icon">${a.icon}</span>`;
+      b.innerHTML = `<span class="act-icon">${a.icon}</span>` + (a.badge ? `<span class="act-badge">${a.badge}</span>` : '');
       b.appendChild(wordEl(a.key, { cls: 'small' }));
       onTap(b, () => { sfx.pop(); say(t(a.key)); this.closeModal(); onPick(a.id); });
       row.appendChild(b);
@@ -299,7 +302,7 @@ export class UI {
         onTap(b, () => {
           if (v === total) {
             sum.innerHTML = prices.join(' + ') + ` = <b>${total}</b>`;
-            b.classList.add('right'); sfx.chime(); say(`${prices.join(' plus ')} ${t('num.' + total) === 'eins' ? 'ist eins' : 'ist ' + t('num.' + total)}!`);
+            b.classList.add('right'); sfx.chime(); say(`${prices.join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`);
             choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
             setTimeout(() => finish(total), 900);
           } else {
@@ -316,8 +319,7 @@ export class UI {
     }
     const finish = (n) => {
       setTimeout(() => {
-        const coinsWord = n === 1 ? 'Münze' : t('cafe.coins');
-        say(`${n === 1 ? 'Eine' : t('num.' + n)} ${coinsWord}! ${t('cafe.thanks').split('!')[0]}!`);
+        say(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
         this.closeModal();
         this.flyCoins(n);
         onDone(n);
@@ -343,6 +345,19 @@ export class UI {
     el.parentElement.classList.remove('bump'); void el.offsetWidth; el.parentElement.classList.add('bump');
   }
 
+  // kleine Sterne, die aus einem Element sprühen
+  confetti(el, icons = ['⭐', '✨', '💖']) {
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < 12; i++) {
+      const c = h('div', 'confetti', icons[i % icons.length]);
+      c.style.left = (r.left + r.width / 2) + 'px'; c.style.top = (r.top + r.height / 2) + 'px';
+      const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90;
+      c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', Math.sin(a) * d - 40 + 'px');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1000);
+    }
+  }
+
   // ---------- Modal ----------
   openModal(content, pos = 'center') {
     this.modal.innerHTML = '';
@@ -356,19 +371,128 @@ export class UI {
     return b;
   }
   closeAll() { this.closeModal(); }
+  isOpen() { return this.modal.classList.contains('show'); }
+
+  // Einkaufszettel-Knopf im HUD, solange eingekauft werden muss
+  shoppingHud(list) {
+    let b = $('#btn-list');
+    if (!list) { b?.remove(); return; }
+    if (!b) {
+      b = h('button', 'round-btn list-btn', '📝'); b.id = 'btn-list';
+      $('.hud-right').prepend(b);
+      onTap(b, () => {
+        sfx.tap();
+        const l = this.app.profile.shopping; if (!l) return;
+        const box = h('div', 'panel list-panel');
+        box.appendChild(listNote(l).note);
+        const go = h('div', 'list-hint', '🍎 '); go.appendChild(wordEl('shop.goto', { cls: 'small' }));
+        box.appendChild(go);
+        box.appendChild(this.closeBtn());
+        this.openModal(box, 'center');
+        say(t('shop.need') + ' ' + listSentence(l) + '. ' + t('shop.goto'));
+      });
+    }
+  }
 
   // ---------- HUD ----------
   showHud(on) { $('#hud').classList.toggle('hidden', !on); }
-  hudCats(cats, fn) {
+  hudCats(cats, fn, inCafe = false) {
     const box = $('#hud-cats'); box.innerHTML = '';
-    cats.forEach(c => {
+    const fixed = cats.filter(c => c.name === 'Biscat' || c.name === 'Eva');
+    fixed.forEach(c => {
       const b = h('button', 'hud-cat');
       b.innerHTML = `<span>🐱</span>`;
       b.appendChild(wordEl(c.name, { isKey: false, cls: 'tiny' }));
       b.style.setProperty('--cat', c.coat.base);
-      onTap(b, (e) => { if (!e.target.closest('.word')) fn(c); else fn(c); });
+      onTap(b, () => fn(c));
       box.appendChild(b);
     });
+    const more = cats.length - fixed.length;
+    if (inCafe && more > 0) {
+      const b = h('button', 'hud-cat more', `<span>🐾</span><b>+${more}</b>`);
+      onTap(b, () => { sfx.tap(); this.catList(cats, fn); });
+      box.appendChild(b);
+    }
+  }
+
+  // Alle Katzen, die gerade im Café sind
+  catList(cats, fn) {
+    const box = h('div', 'panel cat-list');
+    const grid = h('div', 'cat-list-grid');
+    cats.forEach(c => {
+      const b = h('button', 'cat-card');
+      b.innerHTML = `<img src="${this.app.catPortrait(c.name)}" alt="">`;
+      b.appendChild(wordEl(c.name, { isKey: false, cls: 'small' }));
+      const lvl = c.happiness();
+      b.appendChild(h('div', 'cc-hearts', '💖'.repeat(lvl) + '🤍'.repeat(3 - lvl)));
+      onTap(b, (e) => { if (e.target.closest('.word')) return; this.closeModal(); fn(c); });
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'center');
+  }
+
+  // ---------- Stickeralbum ----------
+  album() {
+    const p = this.app.profile; if (!p) return;
+    p.stickers = p.stickers || []; p.favs = p.favs || [];
+    const box = h('div', 'panel album');
+    const head = h('div', 'album-head');
+    head.appendChild(wordEl('album.title', { cls: 'big' }));
+    head.appendChild(h('div', 'album-count', `<b>${p.stickers.length}</b> / ${CAT_NAMES.length}`));
+    box.appendChild(head);
+    const hint = h('div', 'album-hint'); hint.appendChild(wordEl('album.hint', { cls: 'tiny' })); box.appendChild(hint);
+    const grid = h('div', 'album-grid');
+    const render = () => {
+      grid.innerHTML = '';
+      CAT_NAMES.forEach(n => {
+        const got = p.stickers.includes(n);
+        const card = h('div', 'sticker' + (got ? ' got' : ''));
+        if (got) {
+          card.innerHTML = `<img src="${this.app.catPortrait(n)}" alt="">`;
+          card.appendChild(wordEl(n, { isKey: false, cls: 'tiny' }));
+          if (n === 'Biscat' || n === 'Eva') card.appendChild(h('span', 'fav always', '🏠'));
+          else {
+            const fav = h('button', 'fav' + (p.favs.includes(n) ? ' on' : ''), p.favs.includes(n) ? '💖' : '🤍');
+            onTap(fav, () => {
+              if (p.favs.includes(n)) p.favs = p.favs.filter(x => x !== n);
+              else { p.favs.push(n); if (p.favs.length > 3) p.favs.shift(); say(n); }
+              sfx.pop(); this.app.saveProfile(); render();
+            });
+            card.appendChild(fav);
+          }
+        } else {
+          card.innerHTML = '<div class="sticker-q">?</div>';
+          const nm = h('span', 'sticker-name', escapeHTML(n)); card.appendChild(nm);
+        }
+        grid.appendChild(card);
+      });
+    };
+    render();
+    box.appendChild(grid);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'center');
+    if (p.read?.length) {
+      const rs = h('div', 'album-read', `📚 ⭐ ${p.read.length}`);
+      head.appendChild(rs);
+    }
+  }
+
+  newSticker(name) {
+    if (this.modal.classList.contains('show')) { setTimeout(() => this.newSticker(name), 1500); return; }
+    const box = h('div', 'panel new-sticker');
+    box.appendChild(wordEl('album.new', { cls: 'big' }));
+    const img = h('img', 'ns-img'); img.src = this.app.catPortrait(name); box.appendChild(img);
+    box.appendChild(wordEl(name, { isKey: false, cls: 'big' }));
+    const ok = h('button', 'big-btn', '📒 '); ok.appendChild(wordEl('album.open', { cls: 'small' }));
+    onTap(ok, () => { sfx.tap(); this.closeModal(); this.album(); });
+    box.appendChild(ok);
+    box.appendChild(this.closeBtn());
+    this.openModal(box, 'center');
+    sfx.chime();
+    say(t('album.new') + ' ' + name);
+    setTimeout(() => this.confetti(img, ['⭐', '💖', '✨', '🐾']), 200);
   }
 
   settings() {
@@ -387,12 +511,23 @@ export class UI {
     snd.appendChild(wordEl('menu.sound', { cls: 'small' }));
     onTap(snd, () => { app.setSound(!app.soundOn()); snd.classList.toggle('on', app.soundOn()); snd.querySelector('.seg-icon').textContent = app.soundOn() ? '🔊' : '🔈'; });
     box.appendChild(snd);
+    box.appendChild(this.langRow(() => this.closeModal()));
     const home = h('button', 'big-btn', '🏠 ');
     home.appendChild(wordEl('menu.home', { cls: 'small' }));
     onTap(home, () => { this.closeModal(); app.toProfiles(); });
     box.appendChild(home);
     box.appendChild(this.closeBtn());
     this.openModal(box, 'center');
+  }
+
+  langRow(before) {
+    const row = h('div', 'seg lang-row');
+    for (const L of LANGS) {
+      const b = h('button', 'seg-btn lang' + (getLang() === L.id ? ' on' : ''), `<span class="seg-icon">${L.flag}</span>`);
+      onTap(b, () => { if (getLang() === L.id) return; sfx.pop(); before && before(); this.app.setLang(L.id); });
+      row.appendChild(b);
+    }
+    return row;
   }
 
   // ---------- Startbildschirm: Wer spielt? ----------
@@ -418,6 +553,7 @@ export class UI {
     onTap(add, () => { sfx.pop(); onNew(); });
     grid.appendChild(add);
     scr.appendChild(grid);
+    const lr = this.langRow(); lr.classList.add('lang-corner'); scr.appendChild(lr);
     this.showScreen('profiles');
   }
 

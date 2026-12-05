@@ -14,6 +14,19 @@ und funktioniert danach auch offline.
 - Katzen Biscat und Eva: Futter, Wasser, Ball, Mausangel, Kuscheln; 3 Glücksstufen
 - Wörter mit farbigen Silben, beim Antippen vorgelesen
 
+## Zweite Runde
+- Leseecke im Café: 106 kurze Geschichten, Gedichte und Lieder (Katzen, Tiere,
+  Fabeln, Lieder, Winter und Weihnachten), farbige Silben, jedes Wort antippbar,
+  "Vorlesen" liest Zeile für Zeile. Quellen in `QUELLEN.md`.
+- Alle 25 Katzen mit eigenem Fell; Biscat und Eva sind immer da, dazu 4 bis 5 weitere
+- Stickeralbum: jede Katze, die überglücklich war, klebt dort; bis zu 3 Lieblingskatzen
+  kommen bei jedem Besuch
+- Zwei Gäste gleichzeitig; nach 1 bis 3 Gästen ist der Vorrat leer
+- Lebensmittelladen mit Einkaufszettel und Kasse (fehlende Münzen werden geschenkt)
+- Katzenladen: Leckerlis, Halsbänder, Körbchen, Katzenhöhle, Kratzbaum
+- Sprachen Deutsch, Englisch, Polnisch (Flaggen auf dem Startbildschirm und im ⚙️-Menü);
+  die Lesetexte sind vorerst deutsch
+
 ## Technik
 Reines HTML/JavaScript mit [three.js](https://threejs.org) (MIT-Lizenz, liegt in
 `js/vendor/`). Kein Build-Schritt nötig. Texte stehen in `js/i18n.js`, Speisekarte,

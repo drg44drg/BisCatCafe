@@ -5,6 +5,7 @@ import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp } from './to
 import { Person } from './people.js';
 import { sfx, say } from './audio.js';
 import { t } from './i18n.js';
+import { openGrocery, openCatShop } from './shops.js';
 
 const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
@@ -13,9 +14,9 @@ const CURB_NEAR = 3.1, CURB_FAR = -3.1;
 const X_MIN = -24, X_MAX = 26;
 
 const SHOPS = [
-  { id: 'grocery', x: -10, color: '#f4ead2', awning: ['#45b860', '#ffffff'], sign: 'street.grocery', icon: '🍎', open: false },
+  { id: 'grocery', x: -10, color: '#f4ead2', awning: ['#45b860', '#ffffff'], sign: 'street.grocery', icon: '🍎', open: true },
   { id: 'cafe', x: 0, color: '#f6e7a8', awning: ['#e85a8a', '#ffffff'], sign: 'street.cafe', icon: '🐱', open: true },
-  { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: false },
+  { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: true },
 ];
 const PLAIN_HOUSES = [
   { x: -40, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
@@ -336,10 +337,18 @@ export class Street {
     // Schilder über den Türen
     for (const s of SHOPS) {
       const anchor = new THREE.Object3D(); anchor.position.set(s.door.x, 3.9, -5.4); this.scene.add(anchor);
-      this.labels.push(app.labels.add(app.ui.signLabel(s.icon, s.sign, () => this.goShop(s)), anchor));
+      const el = app.ui.signLabel(s.icon, s.sign, () => this.goShop(s));
+      s.labelEl = el;
+      this.labels.push(app.labels.add(el, anchor));
     }
+    this.refreshSigns();
     for (let i = 0; i < 3; i++) this.spawnVehicleAtRandom();
     this.camX = this.party.leader.position.x;
+  }
+  // Lebensmittel-Schild hüpft, solange ein Einkaufszettel offen ist
+  refreshSigns() {
+    const g = SHOPS.find(s => s.id === 'grocery');
+    g.labelEl?.classList.toggle('pulse', !!this.app.profile?.shopping);
   }
   spawnVehicleAtRandom() { this.spawnVehicle(); const v = this.vehicles[this.vehicles.length - 1]; v.x = rand(X_MIN, X_MAX); if (Math.abs(v.x - ZEBRA_X) < 6) v.x += 12; v.group.position.x = v.x; }
 
@@ -437,9 +446,15 @@ export class Street {
     this.walkPlayerTo(shop.door.x, FAR_Z + 0.2, () => {
       const L = this.party.leader;
       L.faceTowards(shop.door.x, -10);
-      if (shop.open) {
+      if (shop.id === 'cafe') {
         sfx.bell();
         this.app.go('cafe');
+      } else if (shop.id === 'grocery') {
+        sfx.bell();
+        openGrocery(this.app.ui, this.app, () => this.refreshSigns());
+      } else if (shop.id === 'catshop') {
+        sfx.bell();
+        openCatShop(this.app.ui, this.app);
       } else {
         L.jump();
         this.app.ui.bubble(L.group, '🚧', 'street.soon', 2.5);

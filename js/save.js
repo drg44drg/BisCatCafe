@@ -35,7 +35,13 @@ export function newProfile() {
     coins: 0,
     served: 0,
     cats: {},          // name -> { food, water, play, cuddle }
-    stickers: [],      // Katzen, die schon überglücklich waren (für später)
+    stickers: [],      // Katzen, die schon überglücklich waren (Stickeralbum)
+    favs: [],          // Lieblingskatzen, die immer ins Café kommen
+    read: [],          // gelesene Geschichten der Leseecke
+    collars: {},       // Katze -> Halsbandfarbe
+    owned: {},         // gekaufte Sachen aus dem Katzenladen
+    treats: 0,         // Leckerlis
+    shopping: null,    // Einkaufszettel, wenn der Vorrat leer ist
     portrait: null,
   };
 }
