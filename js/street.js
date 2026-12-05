@@ -19,16 +19,16 @@ const SHOPS = [
   { id: 'grocery', x: -10, color: '#f4ead2', awning: ['#45b860', '#ffffff'], sign: 'street.grocery', icon: '🍎', open: true },
   { id: 'cafe', x: 0, color: '#f6e7a8', awning: ['#e85a8a', '#ffffff'], sign: 'street.cafe', icon: '🐱', open: true },
   { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: true },
+  { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
 const PLAIN_HOUSES = [
   { x: -40, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
   { x: -30, color: '#e9e4dc', opt: { floors: 6, balcony: 3.3, awning: '#3c8ce8' } },
   { x: -20, color: '#f5d98f', opt: { floors: 5, erker: -3.3, awning: '#b8323c' } },
-  { x: 20, color: '#ece8e2', opt: { floors: 6, erker: 3.3, awning: '#45b860' } },
   { x: 30, color: '#f2c9a0', opt: { floors: 5, balcony: -3.3 } },
   { x: 40, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
 ];
-const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' } };
+const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' } };
 
 // Ampelmännchen auf schwarzem Grund (weiß, wird über die Materialfarbe rot/grün)
 function pedTexture(walking) {
@@ -176,7 +176,7 @@ export class Street {
 
   shopWindow(g, shop) {
     // kleine Deko im Schaufenster
-    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'] }[shop.id];
+    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'] }[shop.id];
     if (shop.id === 'cafe') {
       // Fensterbank: hier laufen ein, zwei Katzen aus dem Café entlang (siehe windowCats)
       const sill = rbox(4.6, 0.16, 0.8, '#e4c494', 0.05); at(sill, -1.9, 0.62, 0.5); g.add(sill);
@@ -530,6 +530,8 @@ export class Street {
         walkIn(() => this.app.go('market'));
       } else if (shop.id === 'catshop') {
         walkIn(() => this.app.go('catshop'));
+      } else if (shop.id === 'fashion') {
+        walkIn(() => this.app.go('fashion'));
       } else {
         L.jump();
         this.app.ui.bubble(L.group, '🚧', 'street.soon', 2.5);
@@ -548,7 +550,7 @@ export class Street {
     this.updateVehicles(dt, time);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -14, 16);
+    const px = clamp(this.party.leader.position.x, -14, 22);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;

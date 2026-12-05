@@ -1,8 +1,8 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
 import * as THREE from './vendor/three.module.min.js';
-import { raw, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
-import { sfx, say, sayQueue } from './audio.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, APP_VERSION } from './data.js';
+import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
+import { sfx, say, sayQueue, sayLines, stopSpeech } from './audio.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 import { listNote, listSentence } from './shops.js';
@@ -479,6 +479,37 @@ export class UI {
   }
 
   // ---------- Stickeralbum ----------
+  // Steckbrief einer gesammelten Katze: dreht sich in 3D, dazu ein paar Sätze zum Lesen und Vorlesen
+  catProfile(n) {
+    const info = CAT_INFO[n]; if (!info) return;
+    const [age, toy, food, trait] = info;
+    const box = h('div', 'panel cat-profile');
+    const stage = h('div', 'cp-stage');
+    const text = h('div', 'cp-text');
+    const title = h('div', 'cp-title'); title.appendChild(wordEl('pf.title', { cls: 'small' }));
+    text.appendChild(title);
+    const ageKey = getLang() === 'pl' && age >= 2 && age <= 4 ? 'pf.age234' : 'pf.age';
+    const lines = [
+      rawFill('pf.hello', { name: n }),
+      rawFill(ageKey, { n: age }),
+      rawFill('pf.toy', { toy: raw('toy.' + toy) }),
+      rawFill('pf.food', { food: raw('food.' + food) }),
+      raw('trait.' + trait),
+    ];
+    const els = lines.map(l => { const el = wordEl(l, { isKey: false, cls: 'cp-line' }); text.appendChild(el); return el; });
+    const readBtn = h('button', 'big-btn', '🔊');
+    text.appendChild(readBtn);
+    // ✕ führt zurück ins Album
+    const back = h('button', 'close-btn', '✕');
+    onTap(back, () => { sfx.tap(); stopSpeech(); this.album(); });
+    box.append(stage, text, back);
+    this.openModal(box, 'center');
+    this.app.catViewer(stage, n);   // hört von selbst auf, sobald das Fenster weg ist
+    const read = () => sayLines(lines.map(plain), { onLine: (i) => els.forEach((e, k) => e.classList.toggle('cp-on', k === i)), onDone: () => els.forEach(e => e.classList.remove('cp-on')) });
+    onTap(readBtn, () => { sfx.tap(); read(); });
+    setTimeout(read, 400);
+  }
+
   album() {
     const p = this.app.profile; if (!p) return;
     p.stickers = p.stickers || []; p.favs = p.favs || [];
@@ -507,9 +538,14 @@ export class UI {
             });
             card.appendChild(fav);
           }
+          // Antippen öffnet den Steckbrief
+          onTap(card, (e) => { if (e.target.closest('.fav') || e.target.closest('.word')) return; sfx.pop(); this.catProfile(n); });
         } else {
-          card.innerHTML = '<div class="sticker-q">?</div>';
+          // noch nicht gesammelt: ausgegraut
+          card.classList.add('locked');
+          card.innerHTML = `<img src="${this.app.catPortrait(n)}" alt="">`;
           const nm = h('span', 'sticker-name', escapeHTML(n)); card.appendChild(nm);
+          onTap(card, () => { sfx.boing(); say(n + '. ' + t('album.locked')); });
         }
         grid.appendChild(card);
       });

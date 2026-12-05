@@ -1,5 +1,5 @@
 // Sichtbare Versionsnummer (unten im ⚙️-Menü und auf dem Startbildschirm)
-export const APP_VERSION = '2.4';
+export const APP_VERSION = '2.5';
 
 // Spieldaten: Speisekarte, Katzen, Figuren, Farben.
 // Alle Texte stehen in i18n.js, hier nur Schlüssel.
@@ -37,6 +37,13 @@ export const GROCERY = [
 ];
 export const GROCERY_CATS = ['fresh', 'cool', 'bake'];
 
+// Modeladen MartasDesign: Sachen für die Figuren
+export const WEAR = [
+  { id: 'catears', icon: '😺', price: 3 }, { id: 'necklace', icon: '📿', price: 3 }, { id: 'bracelet', icon: '💜', price: 2 },
+  { id: 'dress', icon: '👗', price: 5 }, { id: 'hat', icon: '👒', price: 4 }, { id: 'glasses', icon: '🕶️', price: 2 },
+  { id: 'crown', icon: '👑', price: 6 },
+];
+
 // Katzenladen
 export const CATSHOP = [
   { id: 'treats', icon: '🐟', price: 1 },   // 3 Leckerlis
@@ -54,6 +61,20 @@ export const CAT_NAMES = [
   'Karamell', 'Nala', 'Tiger', 'Schnurri', 'Pünktchen', 'Mogli', 'Lilli', 'Keks',
   'Fussel', 'Kiki', 'Bärli', 'Zimt', 'Wolke', 'Pauli', 'Socke', 'Honig',
 ];
+
+// Steckbriefe: Alter, Lieblingsspielzeug, Lieblingsfutter, Eigenart (Texte in i18n: pf.*)
+// Biscat und Eva sind echte Familienkatzen: Angaben vorläufig, bis die Familie sie schickt.
+export const CAT_INFO = {
+  Biscat: [4, 'rod', 'chicken', 'cuddle'], Eva: [5, 'mouse', 'fish', 'window'],
+  Mimi: [2, 'wool', 'tuna', 'curious'], Luna: [6, 'feather', 'salmon', 'sun'], Felix: [8, 'ball', 'chicken', 'jump'],
+  Minka: [3, 'box', 'fish', 'cuddle'], Momo: [5, 'tunnel', 'treats', 'sleepy'], 'Krümel': [2, 'paper', 'treats', 'play'],
+  Flocke: [7, 'feather', 'salmon', 'shy'], Karamell: [4, 'ball', 'tuna', 'purr'], Nala: [3, 'mouse', 'chicken', 'climb'],
+  Tiger: [9, 'rod', 'fish', 'jump'], Schnurri: [11, 'wool', 'treats', 'purr'], 'Pünktchen': [2, 'ball', 'salmon', 'curious'],
+  Mogli: [6, 'tunnel', 'chicken', 'climb'], Lilli: [4, 'feather', 'tuna', 'window'], Keks: [3, 'paper', 'treats', 'play'],
+  Fussel: [7, 'box', 'fish', 'sleepy'], Kiki: [2, 'mouse', 'tuna', 'jump'], 'Bärli': [10, 'box', 'chicken', 'cuddle'],
+  Zimt: [5, 'rod', 'salmon', 'sun'], Wolke: [8, 'wool', 'fish', 'shy'], Pauli: [3, 'ball', 'treats', 'curious'],
+  Socke: [6, 'tunnel', 'tuna', 'window'], Honig: [9, 'paper', 'salmon', 'sun'],
+};
 
 // Feste Felle
 export const FIXED_COATS = {
