@@ -1,7 +1,7 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
 import * as THREE from './vendor/three.module.min.js';
 import { raw, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
-import { sfx, say } from './audio.js';
+import { sfx, say, sayQueue } from './audio.js';
 import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, APP_VERSION } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
@@ -274,7 +274,7 @@ export class UI {
           if (c.classList.contains('got')) return;
           c.classList.add('got'); n++;
           counter.textContent = n; counter.classList.remove('bump'); void counter.offsetWidth; counter.classList.add('bump');
-          sfx.coin(n); say(t('num.' + n));
+          sfx.coin(n); sayQueue(t('num.' + n));
           if (n === total) finish(total);
         });
         coins.appendChild(c);
@@ -300,7 +300,7 @@ export class UI {
         onTap(b, () => {
           if (v === total) {
             sum.innerHTML = prices.join(' + ') + ` = <b>${total}</b>`;
-            b.classList.add('right'); sfx.chime(); say(`${prices.join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`);
+            b.classList.add('right'); sfx.chime(); sayQueue(`${prices.join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`);
             choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
             setTimeout(() => finish(total), 900);
           } else {
@@ -317,7 +317,7 @@ export class UI {
     }
     const finish = (n) => {
       setTimeout(() => {
-        say(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
+        sayQueue(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
         this.closeModal();
         this.flyCoins(n);
         onDone(n);

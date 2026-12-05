@@ -399,3 +399,8 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
   #coins { font-size: 20px; padding: 4px 10px; }
   .hud-right { gap: 5px; }
 }
+
+/* Einkaufszettel-Hinweis über dem Lebensmittelladen (statt schwebender Ladenschilder) */
+.shop-hint { translate: -50% -100%; font-size: 34px; background: #fff; border-radius: 50%; width: 56px; height: 56px; display: none; align-items: center; justify-content: center; box-shadow: 0 0 0 5px var(--yellow), 0 4px 0 rgba(0,0,0,.12); animation: pulse 1.2s infinite; cursor: pointer; }
+.shop-hint.show { display: flex; }
+@media (max-height: 500px), (max-width: 500px) { .shop-hint { font-size: 22px; width: 38px; height: 38px; } }

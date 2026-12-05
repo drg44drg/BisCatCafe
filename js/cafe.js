@@ -335,6 +335,7 @@ export class Cafe {
     this.scene.add(this.party.group);
     this.party.placeAt(DOOR_SPOT.x, DOOR_SPOT.z, Math.PI / 2);
     this.party.members.forEach(m => m.setPose('stand'));
+    this.party.leader.setBasket(!!app.profile.basket);
     this.party.leader.body.add(this.rod); at(this.rod, 0.4, 0.9, 0);
     this.rod.visible = false;
     // Katzen: Biscat und Eva sind immer da, dazu Lieblingskatzen und
@@ -434,6 +435,7 @@ export class Cafe {
     this.walk(KITCHEN_SPOT.x, KITCHEN_SPOT.z, () => {
       const L = this.party.leader; L.faceTowards(KITCHEN_SPOT.x, -8);
       if (this.tray.length) return;
+      if (this.app.profile.basket) return this.unpackBasket();
       const g = this.guests.find(x => x.state === 'waiting');
       if (!g) {
         if (this.app.profile.shopping) { this.app.ui.bubble(L.group, '📝', 'shop.empty', 2.6); say(t('shop.empty')); return; }
@@ -449,6 +451,18 @@ export class Cafe {
         this.walk(g.table.serve.x, g.table.serve.z, () => this.tapGuest(g));
       });
     });
+  }
+
+  // Korb in der Küche auspacken: jetzt ist der Vorrat wieder voll
+  unpackBasket() {
+    const p = this.app.profile, L = this.party.leader;
+    p.stock = p.basket; p.basket = null;
+    this.app.saveProfile();
+    L.setBasket(false);
+    sfx.coin && sfx.coin(2);
+    this.app.ui.bubble(L.group, '🧺', 'shop.unpacked', 3);
+    say(t('shop.unpacked'));
+    this.app.ui.shoppingHud(null);
   }
 
   updateTrayVisual() {
@@ -490,7 +504,7 @@ export class Cafe {
   checkStock(entering = false) {
     const p = this.app.profile;
     if (p.stock === undefined) p.stock = 1 + Math.floor(Math.random() * 3);
-    if (p.stock <= 0 && !p.shopping && !this.guests.length) {
+    if (p.stock <= 0 && !p.shopping && !p.basket && !this.guests.length) {
       p.shopping = makeShoppingList(p.level);
       this.app.saveProfile();
       this.app.ui.shoppingHud(p.shopping);
@@ -817,7 +831,9 @@ export class Cafe {
       const L = this.party.leader;
       const g = this.tray.length ? this.trayGuest : this.guests.find(x => x.state === 'waiting');
       let show = false;
-      if (g && g.state === 'waiting' && !this.busy && !this.reading && !this.app.ui.isOpen()) {
+      if (this.app.profile.basket && !this.busy && !this.app.ui.isOpen() && L.position.distanceTo(KITCHEN_SPOT) > 0.8) {
+        this.hintAnchor.position.set(-6, 1.5, -5.0); show = true; // Korb in die Küche bringen
+      } else if (g && g.state === 'waiting' && !this.busy && !this.reading && !this.app.ui.isOpen()) {
         if (!this.tray.length && L.position.distanceTo(KITCHEN_SPOT) > 0.8) { this.hintAnchor.position.set(-6, 1.5, -5.0); show = true; }
         else if (this.tray.length && !L.moving) { g.person.group.getWorldPosition(this.hintAnchor.position); this.hintAnchor.position.y = 0.6; this.hintAnchor.position.x -= 0.9; show = true; }
       }
