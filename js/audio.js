@@ -249,7 +249,8 @@ function stopAll() {
 export function say(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
   if (!canSpeak() || !text) return;
   stopAll();
-  stopCurrent = speakOne(text, lang || speechLang(), rate, pitch, null);
+  // als Kopf der Warteschlange: was danach mit sayQueue kommt, wartet, bis das hier fertig ist
+  sayQueue(text, { rate, pitch, lang });
 }
 
 // Hinten anstellen statt abbrechen: zum Mitzählen (eins, zwei, drei …) und für das Ergebnis danach.
