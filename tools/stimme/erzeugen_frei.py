@@ -2,7 +2,7 @@
 
   pip install piper-tts      (und ffmpeg)
   node tools/stimme/sammeln.mjs --json /tmp/phrasen.json
-  python3 tools/stimme/erzeugen_frei.py /tmp/phrasen.json --de de_DE-ramona-low --en en_GB-cori-high --pl pl_PL-gosia-medium
+  python3 tools/stimme/erzeugen_frei.py /tmp/phrasen.json --de de_DE-dii-high --en en_GB-cori-high --pl pl_PL-gosia-medium
 
 Die Stimm-Modelle werden bei Bedarf von den sherpa-onnx-Releases auf GitHub
 geladen (Ordner --modelle, Standard /tmp/piper-stimmen). Erzeugt nur Fehlendes,
@@ -16,7 +16,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 AUDIO = os.path.join(ROOT, 'audio')
 ap = argparse.ArgumentParser()
 ap.add_argument('phrasen')
-ap.add_argument('--de', default='de_DE-ramona-low')
+ap.add_argument('--de', default='de_DE-dii-high')
 ap.add_argument('--en', default='en_GB-cori-high')
 ap.add_argument('--pl', default='pl_PL-gosia-medium')
 ap.add_argument('--tempo', type=float, default=1.1, help='length_scale: größer = langsamer')
