@@ -16,6 +16,7 @@ import { Kletterhalle, Turnhalle } from './sport.js';
 import { Baustelle } from './baustelle.js';
 import { Marktplatz } from './marktplatz.js';
 import { Eisdiele } from './eisdiele.js';
+import { Park } from './park.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -255,6 +256,8 @@ function startGame(p) {
   if (!app.scenes.marketplace) app.scenes.marketplace = new Marktplatz(app);
   if (!app.scenes.lot_icecream) app.scenes.lot_icecream = new Baustelle(app, 'icecream');
   if (!app.scenes.icecream) app.scenes.icecream = new Eisdiele(app);
+  if (!app.scenes.park) app.scenes.park = new Park(app);
+  if (!app.scenes.lot_dogschool) app.scenes.lot_dogschool = new Baustelle(app, 'dogschool');
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);
   fade(() => enterScene('street', null));

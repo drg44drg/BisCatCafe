@@ -71,14 +71,14 @@ export function makePile(r = 1.1, color = '#e2c27a') {
 }
 
 // Der wachsende Park: n Sterne = so viele Teile sind schon fertig (ca. 4 x 5 groß, Mitte bei 0,0)
-export function buildPark(n) {
+export function buildPark(n, { sign = true } = {}) {
   const g = new THREE.Group();
   n = Math.min(PARK_MAX, n || 0);
   // Schild "Hier entsteht ein Park" mit Fortschritt
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshStandardMaterial({ map: signTexture(t('bs.park'), { bg: '#ffffff', fg: '#2f8f4a', icon: '🌳' }), transparent: true }));
-  at(board, 0, 1.75, -2.3); g.add(board);
-  for (const dx of [-1.1, 1.1]) g.add(at(cyl(0.05, 0.05, 1.6, '#8a5a3a', 6), dx, 0.8, -2.35));
-  for (let i = 0; i < PARK_MAX; i++) {
+  at(board, 0, 1.75, -2.3); if (sign) g.add(board);
+  if (sign) for (const dx of [-1.1, 1.1]) g.add(at(cyl(0.05, 0.05, 1.6, '#8a5a3a', 6), dx, 0.8, -2.35));
+  if (sign) for (let i = 0; i < PARK_MAX; i++) {
     const dot = sphere(0.075, i < n ? '#45b860' : '#d8d2c4', 8, 6); at(dot, -1.1 + i * 0.2, 1.3, -2.28); g.add(dot);
   }
   const lawn = (x, z, w, d) => g.add(at(rbox(w, 0.08, d, '#8fcf7a', 0.03), x, 0.04, z));
@@ -301,7 +301,7 @@ export class Baustelle extends SportHall {
     addLotWork(p, this.lot, type);
     app.saveProfile();
     this.refreshPark(true);
-    if (lotDone(p, this.lot)) return this.finished();
+    if (lotDone(p, this.lot) && app.scenes[this.lot]) return this.finished();
     setTimeout(() => { if (this.app.current === this) { this.worker?.wave(); chatQ(t(this.lot === 'park' ? 'bs.thanks' : 'lot.thanks')); } }, 1200);
   }
 

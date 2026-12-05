@@ -280,7 +280,7 @@ export class Street {
   buildParkFront(shop) {
     const g = new THREE.Group(); g.position.set(shop.x, 0, -6.2);
     g.add(at(rbox(9.8, 0.12, 9, '#8fcf7a', 0.03), 0, 0.06, -4.5));
-    const park = buildPark(12); park.scale.setScalar(1.3); at(park, 0.5, 0.1, -5.0); g.add(park);
+    const park = buildPark(12, { sign: false }); park.scale.setScalar(1.3); at(park, 0.5, 0.1, -5.0); g.add(park);
     const pond = cyl(1.4, 1.4, 0.06, '#8fd0ff', 24); pond.scale.z = 0.6; at(pond, -2.6, 0.14, -2.0); g.add(pond);
     for (let x = -4.8; x < 4.9; x += 0.8) if (Math.abs(x - 2.6) > 1.0) { g.add(at(rbox(0.1, 1.0, 0.1, '#2f6b4f', 0.02), x, 0.5, 0.1)); }
     g.add(at(rbox(9.8, 0.08, 0.08, '#2f6b4f', 0.02), 0, 0.95, 0.1));
