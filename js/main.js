@@ -386,6 +386,25 @@ app.startGame = startGame; app.enterScene = enterScene;
 toProfiles();
 
 // Offline-Betrieb
+// Updates: beim Start und bei jeder Rückkehr in die App nach einer neuen Version fragen.
+// Ist eine neue da, wird neu geladen (Spielstände bleiben im Gerät gespeichert).
+let swReg = null, reloadPending = false;
+function reloadNow() { if (app.profile) app.saveProfile(); location.reload(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(r => { swReg = r; r.update().catch(() => {}); }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;           // allererster Start: nichts tun
+    // mitten im Spiel nicht stören: dann beim nächsten Zurückkehren neu laden
+    if (!app.current || document.hidden) reloadNow(); else reloadPending = true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (reloadPending) return reloadNow();
+    swReg?.update().catch(() => {});
+  });
 }
+app.checkUpdate = async () => {
+  try { if (swReg) await swReg.update(); } catch (e) { /* offline */ }
+  reloadNow();
+};

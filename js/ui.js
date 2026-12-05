@@ -597,6 +597,10 @@ export class UI {
     home.appendChild(wordEl('menu.home', { cls: 'small' }));
     onTap(home, () => { this.closeModal(); app.toProfiles(); });
     box.appendChild(home);
+    const upd = h('button', 'seg-btn wide update-btn', '<span class="seg-icon">🔄</span>');
+    upd.appendChild(wordEl('menu.update', { cls: 'small' }));
+    onTap(upd, () => { sfx.pop(); upd.disabled = true; app.checkUpdate?.(); });
+    box.appendChild(upd);
     box.appendChild(h('div', 'version', 'Version ' + APP_VERSION));
     box.appendChild(this.closeBtn());
     this.openModal(box, 'center');
