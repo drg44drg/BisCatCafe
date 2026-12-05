@@ -98,7 +98,7 @@ export class ModeLaden extends ShopRoom {
     const keeper = h('div', 'keeper', '<span class="keeper-face">👩🏻‍🦰</span>');
     const keeperSay = h('div', 'keeper-say');
     keeper.appendChild(keeperSay);
-    const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); chatQ(t(key) + extra); };
+    const talk = (key, extra = '', quiet = false) => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); (quiet ? chatQ : sayQueue)(t(key) + extra); };
     const card = h('div', 'cs-item big');
     card.innerHTML = `<span class="cs-icon emoji">${it.icon}</span>`;
     card.appendChild(wordEl('wear.' + it.id));
@@ -138,7 +138,7 @@ export class ModeLaden extends ShopRoom {
         onTap(b, () => {
           const on = !wearing(i);
           setWear(i, on); sfx.pop();
-          if (on) { m.wave(1); ui.confetti(b, [it.icon, '✨', '💖']); talk('fd.done'); }
+          if (on) { m.wave(1); ui.confetti(b, [it.icon, '✨', '💖']); talk('fd.done', '', true); }
           label();
         });
         row.appendChild(b);
@@ -156,7 +156,7 @@ export class ModeLaden extends ShopRoom {
       p.wardrobe.push(it.id);
       wallet.innerHTML = `<span class="coin-ico">★</span> ${p.coins}`;
       sfx.chime(); ui.confetti(card, [it.icon, '⭐', '💖']);
-      if (members.length === 1) { setWear(0, true); members[0].wave(1); talk('fd.done'); actions.innerHTML = ''; wearButtons(); }
+      if (members.length === 1) { setWear(0, true); members[0].wave(1); talk('fd.done', '', true); actions.innerHTML = ''; wearButtons(); }
       else { app.saveProfile(); talk('fd.who'); wearButtons(); }
     });
   }
