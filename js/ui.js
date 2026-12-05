@@ -48,7 +48,7 @@ export class UI {
     // Jedes Wort wird beim Antippen vorgelesen
     document.addEventListener('click', (e) => {
       const w = e.target.closest('.word');
-      if (w && w.dataset.say) { say(w.dataset.say); w.classList.remove('spoken'); void w.offsetWidth; w.classList.add('spoken'); }
+      if (w && w.dataset.say) { say(w.dataset.say, { lang: w.dataset.lang }); w.classList.remove('spoken'); void w.offsetWidth; w.classList.add('spoken'); }
     }, true);
   }
 
@@ -341,6 +341,19 @@ export class UI {
   setCoins(n) {
     const el = $('#coins .num'); el.textContent = n;
     el.parentElement.classList.remove('bump'); void el.offsetWidth; el.parentElement.classList.add('bump');
+  }
+
+  // kleine Sterne, die aus einem Element sprühen
+  confetti(el, icons = ['⭐', '✨', '💖']) {
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < 12; i++) {
+      const c = h('div', 'confetti', icons[i % icons.length]);
+      c.style.left = (r.left + r.width / 2) + 'px'; c.style.top = (r.top + r.height / 2) + 'px';
+      const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 90;
+      c.style.setProperty('--dx', Math.cos(a) * d + 'px'); c.style.setProperty('--dy', Math.sin(a) * d - 40 + 'px');
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 1000);
+    }
   }
 
   // ---------- Modal ----------

@@ -77,6 +77,17 @@ const TEXT = {
     'cafe.bye': 'Tschüss!',
     'cafe.exit': 'Raus',
     'cafe.wait': 'Gleich kommt ein Gast.',
+    // Leseecke
+    'cafe.read': 'Le|se|ecke',
+    'read.all': 'Al|le',
+    'read.cats': 'Kat|zen',
+    'read.animals': 'Tie|re',
+    'read.fables': 'Fa|beln',
+    'read.poems': 'Lie|der',
+    'read.xmas': 'Win|ter',
+    'read.listen': 'Vor|le|sen',
+    'read.done': 'Ge|le|sen!',
+    'read.next': 'Neu|es Buch',
     // Katzen
     'cat.food': 'Fut|ter',
     'cat.water': 'Was|ser',

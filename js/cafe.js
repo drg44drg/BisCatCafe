@@ -7,6 +7,7 @@ import { Grid } from './pathfind.js';
 import { MENU, PRICE, CAT_NAMES } from './data.js';
 import { sfx, say } from './audio.js';
 import { t } from './i18n.js';
+import { openReading } from './leseecke.js';
 
 const ROOM = { x0: -10, x1: 10, z0: -7, z1: 7 };
 const KITCHEN_SPOT = new THREE.Vector3(-6, 0, -4.4);
@@ -14,6 +15,7 @@ const DOOR_SPOT = new THREE.Vector3(-8.8, 0, 4.2);
 const BOWL_SPOT = new THREE.Vector3(-1.2, 0, -5.6);
 const SOFA = { x: -8.6, z: 0.6 };
 const TABLES = [{ x: 3.5, z: -3.2 }, { x: 6.2, z: 2.6 }];
+const READ = { x: 8.1, z: 5.7 };   // Leseecke vorne rechts
 const CAT_AREA = { x0: -8.5, x1: 0, z0: -4.5, z1: 6 };
 
 export class Cafe {
@@ -35,6 +37,75 @@ export class Cafe {
     this.buildKitchen();
     this.buildTables();
     this.buildPlayCorner();
+    this.buildReadingCorner();
+  }
+
+  buildReadingCorner() {
+    const s = this.scene;
+    const g = new THREE.Group();
+    // runder Teppich
+    const rug = cyl(1.9, 1.9, 0.05, '#e9dcc0', 36); at(rug, READ.x - 0.3, 0.03, READ.z - 0.1); rug.userData.floor = true; s.add(rug);
+    // Bücherregal an der rechten Wand
+    const shelf = new THREE.Group(); shelf.position.set(9.55, 0, READ.z - 0.2);
+    shelf.add(at(rbox(0.8, 2.6, 2.2, '#e4c494', 0.08), 0, 1.3, 0));
+    const bookCols = ['#e8463c', '#3c8ce8', '#ffd23f', '#45b860', '#ff8fb8', '#9a5ce0', '#ff9a2e', '#2ec4c4'];
+    for (const y of [0.55, 1.35, 2.15]) {
+      shelf.add(at(rbox(0.7, 0.08, 2.05, '#c98b5a', 0.03), -0.1, y - 0.33, 0));
+      let z = -0.9;
+      while (z < 0.85) {
+        const w = rand(0.14, 0.24), hgt = rand(0.45, 0.62);
+        const b = rbox(0.5, hgt, w, pick(bookCols), 0.03); at(b, -0.2, y - 0.29 + hgt / 2, z + w / 2);
+        if (Math.random() < 0.15) b.rotation.x = 0.18;
+        shelf.add(b); z += w + 0.03;
+      }
+    }
+    s.add(shelf);
+    // großes Sitzkissen und kleine Kissen
+    const bean = sphere(0.85, '#a9c4a0', 24, 16); bean.scale.set(1, 0.5, 1); at(bean, READ.x, 0.4, READ.z); s.add(bean);
+    const pil = rbox(0.7, 0.5, 0.25, '#ffb3c6', 0.2); pil.rotation.set(-0.3, -0.5, 0); at(pil, READ.x + 0.55, 0.85, READ.z + 0.35); s.add(pil);
+    // Stehlampe
+    const pole = cyl(0.04, 0.04, 2.6, '#2b2b30', 8); at(pole, 9.3, 1.3, 4.0); s.add(pole);
+    const lb = cyl(0.3, 0.35, 0.06, '#2b2b30', 16); at(lb, 9.3, 0.03, 4.0); s.add(lb);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.55, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#f4f0e2', roughness: 0.6, side: THREE.DoubleSide, emissive: '#ffe9a0', emissiveIntensity: 0.25 })); at(shade, 9.3, 2.7, 4.0); s.add(shade);
+    // Bücherstapel
+    for (let i = 0; i < 3; i++) { const b = rbox(0.6, 0.12, 0.45, bookCols[i * 2], 0.03); b.rotation.y = i * 0.3; at(b, READ.x - 1.1, 0.07 + i * 0.12, READ.z + 0.7); s.add(b); }
+    [shelf, bean, pil].forEach(o => o.traverse(m => { if (m.isMesh) m.userData.reading = true; }));
+    this.grid.blockRect(9.1, READ.z - 1.4, 10, READ.z + 1, 0.1);
+    this.grid.blockCircle(9.3, 4.0, 0.35);
+    this.readBook = iconSprite('📖', 0.6);
+    this.readBook.visible = false;
+  }
+
+  goRead() {
+    if (this.busy) return;
+    sfx.tap();
+    const L = this.party.leader;
+    this.walk(READ.x - 1.0, READ.z - 0.4, () => {
+      L.walkTo([new THREE.Vector3(READ.x - 0.1, 0, READ.z)], () => {
+        L.targetFacing = -0.7; L.setPose('sit'); L.sitHeight = 0.62;
+        this.reading = true;
+        L.body.add(this.readBook); at(this.readBook, 0, 0.55, 0.45); this.readBook.visible = true;
+        // eine Katze kommt dazu und legt sich hin
+        const cat = pick(this.cats.filter(c => !c.busy && !c.held));
+        if (cat) {
+          this.readCat = cat;
+          cat.goTo(READ.x - 1.2, READ.z + 0.3, () => { if (this.reading) { cat.faceTowards(READ.x, READ.z); cat.play('sleep', 60); sfx.purr(2); } }, 2.0);
+        }
+        openReading(this.app.ui, this.app, {
+          onClose: () => this.stopReading(),
+          onRead: () => { this.hearts(L.position, 5); if (this.readCat) { this.readCat.fulfil('cuddle', 0.3); this.hearts(this.readCat.position, 3); } },
+        });
+      });
+    });
+  }
+
+  stopReading() {
+    const L = this.party.leader;
+    this.reading = false;
+    this.readBook.visible = false; L.body.remove(this.readBook);
+    L.setPose(this.tray.length ? 'tray' : 'stand');
+    L.walkTo([new THREE.Vector3(READ.x - 1.0, 0, READ.z - 0.4)]);
+    if (this.readCat) { this.readCat.play('sit', 0.5); this.readCat = null; }
   }
 
   lights() {
@@ -245,6 +316,8 @@ export class Cafe {
     this.labels.push(app.labels.add(app.ui.signLabel('🍳', 'cafe.kitchen', () => this.goKitchen()), kAnchor));
     const dAnchor = new THREE.Object3D(); dAnchor.position.set(ROOM.x0 + 0.3, 3.6, 4.2); this.scene.add(dAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('🚪', 'cafe.exit', () => this.goExit()), dAnchor));
+    const rAnchor = new THREE.Object3D(); rAnchor.position.set(9.4, 3.2, READ.z - 0.2); this.scene.add(rAnchor);
+    this.labels.push(app.labels.add(app.ui.signLabel('📖', 'cafe.read', () => this.goRead()), rAnchor));
     // hüpfender Pfeil als Wegweiser
     this.hintEl = document.createElement('div'); this.hintEl.className = 'hint-arrow'; this.hintEl.innerHTML = '<span class="hint-inner">👇</span>';
     this.hintAnchor = new THREE.Object3D(); this.scene.add(this.hintAnchor);
@@ -256,6 +329,7 @@ export class Cafe {
   }
 
   exit() {
+    if (this.reading) this.stopReading();
     this.saveCats();
     this.labels.forEach(l => l.remove()); this.labels = [];
     if (this.guest) { this.removeGuest(); }
@@ -282,6 +356,7 @@ export class Cafe {
     if (ud.person && ud.person !== this.party.leader && this.guest && ud.person === this.guest.person) return this.tapGuest();
     if (ud.table !== undefined && this.guest && this.guest.table === this.tables[ud.table]) return this.tapGuest();
     if (ud.kitchen) return this.goKitchen();
+    if (ud.reading) return this.goRead();
     if (ud.exit) return this.goExit();
     if (hit.point) {
       const x = clamp(hit.point.x, ROOM.x0 + 0.5, ROOM.x1 - 0.5), z = clamp(hit.point.z, ROOM.z0 + 0.5, ROOM.z1 - 0.3);

@@ -29,6 +29,7 @@ const app = {
   saveProfile() { if (app.profile) save.upsert(app.profile); },
 };
 app.ui = new UI(app);
+window.__app = app; // für automatische Tests
 setSound(save.settings().sound !== false);
 
 // ---------- Vorschau-Renderer (Figurenwahl & Porträts) ----------
@@ -201,7 +202,7 @@ canvas.addEventListener('pointerup', (e) => {
     let o = h.object, interesting = false;
     for (let p = o; p; p = p.parent) {
       const u = p.userData;
-      if (u.cat || u.shop || u.kitchen || u.exit || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
+      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
     }
     if (interesting) { hit.object = o; break; }
     if (o.userData.ground || o.userData.floor) break;
@@ -238,6 +239,7 @@ loop();
 // Spielstand sichern, wenn die App in den Hintergrund geht
 document.addEventListener('visibilitychange', () => { if (document.hidden) { app.saveProfile(); app.current?.saveCats?.(); } });
 
+app.startGame = startGame; app.enterScene = enterScene;
 toProfiles();
 
 // Offline-Betrieb
