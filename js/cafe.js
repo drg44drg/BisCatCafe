@@ -15,8 +15,13 @@ const DOOR_SPOT = new THREE.Vector3(-8.8, 0, 4.2);
 const BOWL_SPOT = new THREE.Vector3(-1.2, 0, -5.6);
 const SOFA = { x: -8.6, z: 0.6 };
 const TABLES = [{ x: 3.5, z: -3.2 }, { x: 6.2, z: 2.6 }];
-const READ = { x: 8.1, z: 5.7 };   // Leseecke vorne rechts
-const CAT_AREA = { x0: -8.5, x1: 0, z0: -4.5, z1: 6 };
+const READ = { x: 8.1, z: 5.7 };
+const FLAP = { x: ROOM.x0 + 0.2, z: 6.3 };   // Katzenklappe in der linken Wand vorne   // Leseecke vorne rechts
+// Katzen halten Abstand zur Küche: kein Herumlaufen direkt vor der Theke
+const CAT_AREA = { x0: -8.5, x1: 0, z0: -2.2, z1: 6 };
+// Der große runde Kratzbaum steht vorne rechts bei der Leseecke
+const TREE = { x: 3.6, z: 5.3 };
+const TREE_AREA = { x0: 1.8, x1: 5.6, z0: 4.2, z1: 6.6 };
 
 export class Cafe {
   constructor(app) {
@@ -181,10 +186,20 @@ export class Cafe {
     }
     // Tür links
     const df = rbox(0.3, 3.2, 2.0, '#ffffff', 0.12); at(df, ROOM.x0 + 0.05, 1.6, 4.2); s.add(df);
-    const door = rbox(0.3, 2.9, 1.6, '#e85a8a', 0.1); at(door, ROOM.x0 + 0.15, 1.45, 4.2); s.add(door);
-    const knob = sphere(0.1, '#ffd23f'); at(knob, ROOM.x0 + 0.35, 1.4, 3.7); s.add(knob);
+    // Tür am Scharnier: geht beim Rein- und Rausgehen auf
+    const doorway = rbox(0.12, 2.9, 1.6, '#4a3a34', 0.03); at(doorway, ROOM.x0 + 0.05, 1.45, 4.2); s.add(doorway);
+    this.doorPivot = at(new THREE.Group(), ROOM.x0 + 0.15, 0, 5.0); s.add(this.doorPivot);
+    const door = rbox(0.3, 2.9, 1.6, '#e85a8a', 0.1); at(door, 0, 1.45, -0.8); this.doorPivot.add(door);
+    const knob = sphere(0.1, '#ffd23f'); at(knob, 0.2, 1.4, -1.3); this.doorPivot.add(knob);
+    knob.userData.exit = true;
     door.userData.exit = true; df.userData.exit = true;
     const mat2 = rbox(1.6, 0.06, 2.0, '#a9c4a0', 0.03); at(mat2, ROOM.x0 + 1, 0.03, 4.2); mat2.userData.exit = true; s.add(mat2);
+    // Katzenklappe
+    const flapFrame = rbox(0.34, 0.9, 0.9, '#ffffff', 0.08); at(flapFrame, ROOM.x0 + 0.05, 0.45, FLAP.z); s.add(flapFrame);
+    const flapHole = rbox(0.36, 0.66, 0.66, '#4a3a34', 0.04); at(flapHole, ROOM.x0 + 0.05, 0.42, FLAP.z); s.add(flapHole);
+    this.flapPivot = at(new THREE.Group(), ROOM.x0 + 0.26, 0.75, FLAP.z); s.add(this.flapPivot);
+    this.flapPivot.rotation.order = 'ZXY';
+    const flap = rbox(0.06, 0.62, 0.62, '#bfe3ff', 0.04); at(flap, 0, -0.31, 0); this.flapPivot.add(flap);
     // Schild an der Rückwand
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.1), new THREE.MeshStandardMaterial({ map: signTexture('BisCat Café', { fg: '#e85a8a', icon: '🐱' }), transparent: true }));
     at(sign, 3.0, 4.6, ROOM.z0 + 0.05); s.add(sign);
@@ -276,7 +291,7 @@ export class Cafe {
     const rug = cyl(3.0, 3.0, 0.05, '#f3d9c4', 40); at(rug, -4.5, 0.03, 2.2); rug.userData.floor = true; s.add(rug);
     const rug2 = cyl(2.2, 2.2, 0.06, '#ffd6e0', 40); at(rug2, -4.5, 0.04, 2.2); rug2.userData.floor = true; s.add(rug2);
     // Runder Kratzbaum mit Höhle unten und Liegefläche oben
-    const tree = new THREE.Group(); tree.position.set(-8.4, 0, -3.0);
+    const tree = new THREE.Group(); tree.position.set(TREE.x, 0, TREE.z);
     const cave = cyl(0.75, 0.75, 1.3, '#3b3d48', 24); at(cave, 0, 0.65, 0); tree.add(cave);
     const hole = cyl(0.36, 0.36, 0.1, '#15151a', 20); hole.rotation.x = Math.PI / 2; at(hole, 0.2, 0.6, 0.7); hole.rotation.z = 0.3; tree.add(hole);
     const plate = cyl(1.0, 1.0, 0.14, '#e4c494', 28); at(plate, 0, 1.4, 0); tree.add(plate);
@@ -287,7 +302,7 @@ export class Cafe {
     for (let y = 0.2; y < 2.6; y += 0.18) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.025, 6, 20), mat('#c9a476')); r.rotation.x = Math.PI / 2; at(r, 1.2, y, 0.6); tree.add(r); }
     const top2 = cyl(0.55, 0.55, 0.12, '#e4c494', 20); at(top2, 1.2, 2.65, 0.6); tree.add(top2);
     const toy = sphere(0.15, '#ffd23f'); at(toy, 0.6, 1.0, 0.9); tree.add(toy);
-    s.add(tree); this.grid.blockCircle(-8.4, -3.0, 1.0); this.grid.blockCircle(-7.2, -2.4, 0.4);
+    s.add(tree); this.grid.blockCircle(TREE.x, TREE.z, 1.0); this.grid.blockCircle(TREE.x + 1.2, TREE.z + 0.6, 0.4);
     // Seil-Raumteiler zwischen Spielecke und Tischen
     const beam = rbox(0.3, 0.2, 4.6, '#e4c494', 0.05); at(beam, 0.8, 4.6, 2.5); s.add(beam);
     for (let z = 0.5; z <= 4.5; z += 0.5) {
@@ -334,6 +349,7 @@ export class Cafe {
     this.party = app.party;
     this.scene.add(this.party.group);
     this.party.placeAt(DOOR_SPOT.x, DOOR_SPOT.z, Math.PI / 2);
+    this.doorOpen = true; this.doorPivot.rotation.y = -1.3; setTimeout(() => { this.doorOpen = false; }, 900);
     this.party.members.forEach(m => m.setPose('stand'));
     this.party.leader.setBasket(!!app.profile.basket);
     this.party.leader.body.add(this.rod); at(this.rod, 0.4, 0.9, 0);
@@ -341,18 +357,16 @@ export class Cafe {
     // Katzen: Biscat und Eva sind immer da, dazu Lieblingskatzen und
     // zufällige Gäste-Katzen (zusammen 4 bis 5).
     const profile = app.profile;
-    this.cats = pickCats(profile).map((n) => {
-      const cat = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), (a, b) => this.grid.find(a, b));
-      if (profile.cats[n]) Object.assign(cat.needs, profile.cats[n]);
-      if (profile.collars?.[n]) cat.setCollar(profile.collars[n]);
-      const p = this.wanderPoint() || new THREE.Vector3(-4, 0, 2);
-      cat.position.set(p.x, 0, p.z);
-      this.scene.add(cat.group);
-      const tag = app.ui.catTag(cat, () => this.tapCat(cat));
-      this.labels.push(app.labels.add(tag.el, cat.group, 1.35));
-      cat.tag = tag;
-      return cat;
-    });
+    // dieselben Katzen, die man draußen im Fenster gesehen hat
+    if (!app.todayCats) app.todayCats = pickCats(profile);
+    // Lieblingskatzen aus dem Album kommen immer mit (ersetzen eine zufällige Gast-Katze)
+    for (const f of profile.favs || []) {
+      if (app.todayCats.includes(f)) continue;
+      const i = app.todayCats.findIndex(n => n !== 'Biscat' && n !== 'Eva' && !(profile.favs || []).includes(n));
+      if (i >= 0) app.todayCats[i] = f; else if (app.todayCats.length < 7) app.todayCats.push(f);
+    }
+    this.cats = app.todayCats.map((n) => this.makeCat(n));
+    this.flapT = rand(300, 420);
     // Hinweise über Küche und Tür
     const kAnchor = new THREE.Object3D(); kAnchor.position.set(-6, 3.0, -5.6); this.scene.add(kAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('🍳', 'cafe.kitchen', () => this.goKitchen()), kAnchor));
@@ -379,7 +393,62 @@ export class Cafe {
     this.saveT = 0;
   }
 
+  makeCat(n, at0) {
+    const app = this.app, profile = app.profile;
+    const cat = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), (a, b) => this.grid.find(a, b));
+    if (profile.cats[n]) Object.assign(cat.needs, profile.cats[n]);
+    if (profile.collars?.[n]) cat.setCollar(profile.collars[n]);
+    const p = at0 || this.wanderPoint() || new THREE.Vector3(-4, 0, 2);
+    cat.position.set(p.x, 0, p.z);
+    this.scene.add(cat.group);
+    const tag = app.ui.catTag(cat, () => this.tapCat(cat));
+    cat.tagLabel = app.labels.add(tag.el, cat.group, 1.35);
+    this.labels.push(cat.tagLabel);
+    cat.tag = tag;
+    return cat;
+  }
+
+  // Katzenklappe: alle paar Minuten geht eine Katze raus und eine andere kommt rein.
+  // Biscat und Eva bleiben immer, und wer gerade gestreichelt wird oder spielt, bleibt auch.
+  updateFlap(dt) {
+    this.flapPivot.rotation.x *= Math.max(0, 1 - dt * 3);
+    this.flapT -= dt;
+    if (this.flapT > 0 || this.swapping) return;
+    const app = this.app;
+    const c = this.cats.find(c => c.name !== 'Biscat' && c.name !== 'Eva' && !c.busy && !c.held && !c.perch && !c.goingPerch && !c.hop && !(this.readCat === c) && Date.now() - (c.lastCare || 0) > 60000);
+    if (!c || app.ui.isOpen() || this.busy) { this.flapT = 30; return; }
+    this.swapping = true;
+    c.busy = true; c.leaving = true;   // auf dem Weg zur Klappe nicht mehr antippbar
+    if (c.state === 'anim') { c.anim = null; c.animCb = null; c.state = 'idle'; }
+    c.goTo(FLAP.x + 0.6, FLAP.z, () => {
+      this.flapPivot.rotation.x = 1.1; sfx.pop();
+      c.goTo(FLAP.x - 0.4, FLAP.z, () => {
+        this.saveCats();
+        this.scene.remove(c.group);
+        c.tagLabel?.remove();
+        this.cats = this.cats.filter(x => x !== c);
+        const present = this.cats.map(x => x.name);
+        const others = CAT_NAMES.filter(n => !present.includes(n) && n !== c.name);
+        const n = others[Math.floor(Math.random() * others.length)];
+        setTimeout(() => {
+          if (app.current !== this) { this.swapping = false; return; }
+          const nc = this.makeCat(n, new THREE.Vector3(FLAP.x - 0.3, 0, FLAP.z));
+          nc.facing = nc.targetFacing = Math.PI / 2;
+          this.flapPivot.rotation.x = -1.1; sfx.meow();
+          this.cats.push(nc);
+          app.todayCats = this.cats.map(x => x.name);
+          const p = this.wanderPoint(); if (p) nc.goTo(p.x, p.z, null, 1.4);
+          app.ui.hudCats(this.cats, (k) => this.tapCat(k), true);
+          this.swapping = false;
+          this.flapT = rand(300, 420);
+        }, 2500);
+      }, 1.2);
+    }, 1.4);
+  }
+
   exit() {
+    this.swapping = false;
+    this.cats.forEach(c => { if (c.leaving) { c.leaving = false; c.busy = false; } });
     this.rotEl?.remove();
     this.cats.forEach(c => { c.perch = null; c.goingPerch = null; c.hop = null; c.perchY = 0; });
     if (this.reading) this.stopReading();
@@ -427,7 +496,7 @@ export class Cafe {
 
   goExit() {
     sfx.tap();
-    this.walk(DOOR_SPOT.x, DOOR_SPOT.z, () => { sfx.bell(); this.app.go('street', 'cafe'); });
+    this.walk(DOOR_SPOT.x, DOOR_SPOT.z, () => { this.doorOpen = true; sfx.bell(); setTimeout(() => this.app.go('street', 'cafe'), 450); });
   }
 
   goKitchen() {
@@ -548,9 +617,9 @@ export class Cafe {
     const drinks = MENU.filter(m => m.kind === 'drink'), foods = MENU.filter(m => m.kind === 'food');
     const order = [];
     if (!big) {
-      const n = Math.random() < 0.45 ? 1 : 2;
-      if (n === 1) order.push({ id: pick(MENU).id, qty: 1 });
-      else { order.push({ id: pick(drinks).id, qty: 1 }); order.push({ id: pick(foods).id, qty: 1 }); }
+      // Leicht: meist zwei Sachen (eine kleine Plusaufgabe wie 1 + 2 oder 2 + 3), manchmal eine Sache mehrmals
+      if (Math.random() < 0.25) { const it = pick(MENU); order.push({ id: it.id, qty: it.kind === 'food' ? pick([1, 2]) : pick([2, 3]) }); }
+      else { order.push({ id: pick(drinks).id, qty: pick([1, 1, 2, 3]) }); order.push({ id: pick(foods).id, qty: pick([1, 1, 2]) }); }
     } else {
       const n = pick([2, 2, 3]);
       const d = pick(drinks), f = pick(foods);
@@ -655,14 +724,15 @@ export class Cafe {
   // ---------- Katzen ----------
   wanderPoint() {
     for (let i = 0; i < 20; i++) {
-      const x = rand(CAT_AREA.x0, CAT_AREA.x1), z = rand(CAT_AREA.z0, CAT_AREA.z1);
+      const A = Math.random() < 0.25 ? TREE_AREA : CAT_AREA;
+      const x = rand(A.x0, A.x1), z = rand(A.z0, A.z1);
       if (this.grid.free(x, z)) return new THREE.Vector3(x, 0, z);
     }
     return null;
   }
 
   tapCat(cat) {
-    if (this.busy) return;
+    if (this.busy || cat.leaving) return;
     if (cat.perch && !cat.hop) { cat.animCb = null; cat.anim = null; cat.state = 'idle'; this.leavePerch(cat); }
     sfx.meow();
     const h = cat.happiness();
@@ -677,6 +747,7 @@ export class Cafe {
   }
 
   catAction(cat, action) {
+    cat.lastCare = Date.now();
     if (cat.perch) { this.leavePerch(cat, () => this.catAction(cat, action)); return; }
     const L = this.party.leader;
     this.busy = true; cat.busy = true;
@@ -788,6 +859,8 @@ export class Cafe {
 
   update(dt, time) {
     this.party.update(dt, time);
+    this.doorPivot.rotation.y += ((this.doorOpen ? -1.3 : 0) - this.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
+    this.updateFlap(dt);
     // Gäste
     this.guests.forEach(g => g.person.update(dt, time));
     const seated = this.guests.every(g => g.state !== 'enter');
@@ -877,7 +950,7 @@ export class Cafe {
   collectWalls() {
     this.wallL = []; this.wallR = [];
     for (const o of this.scene.children) {
-      if (!o.isMesh) continue;
+      if (!o.isMesh && o !== this.doorPivot) continue;
       if (o.position.x <= ROOM.x0 + 0.4) this.wallL.push(o);
       else if (o.position.x >= ROOM.x1 - 0.3) this.wallR.push(o);
     }
@@ -888,8 +961,8 @@ export class Cafe {
     if (this._spots && this._spotsTree === !!this.decor?.tree) return this._spots;
     this._spotsTree = !!this.decor?.tree;
     const spots = this._spots = [
-      { base: new THREE.Vector3(-7.0, 0, -1.6), at: new THREE.Vector3(-8.4, 1.58, -3.0), face: 0.6 },
-      { base: new THREE.Vector3(-6.6, 0, -2.0), at: new THREE.Vector3(-7.2, 2.72, -2.4), face: 0.9 },
+      { base: new THREE.Vector3(TREE.x - 1.5, 0, TREE.z - 0.9), at: new THREE.Vector3(TREE.x, 1.58, TREE.z), face: 0.2 },
+      { base: new THREE.Vector3(TREE.x + 1.9, 0, TREE.z - 0.6), at: new THREE.Vector3(TREE.x + 1.2, 2.72, TREE.z + 0.6), face: -0.3 },
     ];
     if (this.decor?.tree) {
       spots.push({ base: new THREE.Vector3(-0.2, 0, -3.0), at: new THREE.Vector3(-1.0, 3.05, -3.8), face: 0.3 });

@@ -5,7 +5,7 @@ import { sphere, cyl, mat, at, rbox, angleLerp, clamp, rand, pick } from './toy.
 import { FIXED_COATS, NAMED_COATS, RANDOM_COATS, EYE_COLORS } from './data.js';
 
 export const NEEDS = ['food', 'water', 'play', 'cuddle'];
-export const NEED_ICON = { food: '🍗', water: '💧', play: '🧶', cuddle: '🤗' };
+export const NEED_ICON = { food: '🥫', water: '💧', play: '🧶', cuddle: '🤗' };
 
 export function coatFor(name, seed = Math.random()) {
   if (FIXED_COATS[name]) return FIXED_COATS[name];

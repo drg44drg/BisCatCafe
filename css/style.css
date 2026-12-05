@@ -404,3 +404,70 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 .shop-hint { translate: -50% -100%; font-size: 34px; background: #fff; border-radius: 50%; width: 56px; height: 56px; display: none; align-items: center; justify-content: center; box-shadow: 0 0 0 5px var(--yellow), 0 4px 0 rgba(0,0,0,.12); animation: pulse 1.2s infinite; cursor: pointer; }
 .shop-hint.show { display: flex; }
 @media (max-height: 500px), (max-width: 500px) { .shop-hint { font-size: 22px; width: 38px; height: 38px; } }
+
+/* Begehbarer Lebensmittelladen: Zettel immer sichtbar */
+.order-note.market-list { position: fixed; left: 12px; top: 84px; z-index: 6; max-width: 230px; cursor: pointer; transform: rotate(-2deg); }
+.belt { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; background: #4a4f5c; padding: 8px 14px; border-radius: 14px; font-size: 30px; }
+.coin-row.purse { background: #f3e2c4; border-radius: 20px; padding: 10px 14px; max-width: 560px; flex-wrap: wrap; }
+@media (max-height: 500px), (max-width: 500px) {
+  .order-note.market-list { top: 56px; left: 6px; max-width: 170px; transform: scale(.8) rotate(-2deg); transform-origin: top left; }
+  .belt { font-size: 22px; padding: 4px 10px; }
+}
+.price-tag { margin-left: 6px; color: #f0a800; font-size: .8em; letter-spacing: -2px; }
+.cs-one { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.cs-item.big { width: 220px; }
+.cs-item.big .cs-icon { font-size: 72px; }
+.cs-price { color: #f0a800; font-size: 26px; letter-spacing: -2px; }
+.cs-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* Kasse im Café: Münzen in Gruppen, Rechnen in Schritten */
+.coin-row.groups { align-items: center; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.coin-group { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff7dc; border-radius: 20px; padding: 8px 10px; }
+.cg-icon .emoji, .cg-icon .icon-img { font-size: 34px; width: 38px; height: 38px; line-height: 38px; }
+.cg-coins { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 330px; }
+.coin-row.groups .coin { width: 70px; height: 70px; font-size: 34px; }
+.coin-row.groups .plus { font-size: 44px; font-weight: 900; color: var(--pink); }
+.sum.small { font-size: 34px; min-height: 40px; }
+.sum.step { font-size: 34px; }
+.sum-steps { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pay-line.dim { opacity: .3; }
+@media (max-height: 500px), (max-width: 500px) {
+  .coin-row.groups .coin { width: 46px; height: 46px; font-size: 22px; }
+  .sum.step, .sum.small { font-size: 24px; }
+}
+.profile-tile .pplay { position: absolute; left: 8px; top: 8px; width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #2f8a45; }
+.panel.cs-one { height: auto; max-height: 92vh; width: auto; min-width: 340px; overflow-y: auto; padding-bottom: 22px; }
+.cg-icon { display: flex; justify-content: center; position: relative; }
+.cg-icon .emoji, .cg-icon .icon-img { position: static; }
+@media (max-height: 500px), (max-width: 500px) { .price-tag { display: none; } }
+/* Album: noch nicht gesammelte Katzen ausgegraut */
+.sticker.locked img { filter: grayscale(1) brightness(1.15); opacity: .35; }
+.sticker.got { cursor: pointer; }
+/* Steckbrief */
+.panel.cat-profile { display: flex; gap: 18px; align-items: center; max-width: min(860px, 96vw); }
+.cp-stage { width: 300px; height: 300px; flex: none; border-radius: 26px; background: radial-gradient(circle, #fff, #ffeef3); overflow: hidden; touch-action: none; }
+.cp-stage canvas { width: 100%; height: 100%; display: block; }
+.cp-text { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.cp-title { font-size: 20px; color: #9a7ec8; }
+.cp-line { font-size: 26px; line-height: 1.3; border-radius: 12px; padding: 2px 8px; }
+.cp-line.cp-on { background: #fff3b0; }
+@media (max-height: 500px), (max-width: 500px) {
+  .cp-stage { width: 190px; height: 190px; }
+  .cp-line { font-size: 18px; }
+  .panel.cat-profile { gap: 10px; }
+}
+@media (max-width: 600px) { .panel.cat-profile { flex-direction: column; } }
+
+/* MartasDesign: An-/Ausziehen */
+.wear-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.wear-btn { background: #fff; color: #c2307f; border: 3px solid #e85aa8; }
+.wear-btn.on { background: #e85aa8; color: #fff; }
+@media (max-height: 500px) {
+  .cs-one { gap: 6px; padding-top: 10px; }
+  .cs-item.big { width: 180px; padding: 6px; }
+  .cs-item.big .cs-icon { font-size: 44px; }
+  .cs-price { font-size: 18px; }
+  .cs-one .keeper-face { font-size: 30px; }
+  .fd-one .cs-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .fd-one .cs-actions .set-title { width: 100%; text-align: center; }
+  .fd-one .big-btn { font-size: 20px; padding: 8px 14px; }
+}

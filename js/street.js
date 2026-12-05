@@ -3,9 +3,11 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp } from './toy.js';
 import { Person } from './people.js';
+import { Cat, coatFor } from './cats.js';
+import { CAT_NAMES } from './data.js';
+import { pickCats } from './cafe.js';
 import { sfx, say } from './audio.js';
 import { t } from './i18n.js';
-import { openGrocery, openCatShop } from './shops.js';
 
 const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
@@ -17,16 +19,16 @@ const SHOPS = [
   { id: 'grocery', x: -10, color: '#f4ead2', awning: ['#45b860', '#ffffff'], sign: 'street.grocery', icon: '🍎', open: true },
   { id: 'cafe', x: 0, color: '#f6e7a8', awning: ['#e85a8a', '#ffffff'], sign: 'street.cafe', icon: '🐱', open: true },
   { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: true },
+  { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
 const PLAIN_HOUSES = [
   { x: -40, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
   { x: -30, color: '#e9e4dc', opt: { floors: 6, balcony: 3.3, awning: '#3c8ce8' } },
   { x: -20, color: '#f5d98f', opt: { floors: 5, erker: -3.3, awning: '#b8323c' } },
-  { x: 20, color: '#ece8e2', opt: { floors: 6, erker: 3.3, awning: '#45b860' } },
   { x: 30, color: '#f2c9a0', opt: { floors: 5, balcony: -3.3 } },
   { x: 40, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
 ];
-const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' } };
+const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' } };
 
 // Ampelmännchen auf schwarzem Grund (weiß, wird über die Materialfarbe rot/grün)
 function pedTexture(walking) {
@@ -149,9 +151,12 @@ export class Street {
       const gl = rbox(4.4, 2.1, 0.2, '#a9dcff', 0.08); at(gl, -1.9, 1.6, 0.08); g.add(gl);
       this.shopWindow(g, shop);
       const doorFrame = rbox(1.9, 3.0, 0.3, '#ffffff', 0.12); at(doorFrame, 2.6, 1.6, 0); g.add(doorFrame);
-      const door = rbox(1.5, 2.7, 0.2, shop.awning[0], 0.1); at(door, 2.6, 1.45, 0.1); g.add(door);
-      const knob = sphere(0.09, '#ffd23f'); at(knob, 3.05, 1.4, 0.25); g.add(knob);
-      shop.doorMesh = door;
+      // Tür an einem Scharnier links: geht nach außen auf, wenn jemand rein- oder rausgeht
+      const doorway = rbox(1.5, 2.7, 0.1, '#4a3a34', 0.04); at(doorway, 2.6, 1.45, 0.06); g.add(doorway);
+      const pivot = at(new THREE.Group(), 2.6 - 0.75, 0, 0.14); g.add(pivot);
+      const door = rbox(1.5, 2.7, 0.16, shop.awning[0], 0.1); at(door, 0.75, 1.45, 0); pivot.add(door);
+      const knob = sphere(0.09, '#ffd23f'); at(knob, 1.2, 1.4, 0.12); pivot.add(knob);
+      shop.doorMesh = door; shop.doorPivot = pivot; shop.doorOpen = false;
       const aw = this.awning(shop.awning);
       at(aw, -0.3, 3.2, 0.75); g.add(aw);
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.0), new THREE.MeshStandardMaterial({ map: signTexture(t(shop.sign), { bg: '#ffffff', fg: shop.awning[0], icon: shop.icon }), transparent: true, roughness: 0.6 }));
@@ -171,13 +176,15 @@ export class Street {
 
   shopWindow(g, shop) {
     // kleine Deko im Schaufenster
-    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'] }[shop.id];
-    items.forEach((c, i) => { const s = sphere(0.3, c); at(s, -3.4 + i * 1.0, 1.1, 0.35); g.add(s); });
+    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'] }[shop.id];
     if (shop.id === 'cafe') {
-      // Katze im Schaufenster
-      const head = sphere(0.35, '#c9c1b4'); at(head, -0.6, 1.6, 0.4); g.add(head);
-      for (const sx of [-1, 1]) { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.25, 4), mat('#c9c1b4')); at(ear, -0.6 + sx * 0.2, 1.95, 0.4); ear.rotation.z = -sx * 0.3; g.add(ear); const eye = sphere(0.06, '#6fa8dc'); at(eye, -0.6 + sx * 0.12, 1.65, 0.72); g.add(eye); }
+      // Fensterbank: hier laufen ein, zwei Katzen aus dem Café entlang (siehe windowCats)
+      const sill = rbox(4.6, 0.16, 0.8, '#e4c494', 0.05); at(sill, -1.9, 0.62, 0.5); g.add(sill);
+      const cush = rbox(1.2, 0.12, 0.6, '#ffb3c6', 0.08); at(cush, -3.3, 0.74, 0.5); g.add(cush);
+      this.cafeHouse = g;
+      return;
     }
+    items.forEach((c, i) => { const s = sphere(0.3, c); at(s, -3.4 + i * 1.0, 1.1, 0.35); g.add(s); });
   }
 
   awning(colors) {
@@ -351,9 +358,12 @@ export class Street {
     const app = this.app;
     this.party = app.party;
     this.scene.add(this.party.group);
-    if (from === 'cafe') {
-      const cafe = SHOPS.find(s => s.id === 'cafe');
-      this.party.placeAt(cafe.door.x, FAR_Z + 0.4, 0);
+    const fromShop = SHOPS.find(s => s.id === from || (from === 'market' && s.id === 'grocery'));
+    if (fromShop) {
+      this.party.placeAt(fromShop.door.x, FAR_Z + 0.4, 0);
+      // kommt gerade aus der Tür: Tür steht offen und geht hinter einem zu
+      fromShop.doorOpen = true; if (fromShop.doorPivot) fromShop.doorPivot.rotation.y = -1.4;
+      setTimeout(() => { fromShop.doorOpen = false; }, 900);
     } else {
       this.party.placeAt(-16, NEAR_Z, Math.PI / 2);
       setTimeout(() => this.party.leader.wave(), 600);
@@ -376,6 +386,7 @@ export class Street {
     this.basketHintEl = cel;
     this.labels.push(app.labels.add(cel, cAnchor));
     this.refreshSigns();
+    this.addWindowCats();
     for (let i = 0; i < 3; i++) this.spawnVehicleAtRandom();
     this.camX = this.party.leader.position.x;
   }
@@ -386,7 +397,28 @@ export class Street {
   }
   spawnVehicleAtRandom() { this.spawnVehicle(); const v = this.vehicles[this.vehicles.length - 1]; v.x = rand(X_MIN, X_MAX); if (Math.abs(v.x - ZEBRA_X) < 6) v.x += 12; v.group.position.x = v.x; }
 
+  // Ein, zwei der Katzen, die heute im Café sind, laufen auf der Fensterbank hin und her
+  addWindowCats() {
+    this.removeWindowCats();
+    const app = this.app;
+    if (!app.todayCats) app.todayCats = pickCats(app.profile);
+    const names = app.todayCats.slice().sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.5 ? 1 : 2);
+    this.windowCats = names.map((n, i) => {
+      const cat = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), null);
+      cat.group.scale.setScalar(0.95);
+      cat.position.set(-3.6 + i * 2.2, 0.7, 0.5);
+      cat.facing = cat.targetFacing = Math.PI / 2;
+      cat.stateT = rand(0.5, 2);
+      this.cafeHouse.add(cat.group);
+      return cat;
+    });
+  }
+  removeWindowCats() { (this.windowCats || []).forEach(c => this.cafeHouse.remove(c.group)); this.windowCats = []; }
+
   exit() {
+    this.removeWindowCats();
+    SHOPS.forEach(s => { s.doorOpen = false; if (s.doorPivot) s.doorPivot.rotation.y = 0; });
+    this.entering = false;
     this.labels.forEach(l => l.remove()); this.labels = [];
     this.scene.remove(this.party.group);
     this.vehicles.forEach(v => this.scene.remove(v.group)); this.vehicles = [];
@@ -482,15 +514,24 @@ export class Street {
     this.walkPlayerTo(shop.door.x, FAR_Z + 0.2, () => {
       const L = this.party.leader;
       L.faceTowards(shop.door.x, -10);
+      // Tür auf, durchgehen, dann drinnen weiter
+      const walkIn = (go) => {
+        if (this.entering) return;
+        this.entering = true;
+        shop.doorOpen = true; sfx.bell();
+        setTimeout(() => {
+          L.walkTo([new THREE.Vector3(shop.door.x + 0.1, 0, FAR_Z - 1.1)], () => { go(); });
+          setTimeout(() => { this.entering = false; }, 1500);
+        }, 450);
+      };
       if (shop.id === 'cafe') {
-        sfx.bell();
-        this.app.go('cafe');
+        walkIn(() => this.app.go('cafe'));
       } else if (shop.id === 'grocery') {
-        sfx.bell();
-        openGrocery(this.app.ui, this.app, () => this.refreshSigns());
+        walkIn(() => this.app.go('market'));
       } else if (shop.id === 'catshop') {
-        sfx.bell();
-        openCatShop(this.app.ui, this.app);
+        walkIn(() => this.app.go('catshop'));
+      } else if (shop.id === 'fashion') {
+        walkIn(() => this.app.go('fashion'));
       } else {
         L.jump();
         this.app.ui.bubble(L.group, '🚧', 'street.soon', 2.5);
@@ -501,10 +542,15 @@ export class Street {
 
   update(dt, time) {
     this.party.update(dt, time);
+    for (const c of this.windowCats || []) {
+      c.update(dt, time, () => new THREE.Vector3(rand(-3.8, 0.1), 0, 0.5));
+      c.position.y = 0.7; c.position.z = 0.5;
+    }
+    for (const s of SHOPS) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
     this.updateVehicles(dt, time);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -14, 16);
+    const px = clamp(this.party.leader.position.x, -14, 22);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;

@@ -7,6 +7,9 @@ import { FIGURES, CAT_NAMES } from './data.js';
 import { Cat, coatFor } from './cats.js';
 import { Street } from './street.js';
 import { Cafe } from './cafe.js';
+import { Markt } from './markt.js';
+import { KatzenLaden } from './katzenladen.js';
+import { ModeLaden } from './modeladen.js';
 import { unlockAudio, setSound, soundOn, sfx } from './audio.js';
 import { setLang } from './i18n.js';
 
@@ -38,6 +41,53 @@ app.catPortrait = (name) => {
   return catPics.get(key);
 };
 window.__app = app; // für automatische Tests
+
+// Drehende 3D-Katze für den Steckbrief im Album (eigener kleiner Renderer, nur solange offen)
+let viewer = null;
+app.catViewer = (container, name) => {
+  if (!viewer) {
+    const c = document.createElement('canvas'); c.className = 'cat-viewer';
+    const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight('#ffffff', '#d8c8b0', 2.2));
+    const dl = new THREE.DirectionalLight('#ffffff', 1.6); dl.position.set(3, 5, 6); scene.add(dl);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    cam.position.set(0, 1.0, 3.4); cam.lookAt(0, 0.45, 0);
+    viewer = { c, r, scene, cam, cat: null, run: 0 };
+    // mit dem Finger drehen
+    let dx = null;
+    c.addEventListener('pointerdown', (e) => { dx = e.clientX; viewer.drag = true; });
+    window.addEventListener('pointerup', () => { dx = null; viewer.drag = false; });
+    c.addEventListener('pointermove', (e) => { if (dx === null || !viewer.cat) return; viewer.cat.facing += (e.clientX - dx) * 0.012; viewer.cat.targetFacing = viewer.cat.facing; dx = e.clientX; });
+  }
+  const v = viewer;
+  if (v.cat) v.scene.remove(v.cat.group);
+  const cat = new Cat(name, coatFor(name, (CAT_NAMES.indexOf(name) + 1) / 26), null);
+  const col = app.profile?.collars?.[name]; if (col) cat.setCollar(col);
+  cat.play('sit', 1e6);
+  v.scene.add(cat.group); v.cat = cat;
+  container.appendChild(v.c);
+  const token = ++v.run;
+  let last = performance.now(), time = 0;
+  const loop = () => {
+    if (token !== v.run || !v.c.isConnected) return;
+    const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now; time += dt;
+    const w = v.c.clientWidth, hgt = v.c.clientHeight;
+    if (w && hgt) {
+      if (v.c.width !== Math.floor(w * v.r.getPixelRatio())) v.r.setSize(w, hgt, false);
+      v.cam.aspect = w / hgt; v.cam.updateProjectionMatrix();
+      if (!v.drag) { cat.facing += dt * 0.7; cat.targetFacing = cat.facing; }
+      cat.update(dt, time, null);
+      v.r.render(v.scene, v.cam);
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return () => { v.run++; v.c.remove(); };
+};
 setSound(save.settings().sound !== false);
 setLang(save.settings().lang || 'de');
 // Sprache wechseln: Szenen mit Schildern neu bauen
@@ -167,6 +217,7 @@ function startGame(p) {
   app.profile = save.get(p.id) || p;
   const fig = FIGURES.find(f => f.id === app.profile.figure) || FIGURES[0];
   app.party = new Party(fig, app.profile.colors);
+  app.party.members.forEach((m, i) => { const w = app.profile.wear?.[i]; if (w && w.length) m.setWear(w); });
   app.ui.showScreen('none');
   app.ui.showHud(true);
   document.querySelector('#hud-name').textContent = displayName(app.profile);
@@ -174,9 +225,12 @@ function startGame(p) {
   app.ui.setCoins(app.profile.coins);
   app.ui.shoppingHud(app.profile.shopping);
   // Café-Einrichtung gehört zum Spielstand: bei anderem Kind neu bauen
-  if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; }
+  if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; app.todayCats = null; }
   if (!app.scenes.street) app.scenes.street = new Street(app);
   if (!app.scenes.cafe) app.scenes.cafe = new Cafe(app);
+  if (!app.scenes.market) app.scenes.market = new Markt(app);
+  if (!app.scenes.catshop) app.scenes.catshop = new KatzenLaden(app);
+  if (!app.scenes.fashion) app.scenes.fashion = new ModeLaden(app);
   fade(() => enterScene('street', null));
 }
 
@@ -194,7 +248,7 @@ function enterScene(name, from) {
   resize();
   // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
   if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c), true);
-  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); app.scenes.street.goCafe(); });
+  else app.ui.hudCats([{ name: 'Biscat', coat: { base: '#c9c1b4' } }, { name: 'Eva', coat: { base: '#1f1d22' } }], () => { sfx.meow(); if (app.current === app.scenes.street) app.scenes.street.goCafe(); else app.go('cafe'); });
 }
 
 let fading = false;
