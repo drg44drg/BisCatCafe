@@ -110,7 +110,7 @@ function board(body, app, list, aspect, onDone) {
   wrap.appendChild(cv);
   body.append(nav); if (chips) body.append(chips); body.append(wrap);
   const g = cv.getContext('2d');
-  let W = 0, H = 0, dpr = 1, turns = [], shape, done, stroke, pos, drawing = false, anim = 0, raf = 0, finished = false;
+  let W = 0, H = 0, dpr = 1, turns = [], shape, done, stroke, pos, drawing = false, anim = 0, raf = 0, finished = false, autoT = 0;
 
   const size = () => {
     // clientWidth/-Height statt getBoundingClientRect: die Aufklapp-Animation verkleinert sonst die Messung
@@ -121,6 +121,7 @@ function board(body, app, list, aspect, onDone) {
   };
   const P = ([x, y]) => [x * W, y * H];
   const load = () => {
+    clearTimeout(autoT); autoT = 0;   // eigene Auswahl geht vor dem automatischen Weiterblättern
     const src = list[idx];
     if (!src._rs) src._rs = src.strokes.map(st => resample(st, aspect));
     shape = { ...src, strokes: src._rs };
@@ -214,7 +215,7 @@ function board(body, app, list, aspect, onDone) {
     app.ui.confetti(cv, ['⭐', '✨', '✏️']);
     sayQueue(t('pg.great'));
     onDone(shape);
-    setTimeout(() => { if (idx < list.length - 1) { idx++; load(); } }, 2200);
+    autoT = setTimeout(() => { autoT = 0; if (idx < list.length - 1) { idx++; load(); } }, 2200);
   };
   cv.addEventListener('pointerdown', (e) => {
     if (finished) return;
@@ -250,5 +251,5 @@ function board(body, app, list, aspect, onDone) {
   const ro = window.ResizeObserver ? new ResizeObserver(() => { if (shape) size(); }) : null;
   ro?.observe(wrap);
   requestAnimationFrame(() => { size(); load(); draw(); });
-  return () => { cancelAnimationFrame(raf); ro?.disconnect(); window.removeEventListener('resize', onResize); };
+  return () => { clearTimeout(autoT); cancelAnimationFrame(raf); ro?.disconnect(); window.removeEventListener('resize', onResize); };
 }
