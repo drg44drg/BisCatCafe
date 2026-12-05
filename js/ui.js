@@ -1,8 +1,8 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
 import * as THREE from './vendor/three.module.min.js';
-import { raw, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
-import { sfx, say, sayQueue } from './audio.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, APP_VERSION } from './data.js';
+import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
+import { sfx, say, sayQueue, sayLines, stopSpeech } from './audio.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 import { listNote, listSentence } from './shops.js';
@@ -125,7 +125,7 @@ export class UI {
 
   catMenu(cat, onPick) {
     const acts = [
-      { id: 'food', icon: '🍗', key: 'cat.food' },
+      { id: 'food', icon: '🥫', key: 'cat.food' },
       { id: 'water', icon: '💧', key: 'cat.water' },
       { id: 'ball', icon: '⚽', key: 'cat.ball' },
       { id: 'rod', icon: '🐭', key: 'cat.rod' },
@@ -262,29 +262,46 @@ export class UI {
     const box = h('div', 'panel pay');
     const units = [];
     order.forEach(o => { for (let i = 0; i < o.qty; i++) units.push(o.id); });
+    const prices = units.map(id => PRICE[MENU.find(m => m.id === id).kind]);
+    const total = prices.reduce((a, b) => a + b, 0);
     if (level !== 'big') {
-      const total = units.length;
+      // Leicht: Münzen in Gruppen (eine Gruppe pro Sache), eine Reihe, einzeln antippen und mitzählen.
+      // Am Ende hört man die kleine Plusaufgabe, z. B. „zwei plus eins ist drei“.
       const title = h('div', 'pay-title'); title.appendChild(wordEl('cafe.count'));
-      const coins = h('div', 'coin-row');
+      const coins = h('div', 'coin-row groups');
       const counter = h('div', 'counter', '0');
       let n = 0;
-      for (let i = 0; i < total; i++) {
-        const c = h('button', 'coin', '★');
-        onTap(c, () => {
-          if (c.classList.contains('got')) return;
-          c.classList.add('got'); n++;
-          counter.textContent = n; counter.classList.remove('bump'); void counter.offsetWidth; counter.classList.add('bump');
-          sfx.coin(n); sayQueue(t('num.' + n));
-          if (n === total) finish(total);
-        });
-        coins.appendChild(c);
-      }
-      box.append(title, coins, counter);
+      // eine Gruppe pro Bestellzeile (z. B. 2 Kakao = 2 Münzen), höchstens zwei Gruppen
+      const groups = order.map(o => { const item = MENU.find(m => m.id === o.id); return { item, qty: o.qty, n: o.qty * PRICE[item.kind] }; });
+      const gnums = groups.map(g => g.n);
+      groups.forEach((g, gi) => {
+        const grp = h('div', 'coin-group');
+        grp.appendChild(h('div', 'cg-icon', iconHTML(g.item.icon).repeat(g.qty)));
+        const row = h('div', 'cg-coins');
+        for (let i = 0; i < g.n; i++) {
+          const c = h('button', 'coin', '★');
+          onTap(c, () => {
+            if (c.classList.contains('got')) return;
+            c.classList.add('got'); n++;
+            counter.textContent = n; counter.classList.remove('bump'); void counter.offsetWidth; counter.classList.add('bump');
+            sfx.coin(n); sayQueue(t('num.' + n));
+            if (n === total) {
+              if (groups.length > 1) { sum.innerHTML = gnums.join(' + ') + ` = <b>${total}</b>`; sayQueue(`${gnums.map(v => t('num.' + v)).join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`); }
+              finish(total, 1600);
+            }
+          });
+          row.appendChild(c);
+        }
+        grp.appendChild(row);
+        coins.appendChild(grp);
+        if (gi < groups.length - 1) coins.appendChild(h('div', 'plus', '+'));
+      });
+      const sum = h('div', 'sum small', groups.length > 1 ? gnums.join(' + ') + ' = <b>?</b>' : '');
+      box.append(title, coins, sum, counter);
       this.openModal(box, 'center');
       setTimeout(() => say(t('cafe.count')), 200);
     } else {
-      const prices = units.map(id => PRICE[MENU.find(m => m.id === id).kind]);
-      const total = prices.reduce((a, b) => a + b, 0);
+      // Groß: höchstens zwei Zahlen auf einmal. Bei längeren Aufgaben erst zwei kleine Rechnungen, dann beide zusammen.
       const title = h('div', 'pay-title'); title.appendChild(wordEl('cafe.howmany'));
       const lines = h('div', 'pay-lines');
       units.forEach((id, i) => {
@@ -293,35 +310,65 @@ export class UI {
         lines.appendChild(l);
         if (i < units.length - 1) lines.appendChild(h('div', 'plus', '+'));
       });
-      const sum = h('div', 'sum', prices.join(' + ') + ' = <b>?</b>');
+      const steps = h('div', 'sum-steps');
       const choices = h('div', 'choices');
-      answerChoices(total).forEach(v => {
-        const b = h('button', 'choice', String(v));
-        onTap(b, () => {
-          if (v === total) {
-            sum.innerHTML = prices.join(' + ') + ` = <b>${total}</b>`;
-            b.classList.add('right'); sfx.chime(); sayQueue(`${prices.join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`);
-            choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
-            setTimeout(() => finish(total), 900);
-          } else {
-            b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop');
-            sfx.boing();
-            lines.classList.remove('glow'); void lines.offsetWidth; lines.classList.add('glow');
-          }
-        });
-        choices.appendChild(b);
-      });
-      box.append(title, lines, sum, choices);
+      box.append(title, lines, steps, choices);
       this.openModal(box, 'center');
       setTimeout(() => say(t('cafe.howmany')), 200);
+      // Rechenschritte festlegen
+      const plan = [];
+      if (prices.length <= 2) plan.push({ nums: prices });
+      else {
+        const half = Math.ceil(prices.length / 2);
+        const A = prices.slice(0, half), B = prices.slice(half);
+        plan.push({ nums: A, mark: [0, half] });
+        plan.push({ nums: B, mark: [half, prices.length] });
+        plan.push({ nums: null }); // Ergebnis der beiden Teile
+      }
+      const results = [];
+      const lineEls = [...lines.querySelectorAll('.pay-line')];
+      const ask = (k) => {
+        const st = plan[k];
+        const nums = st.nums || results;
+        const want = nums.reduce((a, b) => a + b, 0);
+        lineEls.forEach((el, i) => el.classList.toggle('dim', !!st.mark && (i < st.mark[0] || i >= st.mark[1])));
+        const row = h('div', 'sum' + (plan.length > 1 ? ' step' : ''), nums.join(' + ') + ' = <b>?</b>');
+        steps.appendChild(row);
+        choices.innerHTML = '';
+        answerChoices(want).forEach(v => {
+          const b = h('button', 'choice', String(v));
+          onTap(b, () => {
+            if (choices.dataset.busy) return;
+            if (v === want) {
+              choices.dataset.busy = '1';
+              row.innerHTML = nums.join(' + ') + ` = <b>${want}</b>`;
+              b.classList.add('right'); sfx.chime();
+              sayQueue(`${nums.map(x => t('num.' + x)).join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + want)}!`);
+              choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
+              results.push(want);
+              setTimeout(() => {
+                delete choices.dataset.busy;
+                if (k + 1 < plan.length) ask(k + 1);
+                else { lineEls.forEach(el => el.classList.remove('dim')); finish(total); }
+              }, 1100);
+            } else {
+              b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop');
+              sfx.boing();
+              lines.classList.remove('glow'); void lines.offsetWidth; lines.classList.add('glow');
+            }
+          });
+          choices.appendChild(b);
+        });
+      };
+      ask(0);
     }
-    const finish = (n) => {
+    const finish = (n, wait = 500) => {
       setTimeout(() => {
         sayQueue(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
         this.closeModal();
         this.flyCoins(n);
         onDone(n);
-      }, 500);
+      }, wait);
     };
   }
 
@@ -432,6 +479,37 @@ export class UI {
   }
 
   // ---------- Stickeralbum ----------
+  // Steckbrief einer gesammelten Katze: dreht sich in 3D, dazu ein paar Sätze zum Lesen und Vorlesen
+  catProfile(n) {
+    const info = CAT_INFO[n]; if (!info) return;
+    const [age, toy, food, trait] = info;
+    const box = h('div', 'panel cat-profile');
+    const stage = h('div', 'cp-stage');
+    const text = h('div', 'cp-text');
+    const title = h('div', 'cp-title'); title.appendChild(wordEl('pf.title', { cls: 'small' }));
+    text.appendChild(title);
+    const ageKey = getLang() === 'pl' && age >= 2 && age <= 4 ? 'pf.age234' : 'pf.age';
+    const lines = [
+      rawFill('pf.hello', { name: n }),
+      rawFill(ageKey, { n: age }),
+      rawFill('pf.toy', { toy: raw('toy.' + toy) }),
+      rawFill('pf.food', { food: raw('food.' + food) }),
+      raw('trait.' + trait),
+    ];
+    const els = lines.map(l => { const el = wordEl(l, { isKey: false, cls: 'cp-line' }); text.appendChild(el); return el; });
+    const readBtn = h('button', 'big-btn', '🔊');
+    text.appendChild(readBtn);
+    // ✕ führt zurück ins Album
+    const back = h('button', 'close-btn', '✕');
+    onTap(back, () => { sfx.tap(); stopSpeech(); this.album(); });
+    box.append(stage, text, back);
+    this.openModal(box, 'center');
+    this.app.catViewer(stage, n);   // hört von selbst auf, sobald das Fenster weg ist
+    const read = () => sayLines(lines.map(plain), { onLine: (i) => els.forEach((e, k) => e.classList.toggle('cp-on', k === i)), onDone: () => els.forEach(e => e.classList.remove('cp-on')) });
+    onTap(readBtn, () => { sfx.tap(); read(); });
+    setTimeout(read, 400);
+  }
+
   album() {
     const p = this.app.profile; if (!p) return;
     p.stickers = p.stickers || []; p.favs = p.favs || [];
@@ -460,9 +538,14 @@ export class UI {
             });
             card.appendChild(fav);
           }
+          // Antippen öffnet den Steckbrief
+          onTap(card, (e) => { if (e.target.closest('.fav') || e.target.closest('.word')) return; sfx.pop(); this.catProfile(n); });
         } else {
-          card.innerHTML = '<div class="sticker-q">?</div>';
+          // noch nicht gesammelt: ausgegraut
+          card.classList.add('locked');
+          card.innerHTML = `<img src="${this.app.catPortrait(n)}" alt="">`;
           const nm = h('span', 'sticker-name', escapeHTML(n)); card.appendChild(nm);
+          onTap(card, () => { sfx.boing(); say(n + '. ' + t('album.locked')); });
         }
         grid.appendChild(card);
       });
@@ -540,7 +623,7 @@ export class UI {
     const grid = h('div', 'profile-grid');
     profiles.forEach(p => {
       const tile = h('div', 'profile-tile');
-      tile.innerHTML = `<img src="${p.portrait || ''}" alt=""><div class="pname">${escapeHTML(displayName(p))}</div><div class="pcoins">★ ${p.coins}</div>`;
+      tile.innerHTML = `<img src="${p.portrait || ''}" alt=""><div class="pname">${escapeHTML(displayName(p))}</div><div class="pcoins">★ ${p.coins}</div><div class="pplay">▶</div>`;
       const edit = h('button', 'edit-btn', '✏️');
       onTap(edit, () => { sfx.tap(); onEdit(p); });
       tile.appendChild(edit);

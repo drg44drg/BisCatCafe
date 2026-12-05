@@ -110,6 +110,7 @@ export class Person {
     // Halteplatz für Katze im Arm
     this.holdSpot = at(new THREE.Group(), 0, 1.0, 0.45); b.add(this.holdSpot);
 
+    this.applyWear();
     b.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.person = this; } });
   }
 
@@ -138,6 +139,52 @@ export class Person {
     if (style === 'sides') {
       for (const s of [-1, 1]) { const p = sphere(0.16, color); p.scale.set(0.6, 0.9, 1.2); at(p, s * 0.36, 0.42, -0.08); h.add(p); }
       const back = sphere(0.2, color); back.scale.set(1.5, 0.8, 0.6); at(back, 0, 0.36, -0.3); h.add(back);
+    }
+  }
+
+  // Sachen aus dem Modeladen tragen (Liste von Ids, siehe WEAR in data.js)
+  setWear(list) { this.wear = list || []; this.build(); }
+  applyWear() {
+    const w = new Set(this.wear || []);
+    if (!w.size) return;
+    const b = this.body, h = this.head;
+    if (w.has('dress')) {
+      b.add(at(rbox(0.78, 0.74, 0.5, '#ff8fc8', 0.15), 0, 1.08, 0));
+      b.add(at(cyl(0.4, 0.62, 0.55, '#ff8fc8', 22), 0, 0.68, 0));
+      for (const x of [-0.18, 0, 0.18]) b.add(at(sphere(0.05, '#ffffff'), x, 1.2, 0.25));
+    }
+    if (w.has('necklace')) {
+      const n = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 24), mat('#ffd23f', { metalness: 0.3, roughness: 0.3 }));
+      n.rotation.x = Math.PI / 2 - 0.35; at(n, 0, 1.4, 0.06); b.add(n);
+      b.add(at(sphere(0.07, '#ff5d8f'), 0, 1.3, 0.26));
+    }
+    if (w.has('bracelet')) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 18), mat('#9a7ec8'));
+      r.rotation.x = Math.PI / 2; at(r, 0, -0.48, 0); this.arms[1].add(r);
+    }
+    if (w.has('catears')) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.03, 8, 24, Math.PI), mat('#2b2b30'));
+      at(band, 0, 0.42, 0.02); band.rotation.y = 0; h.add(band);
+      for (const s of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 4), mat('#2b2b30')); at(ear, s * 0.24, 0.8, 0.02); ear.rotation.z = -s * 0.35; h.add(ear);
+        const inner = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.15, 4), mat('#ffb3c6')); at(inner, s * 0.235, 0.79, 0.07); inner.rotation.z = -s * 0.35; h.add(inner);
+      }
+    }
+    if (w.has('hat')) {
+      h.add(at(cyl(0.58, 0.58, 0.05, '#f2d16b', 28), 0, 0.68, 0));
+      h.add(at(cyl(0.3, 0.33, 0.28, '#f2d16b', 22), 0, 0.82, 0));
+      h.add(at(cyl(0.335, 0.335, 0.08, '#ff5d8f', 22), 0, 0.73, 0));
+    }
+    if (w.has('crown')) {
+      const gold = mat('#ffd23f', { metalness: 0.4, roughness: 0.3 });
+      h.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.14, 20, 1, true), gold), 0, 0.8, 0));
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), gold); at(sp, Math.sin(a) * 0.25, 0.94, Math.cos(a) * 0.25); h.add(sp); }
+      h.add(at(sphere(0.05, '#e8463c'), 0, 0.82, 0.27));
+    }
+    if (w.has('glasses')) {
+      const gm = mat('#1f1d22');
+      for (const s of [-1, 1]) { const g = cyl(0.1, 0.1, 0.03, gm, 16); g.rotation.x = Math.PI / 2; at(g, s * 0.14, 0.43, 0.37); h.add(g); }
+      h.add(at(rbox(0.1, 0.025, 0.025, '#1f1d22', 0.01), 0, 0.45, 0.38));
     }
   }
 

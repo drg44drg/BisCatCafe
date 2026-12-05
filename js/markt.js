@@ -1,0 +1,461 @@
+// Der Lebensmittelladen als begehbarer Raum: mit dem Einkaufswagen zu den
+// drei Regalen laufen, die Sachen vom Zettel holen, an der Kasse mit den
+// eigenen Münzen bezahlen. Ohne Zeitdruck: Falsches wird nur freundlich
+// erklärt, und wenn das Geld nicht reicht, schenkt die Kassiererin den Rest.
+import * as THREE from './vendor/three.module.min.js';
+import { rbox, cyl, sphere, mat, at, iconSprite, rand, clamp } from './toy.js';
+import { Person } from './people.js';
+import { Grid } from './pathfind.js';
+import { GROCERY, GROCERY_CATS } from './data.js';
+import { sfx, say, sayQueue } from './audio.js';
+import { t } from './i18n.js';
+import { listNote, listSentence, openCheckout } from './shops.js';
+
+export const ROOM = { x0: -9, x1: 9, z0: -6, z1: 6 };
+export const DOOR_SPOT = new THREE.Vector3(-7.8, 0, 3.8);
+const CART_SPOT = new THREE.Vector3(-7.4, 0, 1.2);
+const PAY_SPOT = new THREE.Vector3(3.6, 0, 3.6);
+
+// Die drei Regale: wo sie stehen und wo man davor stehen bleibt
+const SHELVES = {
+  fresh: { x: -4.6, z: -5.0, w: 5.2, front: -2.6, icon: '🥕', color: '#7cc576' },
+  cool: { x: 3.6, z: -5.0, w: 4.6, front: -2.6, icon: '🥛', color: '#8cc8f0' },
+  bake: { x: -0.6, z: 0.4, w: 4.2, front: 2.75, icon: '🍞', color: '#e8b872' },
+};
+
+// Gemeinsamer Laden-Raum: Wände, Tür, Kamera, Laufen. Die Läden bauen ihre Einrichtung selbst.
+export class ShopRoom {
+  constructor(app, opt) {
+    this.app = app;
+    this.opt = opt;               // { tiles: [hell, dunkel], accent, street: Laden-Id an der Straße }
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#f4efe4');
+    this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+    this.grid = new Grid(ROOM.x0, ROOM.z0, ROOM.x1, ROOM.z1, 0.5);
+    this.labels = [];
+    this.lights();
+    this.buildRoom();
+    this.build();
+    this.collectWalls();
+    this.yaw = 0; this.yawTarget = 0;
+  }
+  build() {}
+
+  lights() {
+    this.scene.add(new THREE.HemisphereLight('#ffffff', '#e8dcc0', 1.8));
+    const sun = new THREE.DirectionalLight('#fff7e8', 1.9);
+    sun.position.set(5, 16, 10); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 10, bottom: -10, near: 1, far: 50 });
+    sun.shadow.bias = -0.0005;
+    this.scene.add(sun);
+  }
+
+
+  buildRoom() {
+    // Raum mit Tür links vorne, Fenstern rechts und einer Pflanze
+    const s = this.scene;
+    // Fliesenboden
+    for (let i = 0; i < 18; i++) for (let j = 0; j < 12; j++) {
+      const tile = rbox(1, 0.2, 1, (i + j) % 2 ? this.opt.tiles[0] : this.opt.tiles[1], 0.02);
+      at(tile, ROOM.x0 + 0.5 + i, -0.1, ROOM.z0 + 0.5 + j); tile.userData.floor = true; s.add(tile);
+    }
+    // Wände: oben hell, unten grün wie die Markise
+    const back = rbox(18.4, 5.5, 0.4, '#fbf7ee', 0.05); at(back, 0, 2.75, ROOM.z0 - 0.2); s.add(back);
+    const band = rbox(18.4, 1.0, 0.45, this.opt.accent, 0.05); at(band, 0, 0.5, ROOM.z0 - 0.2); s.add(band);
+    for (const x of [ROOM.x0 - 0.2, ROOM.x1 + 0.2]) {
+      const w = rbox(0.4, 5.5, 12.4, '#fbf7ee', 0.1); at(w, x, 2.75, 0); s.add(w);
+      const b = rbox(0.45, 1.0, 12.4, this.opt.accent, 0.05); at(b, x, 0.5, 0); s.add(b);
+    }
+    // Tür links vorne
+    const df = rbox(0.3, 3.2, 2.0, '#ffffff', 0.12); at(df, ROOM.x0 + 0.05, 1.6, 3.8); s.add(df);
+    // Tür am Scharnier: geht beim Rein- und Rausgehen auf
+    const doorway = rbox(0.12, 2.9, 1.6, '#4a3a34', 0.03); at(doorway, ROOM.x0 + 0.05, 1.45, 3.8); s.add(doorway);
+    this.doorPivot = at(new THREE.Group(), ROOM.x0 + 0.15, 0, 4.6); s.add(this.doorPivot);
+    const door = rbox(0.3, 2.9, 1.6, this.opt.accent, 0.1); at(door, 0, 1.45, -0.8); this.doorPivot.add(door);
+    const knob = sphere(0.1, '#ffd23f'); at(knob, 0.2, 1.4, -1.3); this.doorPivot.add(knob);
+    knob.userData.exit = true;
+    const mat2 = rbox(1.6, 0.06, 2.0, '#a9c4a0', 0.03); at(mat2, ROOM.x0 + 1, 0.03, 3.8); s.add(mat2);
+    [door, df, mat2].forEach(m => { m.userData.exit = true; });
+    // Fenster rechts
+    for (const z of [-3, 1]) {
+      const fr = rbox(0.3, 2.2, 2.4, '#ffffff', 0.12); at(fr, ROOM.x1 - 0.05, 2.9, z); s.add(fr);
+      const gl = rbox(0.3, 1.8, 2.0, '#9fdcff', 0.08); at(gl, ROOM.x1 - 0.1, 2.9, z); s.add(gl);
+    }
+    // Pflanze in der Ecke
+    const pot = cyl(0.4, 0.3, 0.7, '#e8743c'); at(pot, 8.2, 0.35, -5.2); s.add(pot);
+    for (let i = 0; i < 5; i++) { const l = sphere(0.42, '#45b860', 12, 8); at(l, 8.2 + rand(-0.3, 0.3), 1.0 + i * 0.25, -5.2 + rand(-0.3, 0.3)); s.add(l); }
+    this.grid.blockCircle(8.2, -5.2, 0.6);
+  }
+
+
+  // gemeinsamer Anfang beim Betreten: Figur an die Tür, Tür geht hinter ihr zu, Schilder, Drehknöpfe
+  enterRoom() {
+    const app = this.app;
+    this.party = app.party;
+    this.scene.add(this.party.group);
+    this.party.placeAt(DOOR_SPOT.x + 0.6, DOOR_SPOT.z, Math.PI / 2);
+    this.doorOpen = true; this.doorPivot.rotation.y = -1.3; setTimeout(() => { this.doorOpen = false; }, 900);
+    this.party.members.forEach(m => m.setPose('stand'));
+    this.party.leader.setBasket(!!app.profile.basket);
+    const d = new THREE.Object3D(); d.position.set(ROOM.x0 + 0.3, 3.6, 3.8); this.scene.add(d);
+    this.labels.push(app.labels.add(app.ui.signLabel('🚪', 'cafe.exit', () => this.goExit()), d));
+    this.hintEl = document.createElement('div'); this.hintEl.className = 'hint-arrow'; this.hintEl.innerHTML = '<span class="hint-inner">👇</span>';
+    this.hintAnchor = new THREE.Object3D(); this.scene.add(this.hintAnchor);
+    this.labels.push(app.labels.add(this.hintEl, this.hintAnchor, 0));
+    this.rotEl = document.createElement('div'); this.rotEl.className = 'rot-btns';
+    for (const [dir, ic] of [[1, '↺'], [-1, '↻']]) {
+      const b = document.createElement('button'); b.className = 'round-btn rot'; b.textContent = ic;
+      b.addEventListener('click', (e) => { e.stopPropagation(); this.turn(dir); });
+      this.rotEl.appendChild(b);
+    }
+    document.body.appendChild(this.rotEl);
+  }
+
+  exitRoom() {
+    this.rotEl?.remove();
+    this.party.leader.setPose('stand');
+    this.labels.forEach(l => l.remove()); this.labels = [];
+    this.scene.remove(this.party.group);
+    this.app.ui.closeAll();
+  }
+
+  updateRoom(dt, time, target, near = 0.9) {
+    this.party.update(dt, time);
+    this.doorPivot.rotation.y += ((this.doorOpen ? -1.3 : 0) - this.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
+    const L = this.party.leader;
+    let show = !!target && !L.moving && !this.app.ui.isOpen();
+    if (show && Math.hypot(L.position.x - target[0], L.position.z - target[2]) < near) show = false;
+    if (show) this.hintAnchor.position.set(...target);
+    this.hintEl.style.display = show ? '' : 'none';
+    this.updateCamera(dt);
+  }
+
+  floorTap(hit) {
+    if (!hit.point) return;
+    const x = clamp(hit.point.x, ROOM.x0 + 0.6, ROOM.x1 - 0.6), z = clamp(hit.point.z, ROOM.z0 + 0.6, ROOM.z1 - 0.4);
+    this.walk(x, z);
+    this.app.ui.tapMarker(hit.point);
+  }
+
+  walk(x, z, cb) {
+    const L = this.party.leader;
+    L.walkTo(this.grid.find(L.position, new THREE.Vector3(x, 0, z)), cb);
+  }
+
+
+  goExit() {
+    sfx.tap();
+    this.walk(DOOR_SPOT.x, DOOR_SPOT.z, () => { this.doorOpen = true; sfx.bell(); setTimeout(() => this.app.go('street', this.opt.street), 450); });
+  }
+
+  rotate(dx) { this.yawTarget = clamp(this.yawTarget - dx * 0.006, -1.2, 1.2); }
+  turn(dir) { this.yawTarget = clamp(this.yawTarget + dir * 0.6, -1.2, 1.2); sfx.tap(); }
+
+  updateCamera(dt) {
+    const aspect = this.camera.aspect;
+    const portrait = aspect < 0.85;
+    if (portrait !== this.wasPortrait) { this.wasPortrait = portrait; this.yawTarget = portrait ? 1.2 : 0; this.yaw = this.yawTarget; }
+    this.yaw += (this.yawTarget - this.yaw) * clamp(dt * 6, 0, 1);
+    const ya = this.yaw;
+    const span = Math.abs(Math.cos(ya)) * 18 + Math.abs(Math.sin(ya)) * 12;
+    const baseK = aspect < 0.8 ? 2.2 : aspect < 1.2 ? 1.6 : aspect < 1.5 ? 1.25 : aspect > 1.9 ? 1.0 : 1.08;
+    const k = Math.max(baseK * span / 18, portrait ? 1.7 : 0.95);
+    this.camera.position.set(Math.sin(ya) * 12.5 * k, 13.5 * k, 0.2 + Math.cos(ya) * 12.5 * k);
+    this.camera.lookAt(0, 0.6, 0);
+    const cx = this.camera.position.x;
+    const showL = cx > -6.5, showR = cx < 6.5;
+    if (showL !== this.showL) { this.showL = showL; this.wallL.forEach(o => { o.visible = showL; }); }
+    if (showR !== this.showR) { this.showR = showR; this.wallR.forEach(o => { o.visible = showR; }); }
+  }
+
+  collectWalls() {
+    this.wallL = []; this.wallR = [];
+    for (const o of this.scene.children) {
+      if (!o.isMesh && o !== this.doorPivot) continue;
+      if (o.position.x <= ROOM.x0 + 0.4) this.wallL.push(o);
+      else if (o.position.x >= ROOM.x1 - 0.3) this.wallR.push(o);
+    }
+  }
+}
+
+export class Markt extends ShopRoom {
+  constructor(app) {
+    super(app, { tiles: ['#f6f1e6', '#e3ecd9'], accent: '#45b860', street: 'grocery' });
+  }
+  build() {
+    this.flying = [];
+    this.itemSprites = {};   // id -> Sprite im Regal
+    this.buildShelves();
+    this.buildCheckout();
+    this.buildCart();
+  }
+
+  buildShelves() {
+    const s = this.scene;
+    for (const [cat, sh] of Object.entries(SHELVES)) {
+      const g = new THREE.Group(); at(g, sh.x, 0, sh.z); s.add(g);
+      const items = GROCERY.filter(it => it.cat === cat);
+      if (cat === 'cool') {
+        // Kühlregal: weißer Schrank mit blauer Rückwand und Glasfront oben
+        const body = rbox(sh.w, 2.6, 1.2, '#ffffff', 0.1); at(body, 0, 1.3, 0); g.add(body);
+        const inner = rbox(sh.w - 0.3, 2.1, 0.2, sh.color, 0.04); at(inner, 0, 1.45, 0.45); g.add(inner);
+        for (const y of [0.75, 1.55]) { const b = rbox(sh.w - 0.3, 0.08, 0.6, '#e8f4fb', 0.02); at(b, 0, y, 0.6); g.add(b); }
+        const top = rbox(sh.w + 0.1, 0.3, 1.3, '#3c8ce8', 0.08); at(top, 0, 2.75, 0); g.add(top);
+      } else if (cat === 'fresh') {
+        // Obst und Gemüse in schrägen Holzkisten
+        const base = rbox(sh.w, 0.8, 1.4, '#c98b4a', 0.08); at(base, 0, 0.4, 0); g.add(base);
+        const back = rbox(sh.w, 2.2, 0.3, '#b8793c', 0.06); at(back, 0, 1.5, -0.55); g.add(back);
+        for (const y of [1.05, 1.75]) { const b = rbox(sh.w - 0.2, 0.1, 0.7, '#e4c494', 0.03); b.rotation.x = 0.25; at(b, 0, y, -0.1); g.add(b); }
+        const top = rbox(sh.w + 0.1, 0.3, 0.6, '#45b860', 0.08); at(top, 0, 2.65, -0.45); g.add(top);
+      } else {
+        // Brot und Süßes: niedriger Tisch in der Mitte mit Körben
+        const table = rbox(sh.w, 0.9, 1.4, '#e4c494', 0.1); at(table, 0, 0.45, 0); g.add(table);
+        const cloth = rbox(sh.w + 0.1, 0.06, 1.5, '#fff3d6', 0.02); at(cloth, 0, 0.93, 0); g.add(cloth);
+      }
+      g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.shelf = cat; } });
+      this.grid.blockRect(sh.x - sh.w / 2, sh.z - 0.7, sh.x + sh.w / 2, sh.z + 0.7, 0.35);
+      // Waren auf dem Regal
+      const perRow = cat === 'bake' ? items.length : Math.ceil(items.length / 2);
+      items.forEach((it, i) => {
+        const row = cat === 'bake' ? 0 : Math.floor(i / perRow);
+        const col = i % perRow;
+        const n = cat === 'bake' ? items.length : perRow;
+        const x = (col - (n - 1) / 2) * (sh.w / n);
+        const y = cat === 'bake' ? 1.35 : cat === 'cool' ? (row ? 1.95 : 1.15) : (row ? 2.2 : 1.45);
+        const z = cat === 'bake' ? 0 : cat === 'cool' ? 0.65 : -0.05;
+        if (cat === 'bake') { const basket = cyl(0.42, 0.32, 0.3, '#c98b4a', 14); at(basket, x, 1.08, 0); basket.userData.item = it.id; basket.userData.shelf = cat; g.add(basket); }
+        // drei Stück nebeneinander, damit es nach einem vollen Regal aussieht
+        for (let k = 0; k < 3; k++) {
+          const sp = iconSprite(it.icon, 0.62);
+          sp.position.set(x + (k - 1) * 0.28, y + (k === 1 ? 0.08 : 0), z + (k === 1 ? 0.06 : 0));
+          sp.userData.item = it.id; sp.userData.shelf = cat;
+          g.add(sp);
+          if (k === 1) this.itemSprites[it.id] = sp;
+        }
+      });
+      sh.items = items.map(i => i.id);
+    }
+  }
+
+  buildCheckout() {
+    const s = this.scene;
+    // Kassentheke rechts vorne, Kassiererin dahinter
+    const counter = rbox(1.3, 1.1, 3.2, '#ffffff', 0.12); at(counter, 6.0, 0.55, 3.4); s.add(counter);
+    const belt = rbox(1.0, 0.08, 2.0, '#4a4f5c', 0.03); at(belt, 6.0, 1.14, 3.9); s.add(belt);
+    const reg = rbox(0.8, 0.6, 0.7, '#3c8ce8', 0.1); at(reg, 6.1, 1.4, 2.4); s.add(reg);
+    const screen = rbox(0.6, 0.35, 0.08, '#c8f0ff', 0.03); screen.rotation.y = -Math.PI / 2; at(screen, 5.75, 1.6, 2.4); s.add(screen);
+    [counter, belt, reg, screen].forEach(m => { m.castShadow = true; m.userData.checkout = true; });
+    this.grid.blockRect(5.35, 1.8, 6.65, 5.0, 0.3);
+    this.cashier = new Person({ look: 'woman', age: 'adult', colors: { skin: 2, hair: 4, shirt: 2, pants: 1 } });
+    this.cashier.position.set(7.3, 0, 3.2);
+    this.cashier.facing = this.cashier.targetFacing = -Math.PI / 2;
+    this.cashier.group.traverse(o => { if (o.isMesh) o.userData.checkout = true; });
+    s.add(this.cashier.group);
+    this.grid.blockRect(6.9, 2.6, 7.7, 3.8, 0.1);
+    // Stehende Einkaufswagen neben der Tür (Deko)
+    for (let i = 0; i < 2; i++) { const c = this.makeCart(); at(c, -7.9 + i * 0.25, 0, 0.0 - i * 0.15); c.rotation.y = Math.PI; s.add(c); }
+    this.grid.blockRect(-8.6, -0.7, -7.2, 0.5, 0.1);
+  }
+
+  makeCart() {
+    const g = new THREE.Group();
+    const wire = mat('#c9ced8', { metalness: 0.4, roughness: 0.4 });
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.7), mat('#dfe4ec', { transparent: true, opacity: 0.55 }));
+    at(basket, 0, 0.75, 0); g.add(basket);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.06, 0.76), wire); at(rim, 0, 1.03, 0); g.add(rim);
+    const bottom = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.7), wire); at(bottom, 0, 0.48, 0); g.add(bottom);
+    const handle = cyl(0.04, 0.04, 0.9, '#e8463c', 8); handle.rotation.z = Math.PI / 2; at(handle, 0, 1.15, -0.42); g.add(handle);
+    for (const x of [-0.38, 0.38]) for (const z of [-0.28, 0.28]) {
+      const leg = cyl(0.025, 0.025, 0.45, '#9aa2b0', 6); at(leg, x, 0.25, z); g.add(leg);
+      const wheel = cyl(0.08, 0.08, 0.05, '#2e3240', 10); wheel.rotation.z = Math.PI / 2; at(wheel, x, 0.08, z); g.add(wheel);
+    }
+    return g;
+  }
+
+  buildCart() {
+    // Der Wagen, den die Spielfigur schiebt (hängt vor ihr)
+    this.cart = this.makeCart();
+    this.cartItems = new THREE.Group(); at(this.cartItems, 0, 0.82, 0); this.cart.add(this.cartItems);
+  }
+
+  // ---------- Betreten / Verlassen ----------
+
+  enter() {
+    const app = this.app;
+    this.enterRoom();
+    const L = this.party.leader;
+    this.list = app.profile.shopping;
+    this.got = {};
+    this.paid = false;
+    this.cartItems.clear();
+    // Wagen nehmen, wenn es etwas zu kaufen gibt
+    this.hasCart = !!this.list;
+    if (this.hasCart) { L.group.add(this.cart); at(this.cart, 0, 0, 1.05); this.cart.rotation.set(0, 0, 0); L.setPose('hold'); }
+    // Schilder über den Regalen, der Kasse und der Tür
+    for (const [cat, sh] of Object.entries(SHELVES)) {
+      const a = new THREE.Object3D(); a.position.set(sh.x, cat === 'bake' ? 2.4 : 3.3, sh.z + (cat === 'bake' ? 0 : 0.3)); this.scene.add(a);
+      const el = app.ui.signLabel(sh.icon, 'mk.' + cat, () => this.goShelf(cat));
+      this.labels.push(app.labels.add(el, a));
+    }
+    const k = new THREE.Object3D(); k.position.set(6.0, 2.9, 3.0); this.scene.add(k);
+    this.labels.push(app.labels.add(app.ui.signLabel('💰', 'mk.till', () => this.goCheckout()), k));
+    // Einkaufszettel immer sichtbar oben links
+    this.showList();
+    setTimeout(() => {
+      if (this.app.current !== this) return;
+      if (this.list) say(t('shop.hello') + ' ' + t('shop.need') + ' ' + listSentence(this.list) + '.');
+      else say(t('shop.hello'));
+    }, 500);
+  }
+
+
+  exit() {
+    this.listEl?.remove(); this.listEl = null;
+    if (this.cart.parent) this.cart.parent.remove(this.cart);
+    this.flying.forEach(f => this.scene.remove(f.sp)); this.flying = [];
+    this.exitRoom();
+  }
+
+  showList() {
+    this.listEl?.remove(); this.listEl = null;
+    if (!this.list) return;
+    const { note, rows } = listNote(this.list, { dots: true });
+    note.classList.add('market-list');
+    note.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (e.target.closest('.word')) return;
+      sfx.tap(); say(t('shop.need') + ' ' + listSentence(this.list) + '.');
+    });
+    this.rows = rows;
+    document.body.appendChild(note);
+    this.listEl = note;
+    for (const [id, n] of Object.entries(this.got)) for (let i = 0; i < n; i++) rows[id]?.children[i]?.classList.add('on');
+  }
+
+  // ---------- Antippen ----------
+  onTap(hit) {
+    if (this.app.ui.isOpen()) return;
+    let o = hit.object, ud = {};
+    while (o) { Object.assign(ud, { ...o.userData, ...ud }); o = o.parent; }
+    if (ud.item) return this.goPick(ud.item);
+    if (ud.shelf) return this.goShelf(ud.shelf);
+    if (ud.checkout) return this.goCheckout();
+    if (ud.exit) return this.goExit();
+    this.floorTap(hit);
+  }
+
+
+  spotFor(cat, id) {
+    const sh = SHELVES[cat];
+    let x = sh.x;
+    if (id) { const sp = this.itemSprites[id]; const w = new THREE.Vector3(); sp.getWorldPosition(w); x = w.x; }
+    return { x: clamp(x, sh.x - sh.w / 2 + 0.4, sh.x + sh.w / 2 - 0.4), z: sh.front, face: sh.z };
+  }
+
+  goShelf(cat) {
+    sfx.tap();
+    say(t('mk.' + cat));
+    const sp = this.spotFor(cat);
+    this.walk(sp.x, sp.z, () => this.party.leader.faceTowards(sp.x, sp.face));
+  }
+
+  goPick(id) {
+    const cat = GROCERY.find(g => g.id === id).cat;
+    const sp = this.spotFor(cat, id);
+    sfx.tap();
+    const L = this.party.leader;
+    const near = Math.hypot(L.position.x - sp.x, L.position.z - sp.z) < 0.5;
+    const doPick = () => { L.faceTowards(sp.x, sp.face); this.pick(id); };
+    if (near) doPick(); else this.walk(sp.x, sp.z, doPick);
+  }
+
+  pick(id) {
+    const L = this.party.leader;
+    const need = this.list?.find(o => o.id === id);
+    if (!this.list || this.paid) { say(t('gro.' + id)); return; }
+    if (need && (this.got[id] || 0) < need.qty) {
+      this.got[id] = (this.got[id] || 0) + 1;
+      sfx.pop();
+      sayQueue(t('gro.' + id));
+      this.rows[id]?.children[this.got[id] - 1]?.classList.add('on');
+      // Ware fliegt vom Regal in den Wagen
+      const from = new THREE.Vector3(); this.itemSprites[id].getWorldPosition(from);
+      const sp = iconSprite(GROCERY.find(g => g.id === id).icon, 0.5);
+      sp.position.copy(from); this.scene.add(sp);
+      this.flying.push({ sp, from, t: 0, id });
+      if (this.complete()) setTimeout(() => { sfx.chime(); sayQueue(t('mk.allgot')); }, 500);
+    } else if (need) {
+      sfx.boing(); say(t('mk.enough'));
+      this.app.ui.bubble(L.group, '👍', 'mk.enough', 2.2);
+    } else {
+      sfx.boing(); say(t('gro.' + id) + '? ' + t('mk.notlist'));
+      this.app.ui.bubble(L.group, '📝', 'mk.notlist', 2.4);
+    }
+  }
+
+  complete() { return !!this.list && this.list.every(o => (this.got[o.id] || 0) >= o.qty); }
+
+  nextNeeded() {
+    if (!this.list) return null;
+    const o = this.list.find(o => (this.got[o.id] || 0) < o.qty);
+    return o ? o.id : null;
+  }
+
+  goCheckout() {
+    sfx.tap();
+    const L = this.party.leader;
+    this.walk(PAY_SPOT.x, PAY_SPOT.z, () => {
+      L.faceTowards(7, PAY_SPOT.z);
+      this.cashier.wave(1.2);
+      if (!this.list || this.paid) { this.app.ui.bubble(this.cashier.group, '😊', 'shop.hello', 2.4); say(t('shop.hello')); return; }
+      if (!this.complete()) { this.app.ui.bubble(this.cashier.group, '📝', 'mk.notyet', 2.6); say(t('mk.notyet')); return; }
+      // Ware aufs Band legen, dann bezahlen
+      openCheckout(this.app.ui, this.app, this.list, () => this.afterPay());
+    });
+  }
+
+  afterPay() {
+    this.paid = true;
+    const L = this.party.leader;
+    // Wagen bleibt an der Kasse, die Figur nimmt den Korb
+    L.group.remove(this.cart);
+    this.cartItems.clear();
+    this.cart.position.set(PAY_SPOT.x - 0.4, 0, PAY_SPOT.z + 1.1); this.cart.rotation.set(0, Math.PI / 2, 0);
+    this.scene.add(this.cart);
+    L.setPose('stand');
+    L.setBasket(true);
+    this.listEl?.remove(); this.listEl = null;
+    sayQueue(t('shop.basket'));
+  }
+
+
+  update(dt, time) {
+    this.cashier.update(dt, time);
+    // fliegende Waren
+    this.flying = this.flying.filter(f => {
+      f.t += dt * 1.8;
+      const to = new THREE.Vector3(); this.cart.getWorldPosition(to); to.y += 0.95;
+      const k = Math.min(1, f.t);
+      f.sp.position.lerpVectors(f.from, to, k); f.sp.position.y += Math.sin(k * Math.PI) * 1.2;
+      if (k >= 1) {
+        this.scene.remove(f.sp);
+        const n = this.cartItems.children.length;
+        const sp = iconSprite(GROCERY.find(g => g.id === f.id).icon, 0.42);
+        sp.position.set(((n % 3) - 1) * 0.26, Math.floor(n / 3) * 0.16, ((n % 2) - 0.5) * 0.18);
+        this.cartItems.add(sp);
+        return false;
+      }
+      return true;
+    });
+    // Wegweiser: nächstes Regal, dann Kasse, dann Tür
+    let target = null;
+    if (this.list && !this.paid) {
+      const id = this.nextNeeded();
+      if (id) { const w = new THREE.Vector3(); this.itemSprites[id].getWorldPosition(w); target = [w.x, w.y + 0.5, w.z]; }
+      else target = [PAY_SPOT.x, 1.6, PAY_SPOT.z];
+    } else if (this.paid) target = [DOOR_SPOT.x, 1.6, DOOR_SPOT.z];
+    this.updateRoom(dt, time, target, this.paid ? 1.2 : 0.9);
+  }
+
+}
