@@ -784,12 +784,11 @@ export class Cafe {
     sfx.meow();
     const h = cat.happiness();
     const w = cat.wish();
-    let s = `${cat.name} ${t('cat.is')} ${t('cat.happy' + h)}.`;
+    // gesprochen wird nur der Wunsch der Katze (Lukas); wie froh sie ist, sieht man an den Herzen
     if (w) {
       const k = w === 'play' ? 'ball' : w;
-      s += ` ${cat.name} ${t('cat.wants')} ${has('catw.' + k) ? t('catw.' + k) : t('cat.' + k)}.`;
-    }
-    say(s);
+      say(`${cat.name} ${t('cat.wants')} ${has('catw.' + k) ? t('catw.' + k) : t('cat.' + k)}.`);
+    } else chat(`${cat.name} ${t('cat.is')} ${t('cat.happy' + h)}.`);
     this.app.ui.catMenu(cat, (action) => this.catAction(cat, action));
   }
 
