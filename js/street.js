@@ -10,7 +10,7 @@ import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
-import { t } from './i18n.js';
+import { t, wordEl } from './i18n.js';
 
 const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
@@ -80,6 +80,7 @@ export class Street {
     this.lotState = {}; this.lotGroups = {}; this.lotShops = {};
     PLAIN_HOUSES.forEach(h => this.buildHouse(h.x, h.color, null, h.opt));
     this.buildCrossing();
+    this.buildBusStops();
     this.buildGreenery();
   }
 
@@ -229,6 +230,45 @@ export class Street {
     shop.door = new THREE.Vector3(shop.x + 2.6, 0, FAR_Z - 0.9);
     this.scene.add(g);
     return g;
+  }
+
+  // Bushaltestellen vorne am Gehweg: ganz links, in der Mitte, ganz rechts
+  buildBusStops() {
+    this.busStops = [-86, -14, 47];
+    for (const x of this.busStops) {
+      const g = new THREE.Group(); at(g, x, 0, 7.4); this.scene.add(g);
+      g.add(at(rbox(3.2, 0.12, 1.4, '#3e4a5e', 0.04), 0, 2.6, 0));
+      g.add(at(rbox(3.0, 2.3, 0.06, '#cfefff', 0.02, { transparent: true, opacity: 0.25 }), 0, 1.35, -0.65));
+      for (const dx of [-1.5, 1.5]) g.add(at(rbox(0.1, 2.6, 0.1, '#3e4a5e', 0.02), dx, 1.3, 0.6));
+      g.add(at(rbox(2.2, 0.12, 0.5, '#e8a23a', 0.04), 0, 0.55, 0.3));
+      g.add(at(cyl(0.06, 0.06, 2.9, '#8a8f98', 6), -2.0, 1.45, -0.6));
+      const hs = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ map: signTexture('H', { bg: '#ffd23f', fg: '#2f8f4a', w: 128, h: 128 }) }));
+      at(hs, -2.0, 2.9, -0.55); g.add(hs);
+      const bus = iconSprite('🚌', 0.9); at(bus, 0, 3.3, 0); g.add(bus); bus.userData.item = true;
+      g.traverse(o => { o.userData.busstop = x; });
+    }
+  }
+
+  // Haltestelle angetippt: hinlaufen und aussuchen, wohin es geht
+  goBusStop(x) {
+    if (this.crossing && this.crossing.phase !== 'done') return;
+    sfx.tap();
+    this.walkPlayerTo(x + 2.6, 5.4, () => {
+      this.party.leader.faceTowards(x + 2.6, 0);
+      const ui = this.app.ui;
+      const box = document.createElement('div'); box.className = 'panel bus-panel';
+      const title = document.createElement('div'); title.className = 'bus-title'; title.textContent = '🚏 '; title.appendChild(wordEl('bus.where', { cls: 'small' })); box.appendChild(title);
+      const row = document.createElement('div'); row.className = 'bus-row';
+      for (const [via, icons, key] of [['bus', '🚌 ➜ 🚜', 'bus.direct'], ['train', '🚌 ➜ 🚂 ➜ 🚜', 'bus.train']]) {
+        const b = document.createElement('button'); b.className = 'bus-btn';
+        b.innerHTML = `<span class="bus-ico">${icons}</span>`; b.appendChild(wordEl(key, { cls: 'small' }));
+        b.addEventListener('click', (e) => { e.stopPropagation(); sfx.pop(); ui.closeModal(); this.app.busStopX = x; this.app.startRide('farm', via); });
+        row.appendChild(b);
+      }
+      box.appendChild(row); box.appendChild(ui.closeBtn());
+      ui.openModal(box, 'center');
+      say(t('bus.where'));
+    });
   }
 
   // Bauplätze: Baustelle, fertiger Ort oder (noch) ein normales Haus. Wird beim Betreten der Straße aktualisiert.
@@ -503,7 +543,9 @@ export class Street {
     this.refreshLots();
     const fromLot = from && Object.keys(LOTS).find(id => from === id || from === 'lot_' + id || (id === 'park' && from === 'site'));
     const fromShop = fromLot ? this.lotShops[fromLot] : SHOPS.find(s => s.id === from || (from === 'market' && s.id === 'grocery'));
-    if (fromShop) {
+    if (from === 'ride') {
+      this.party.placeAt((this.app.busStopX ?? -14) + 2.6, 5.4, 0);
+    } else if (fromShop) {
       this.party.placeAt(fromShop.door.x, FAR_Z + 0.4, 0);
       // kommt gerade aus der Tür: Tür steht offen und geht hinter einem zu
       fromShop.doorOpen = true; if (fromShop.doorPivot) fromShop.doorPivot.rotation.y = -1.4;
@@ -572,6 +614,7 @@ export class Street {
     if (this.crossing && this.crossing.phase !== 'done') return; // während des Überquerens kurz warten
     const shop = hit.object?.userData.shop;
     if (shop) return this.goShop(shop);
+    if (hit.object?.userData.busstop !== undefined) return this.goBusStop(hit.object.userData.busstop);
     if (!hit.point) return;
     let { x, z } = hit.point;
     x = clamp(x, X_MIN, X_MAX);

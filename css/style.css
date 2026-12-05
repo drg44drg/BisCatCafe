@@ -835,3 +835,13 @@ body:has(.pg-bar) .help-btn { display: none; }
   .ice-btn { min-width: 70px; padding: 4px 6px; }
   .ice-ico { font-size: 26px; } .ice-dot { width: 30px; height: 30px; }
 }
+
+/* ---------- Bus, Fahrt ---------- */
+.bus-panel { padding: 18px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.bus-title { font-size: 24px; font-weight: 800; }
+.bus-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.bus-btn { background: #fffdf4; border-radius: 22px; padding: 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 5px 0 rgba(0,0,0,.08), inset 0 0 0 3px #f0e3c0; min-width: 220px; }
+.bus-ico { font-size: 40px; }
+.ride-ff { position: fixed; right: 14px; bottom: 14px; z-index: 6; font-size: 28px; }
+.ride-ff.on { background: #ffd23f; }
+.ride-tag { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #fff; border-radius: 20px; padding: 8px 16px; font-size: 22px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.08); z-index: 5; }

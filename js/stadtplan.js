@@ -25,12 +25,13 @@ export const PLACES = [
   { id: 'school', icon: '🏫', key: 'street.school', color: '#f2c9a0' },
   { lot: 'park', icon: '🌳', key: 'street.park', color: '#cfeec0' },
   { lot: 'dogschool', icon: '🐕', key: 'street.dogschool', color: '#ffe7c2' },
+  { id: 'farm', icon: '🚜', key: 'fm.name', color: '#e8f4c8' },
 ];
 
 // Wo man welche Tagesplan-Aufgabe erledigen kann (für das Bienchen auf dem Plan)
 const TASK_PLACES = {
   sport: ['gym', 'climb', 'playground'], walk: ['street', 'park'], music: ['school', 'home'], pet: ['cafe'], cuddle: ['cafe'], feed: ['cafe', 'home'],
-  serve: ['cafe'], shop: ['market', 'marketplace'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], site: ['site', 'lot_marketplace', 'lot_icecream', 'lot_dogschool'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'], trace: ['home'],
+  serve: ['cafe'], shop: ['market', 'marketplace'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], farm: ['farm'], site: ['site', 'lot_marketplace', 'lot_icecream', 'lot_dogschool'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'], trace: ['home'],
 };
 
 export function markVisited(app, id) {

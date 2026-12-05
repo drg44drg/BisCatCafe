@@ -7,7 +7,7 @@ const FILES = [
   './js/main.js', './js/ui.js', './js/i18n.js', './js/audio.js', './js/save.js', './js/data.js',
   './js/toy.js', './js/people.js', './js/cats.js', './js/street.js', './js/cafe.js', './js/pathfind.js',
   './js/silben.js', './js/geschichten.js', './js/leseecke.js', './js/shops.js', './js/markt.js', './js/katzenladen.js',
-  './js/modeladen.js', './js/spielplatz.js', './js/familie.js', './js/schule.js', './js/sport.js', './js/baustelle.js', './js/stadtplan.js', './js/friseur.js', './js/zuhause.js', './js/nachfahren.js', './js/schrift.js', './js/tagesplan.js', './js/leine.js', './js/musik.js', './js/atelier.js', './js/stimme.js', './js/bauplatz.js', './js/marktplatz.js', './js/eisdiele.js', './js/park.js', './audio/manifest.json',
+  './js/modeladen.js', './js/spielplatz.js', './js/familie.js', './js/schule.js', './js/sport.js', './js/baustelle.js', './js/stadtplan.js', './js/friseur.js', './js/zuhause.js', './js/nachfahren.js', './js/schrift.js', './js/tagesplan.js', './js/leine.js', './js/musik.js', './js/atelier.js', './js/stimme.js', './js/bauplatz.js', './js/marktplatz.js', './js/eisdiele.js', './js/park.js', './js/fahrt.js', './js/bauernhof.js', './audio/manifest.json',
   './js/vendor/three.module.min.js', './js/vendor/RoundedBoxGeometry.js',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];

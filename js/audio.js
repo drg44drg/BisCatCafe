@@ -126,6 +126,11 @@ export const sfx = {
   },
   honk() { tone({ type: 'square', f0: 420, dur: 0.12, vol: 0.06 }); tone({ type: 'square', f0: 420, dur: 0.12, vol: 0.06, delay: 0.18 }); },
   bell() { tone({ type: 'sine', f0: 1500, dur: 0.4, vol: 0.12 }); tone({ type: 'sine', f0: 1500, dur: 0.4, vol: 0.12, delay: 0.2 }); },
+  moo() { tone({ type: 'sawtooth', f0: 150, f1: 115, dur: 0.9, vol: 0.07 }); },
+  baa() { for (let i = 0; i < 4; i++) tone({ type: 'triangle', f0: 520 - i * 10, f1: 480, dur: 0.09, vol: 0.12, delay: i * 0.08 }); },
+  cluck() { for (let i = 0; i < 3; i++) tone({ type: 'square', f0: 700, f1: 500, dur: 0.05, vol: 0.05, delay: i * 0.12 }); },
+  woof() { tone({ type: 'sawtooth', f0: 260, f1: 160, dur: 0.12, vol: 0.12 }); tone({ type: 'sawtooth', f0: 280, f1: 170, dur: 0.12, vol: 0.12, delay: 0.2 }); },
+  whistle() { tone({ type: 'sine', f0: 880, f1: 990, dur: 0.5, vol: 0.12 }); tone({ type: 'sine', f0: 1100, f1: 1180, dur: 0.6, vol: 0.1, delay: 0.1 }); },
   beep() { tone({ type: 'sine', f0: 880, dur: 0.1, vol: 0.12 }); },
 };
 
