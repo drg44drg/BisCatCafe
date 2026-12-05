@@ -215,17 +215,41 @@ export class Baustelle extends SportHall {
     }
   }
 
-  // Der Park wächst hinten rechts mit jedem Stern
+  // Der Park wächst hinten rechts mit jeder fertigen Runde, und die Arbeit bleibt liegen:
+  // fertiger Gehweg vorne, größerer Sandhaufen, gelieferte Steine am Park.
   refreshPark(pop) {
     if (this.park) this.scene.remove(this.park);
     this.park = buildPark(this.app.profile?.site || 0);
-    at(this.park, PARK.x, 0, PARK.z); this.scene.add(this.park);
-    if (pop) { this.park.scale.setScalar(0.8); this.tween(0.6, (k) => this.park.scale.setScalar(0.8 + 0.2 * ease(k))); }
+    at(this.park, PARK.x, 0, PARK.z); this.park.scale.setScalar(1.15); this.scene.add(this.park);
+    if (pop) { this.park.scale.setScalar(0.9); this.tween(0.6, (k) => this.park.scale.setScalar(0.9 + 0.25 * ease(k))); }
+    this.refreshWork(pop);
+  }
+
+  refreshWork(pop) {
+    const w = this.app.profile?.siteWork || {};
+    if (this.work) this.scene.remove(this.work);
+    const g = new THREE.Group(); this.work = g; this.scene.add(g);
+    // fertiger Gehweg: je Runde Pflastern zwei Reihen bunter Steine vom Tor Richtung Park
+    const rows = Math.min(10, (w.pave || 0) * 2);
+    for (let r = 0; r < rows; r++) for (let k = 0; k < 2; k++) {
+      g.add(at(rbox(0.86, 0.12, 0.86, STONES[(r + k) % STONES.length], 0.04), -6.6 + r * 0.95, 0.06, 4.3 + k * 0.95));
+    }
+    // Sandhaufen wächst mit jedem Baggern
+    const d = Math.min(6, w.dig || 0);
+    this.pile.scale.setScalar(1 + d * 0.18);
+    // gelieferte Steinpaletten neben dem Park
+    for (let i = 0; i < Math.min(6, w.load || 0); i++) {
+      const pl = new THREE.Group(); at(pl, 2.8 + (i % 2) * 1.0, 0, 5.2 - Math.floor(i / 2) * 1.0); g.add(pl);
+      pl.add(at(rbox(0.9, 0.15, 0.9, '#c98b4a', 0.03), 0, 0.08, 0));
+      for (let j = 0; j < 4; j++) pl.add(at(rbox(0.36, 0.3, 0.36, STONES[(i + j) % 4], 0.03), -0.2 + (j % 2) * 0.4, 0.32, -0.2 + Math.floor(j / 2) * 0.4));
+    }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    if (pop) { g.scale.y = 0.6; this.tween(0.5, (k) => { g.scale.y = 0.6 + 0.4 * ease(k); }); }
   }
 
   onEnter() {
     this.refreshPark();
-    this.grid.blockRect(PARK.x - 1.8, PARK.z - 2.6, PARK.x + 1.8, PARK.z + 2.6, 0);
+    this.grid.blockRect(PARK.x - 2.1, PARK.z - 3.0, PARK.x + 2.1, PARK.z + 3.0, 0);
     // Bauarbeiter(in) mit Helm, jedes Mal jemand anderes
     if (this.worker) this.scene.remove(this.worker.group);
     this.worker = staffPerson(this.app);
@@ -252,8 +276,25 @@ export class Baustelle extends SportHall {
     // Rundumleuchte am Bagger blinkt gemütlich
   }
 
-  onStar() {
+  // Jede fertige Runde zählt für die Baustelle (nicht nur der erste Stern pro Besuch)
+  reward() {
+    const type = this.game?.type;
+    super.reward();
+    if (type) this.addWork(type);
+  }
+
+  // jede fertige Runde ruft count(); nur beim Ziel gibt es reward(). Arbeit zählt immer.
+  count() {
+    const g = this.game, type = g?.type;
+    const rewarded = g && g.count + 1 === this.goal(type);
+    super.count();
+    if (type && !rewarded) this.addWork(type);
+  }
+
+  addWork(type) {
     const app = this.app, p = app.profile;
+    p.siteWork = p.siteWork || {};
+    p.siteWork[type] = (p.siteWork[type] || 0) + 1;
     p.site = (p.site || 0) + 1;
     app.saveProfile();
     this.refreshPark(true);

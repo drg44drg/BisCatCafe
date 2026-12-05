@@ -227,7 +227,7 @@ export class Street {
     if (this.sitePark && this.siteParkN === n) return;
     if (this.sitePark) this.siteGroup.remove(this.sitePark);
     this.sitePark = buildPark(n); this.siteParkN = n;
-    at(this.sitePark, 1.8, 0.1, -6.0); this.sitePark.scale.setScalar(0.9);
+    at(this.sitePark, 1.8, 0.1, -6.0); this.sitePark.scale.setScalar(1.1);
     this.sitePark.traverse(o => { if (o.isMesh) o.userData.shop = this.siteShop; });
     this.siteGroup.add(this.sitePark);
   }
