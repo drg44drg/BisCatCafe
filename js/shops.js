@@ -111,6 +111,9 @@ export function openGrocery(ui, app, onDone) {
         const b = h('button', 'choice', String(v));
         onTap(b, () => {
           if (v !== total) { sfx.boing(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); return; }
+          if (choices.dataset.done) return;
+          choices.dataset.done = '1';
+          choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
           sfx.chime(); b.classList.add('right');
           sum.innerHTML = list.map(o => o.qty).join(' + ') + ` = <b>${total}</b>`;
           setTimeout(() => { sum.remove(); choices.remove(); coinsStep(); }, 900);
@@ -146,7 +149,10 @@ export function openGrocery(ui, app, onDone) {
       for (let i = own; i < total; i++) setTimeout(() => { slots[i].classList.add('on', 'gift'); slots[i].textContent = '💖'; sfx.coin(i); }, 300 + (i - own) * 250);
       setTimeout(finish, 2400 + (total - own) * 250);
     }
+    let finished = false;
     function finish() {
+      if (finished) return;
+      finished = true;
       p.coins -= own;
       ui.setCoins(p.coins);
       p.shopping = null;

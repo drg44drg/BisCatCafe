@@ -173,6 +173,8 @@ function startGame(p) {
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
   app.ui.shoppingHud(app.profile.shopping);
+  // Café-Einrichtung gehört zum Spielstand: bei anderem Kind neu bauen
+  if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; }
   if (!app.scenes.street) app.scenes.street = new Street(app);
   if (!app.scenes.cafe) app.scenes.cafe = new Cafe(app);
   fade(() => enterScene('street', null));
