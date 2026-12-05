@@ -15,6 +15,7 @@ import { ROOM } from './markt.js';
 import { SportHall } from './sport.js';
 import { openMusic } from './musik.js';
 import { openReading } from './leseecke.js';
+import { openTracing } from './nachfahren.js';
 import { ensurePlan, planButton, planDone } from './tagesplan.js';
 import { FIGURES } from './data.js';
 
@@ -42,6 +43,7 @@ const TABLE = { x: 2.25, z: 3.9, w: 2.8, d: 1.3 };
 const TOWER = { x: 7.0, z: 3.4 };
 const PIANO = { x: -0.55, z: 2.9 };
 const BOOKS = { x: -2.4, z: 5.5 };
+const DESK = { x: -0.5, z: -3.4 };
 const FAMWALL = { x: -6.6, z: 5.5 };
 const SEATS = (() => {
   const out = [];
@@ -130,8 +132,15 @@ export class Zuhause extends SportHall {
     const duck = iconSprite('🦆', 0.45); at(duck, TUB.x + 0.7, 0.95, TUB.z); s.add(duck);
     // Kinderzimmer: zwei Betten, Spielzeugkiste
     for (const [dx, col] of [[0, '#ff8fb8'], [2.2, '#8cc8f0']]) this.bed(BED.x + dx, BED.z, 1.1, 2.0, col, 'bed');
-    s.add(at(rbox(1.0, 0.6, 0.6, '#ffc93c', 0.1), -0.8, 0.3, -2.0));
-    this.grid.blockRect(-1.3, -2.3, -0.3, -1.7, 0.1);
+    // Schreibtisch für die Hausaufgaben (Nachfahren)
+    const desk = new THREE.Group(); at(desk, DESK.x, 0, DESK.z); s.add(desk);
+    desk.add(at(rbox(0.8, 0.08, 1.3, '#ffc93c', 0.03), 0, 0.62, 0));
+    for (const dz of [-0.55, 0.55]) desk.add(at(rbox(0.7, 0.6, 0.06, '#ffc93c', 0.02), 0, 0.3, dz));
+    desk.add(at(rbox(0.4, 0.02, 0.55, '#ffffff', 0.01), -0.1, 0.67, 0));
+    desk.add(at(cyl(0.03, 0.03, 0.4, '#3c8ce8', 6), 0.1, 0.68, 0.35));
+    desk.children[desk.children.length - 1].rotation.x = Math.PI / 2;
+    desk.traverse(o => { if (o.isMesh) o.userData.open = 'trace'; });
+    this.grid.blockRect(DESK.x - 0.4, DESK.z - 0.65, DESK.x + 0.4, DESK.z + 0.65, 0.1);
     // Küche: Zeile mit Herd und Spüle, Kühlschrank, Katzennäpfe
     s.add(at(rbox(3.4, 0.9, 0.8, '#ffffff', 0.08), 1.9, 0.45, -5.5), at(rbox(3.5, 0.08, 0.9, '#c98b5a', 0.03), 1.9, 0.94, -5.5));
     for (const dx of [-0.25, 0.25]) for (const dz of [-0.2, 0.2]) s.add(at(cyl(0.15, 0.15, 0.03, '#3b3b42', 14), 1.0 + dx, 0.99, -5.5 + dz));
@@ -264,7 +273,7 @@ export class Zuhause extends SportHall {
       ['🛁', 'ho.bath', TUB.x, 2.0, TUB.z, 'bath'], ['🥣', 'ho.kitchen', 2.5, 1.6, -3.4, 'kitchen'],
       ['🌙', 'ho.bed', BED.x + 0.9, 2.3, BED.z - 0.4, 'bed'], ['🍽️', 'ho.table', TABLE.x, 2.0, TABLE.z, 'table'],
       ['🧱', 'ho.blocks', TOWER.x, 2.9, TOWER.z - 0.4, 'blocks'], ['🃏', 'ho.memory', 8.0, 1.1, 5.7, 'memory'],
-      ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'],
+      ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'], ['✏️', 'ho.trace', DESK.x - 1.3, 1.1, DESK.z + 0.6, '@trace'],
     ];
     if (this.babies.length) list.push(['👶', 'ho.baby', CRIB.x, 2.0, CRIB.z, 'baby']);
     for (const [icon, key, x, y, z, what] of list) {
@@ -333,13 +342,16 @@ export class Zuhause extends SportHall {
   openThing(what) {
     if (this.game) this.endGame(true);
     sfx.tap();
-    const spot = { music: [PIANO.x - 1.0, PIANO.z], read: [BOOKS.x, BOOKS.z - 1.1], family: [FAMWALL.x, FAMWALL.z - 1.1] }[what];
-    say(t({ music: 'ho.piano', read: 'ho.books', family: 'ho.family' }[what]));
+    const spot = { music: [PIANO.x - 1.0, PIANO.z], read: [BOOKS.x, BOOKS.z - 1.1], family: [FAMWALL.x, FAMWALL.z - 1.1], trace: [DESK.x - 0.9, DESK.z] }[what];
+    say(t({ music: 'ho.piano', read: 'ho.books', family: 'ho.family', trace: 'ho.trace' }[what]));
     this.walk(spot[0], spot[1], () => {
       const L = this.party.leader;
       if (what === 'music') {
         L.faceTowards(PIANO.x, PIANO.z);
         openMusic(this.app, (inst) => this.homeStar('music.' + inst));
+      } else if (what === 'trace') {
+        L.faceTowards(DESK.x, DESK.z);
+        openTracing(this.app, (id) => this.homeStar('trace.' + id));
       } else if (what === 'read') {
         L.faceTowards(BOOKS.x, BOOKS.z);
         openReading(this.app.ui, this.app, { onRead: () => { planDone(this.app, 'read'); this.homeStar('read'); } });

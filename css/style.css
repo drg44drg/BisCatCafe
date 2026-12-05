@@ -735,3 +735,26 @@ body:has(.pg-bar) .help-btn { display: none; }
 .family-ask .intro-nav { width: 100%; } .family-ask .intro-nav .big-btn { flex: 1 1 0; }
 .fam-who { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .family-ask .intro-text { font-size: 1.5em; font-weight: 800; }
+
+/* Nachfahren */
+.trace-panel { width: min(96vw, 900px); height: min(90vh, 640px); display: flex; flex-direction: column; gap: 8px; align-items: stretch; touch-action: none; }
+.tr-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.tr-nav { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.tr-name { display: flex; align-items: center; gap: 8px; font-size: 1.2em; min-width: 160px; justify-content: center; }
+.tr-ico { font-size: 30px; }
+.tr-wrap { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.tr-canvas { background: #fff; border-radius: 24px; box-shadow: inset 0 0 0 3px #f3e6cf; touch-action: none; }
+.tr-soon { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.tr-soon-ico { font-size: 60px; }
+.tr-glyph { font-size: 34px; font-weight: 800; color: #3c8ce8; min-width: 40px; text-align: center; }
+.tr-chips { display: flex; gap: 4px; overflow-x: auto; touch-action: pan-x; padding: 2px 4px; flex: 0 0 auto; }
+.tr-chip { flex: 0 0 auto; min-width: 34px; height: 34px; border: 0; border-radius: 10px; background: #f3eefb; font: inherit; font-size: 18px; font-weight: 700; color: #6b5a8e; }
+.tr-chip.house { margin-left: 10px; box-shadow: -4px 0 0 #ffd23f; }
+.tr-chip.on { background: #3c8ce8; color: #fff; }
+@media (max-height: 520px) {
+  .trace-panel { height: 94vh; gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+  .trace-panel .mu-tab { padding: 4px 12px; font-size: 15px; }
+  .tr-nav { gap: 8px; } .tr-nav button { transform: scale(.8); }
+  .tr-ico { font-size: 22px; } .tr-glyph { font-size: 26px; }
+  .tr-chip { height: 28px; min-width: 28px; font-size: 15px; }
+}

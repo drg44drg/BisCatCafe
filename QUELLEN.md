@@ -64,3 +64,12 @@ Alle Melodien sind traditionell und gemeinfrei; die Töne werden im Spiel selbst
 - „Alle meine Entchen“: deutsches Volkslied, Melodie traditionell (19. Jh.), gemeinfrei.
 - „Hänschen klein“: deutsches Volkslied, Melodie traditionell, Text Franz Wiedemann (1821–1882), gemeinfrei.
 - „Morgen kommt der Weihnachtsmann“: Melodie „Ah! vous dirai-je, maman“ (Frankreich, 18. Jh.), Text August Heinrich Hoffmann von Fallersleben (1835), gemeinfrei. Gleiche Melodie wie „Twinkle, Twinkle, Little Star“.
+
+## Nachfahren: Zahlen, Buchstaben, Schwünge (js/nachfahren.js, js/schrift.js)
+
+- Strichfolge, Startpunkte und Schreibrichtung folgen den Richtformen der bayerischen Grundschule
+  (ISB, Ergänzende Informationen zum LehrplanPLUS „Druckschrift und Ziffern“). Übernommen ist nur die Abfolge
+  der Striche; alle Formen sind von uns selbst als Koordinaten gezeichnet. Das PDF liegt nicht im Repo.
+- Reihenfolge der Buchstaben in sechs Gruppen nach der in Bayern üblichen Lernfolge; eigene Darstellung,
+  keine Bilder, Namen oder Vorlagen eines Verlags.
+- Schwungübungen (Welle, Zickzack, Girlande, Arkade, Treppe, Schlaufen, Schnecke): selbst gezeichnet.
