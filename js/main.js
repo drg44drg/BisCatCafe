@@ -14,6 +14,7 @@ import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
 import { Baustelle } from './baustelle.js';
+import { Marktplatz } from './marktplatz.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -248,6 +249,9 @@ function startGame(p) {
   if (!app.scenes.climb) app.scenes.climb = new Kletterhalle(app);
   if (!app.scenes.gym) app.scenes.gym = new Turnhalle(app);
   if (!app.scenes.site) app.scenes.site = new Baustelle(app);
+  // Bauplätze und die fertigen Orte (welcher davon zu sehen ist, entscheidet die Straße)
+  if (!app.scenes.lot_marketplace) app.scenes.lot_marketplace = new Baustelle(app, 'marketplace');
+  if (!app.scenes.marketplace) app.scenes.marketplace = new Marktplatz(app);
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);
   fade(() => enterScene('street', null));
@@ -278,7 +282,7 @@ function enterScene(name, from) {
   markVisited(app, name);
   helpButton(app);
   // Münzen nur dort zeigen, wo man sie braucht (Café, Läden); sonst stehen sie im Rädchen-Menü
-  document.getElementById('coins').classList.toggle('away', !['cafe', 'market', 'catshop', 'fashion'].includes(name));
+  document.getElementById('coins').classList.toggle('away', !['cafe', 'market', 'catshop', 'fashion', 'marketplace', 'icecream'].includes(name));
   // Katzen an der Leine kommen überallhin mit, nur im Café sind sie wieder frei
   if (name !== 'cafe' && app.leash?.length) { app.leashObj = new Leash(app.current.scene, app); planDone(app, 'walk'); }
   resize();

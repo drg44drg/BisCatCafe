@@ -773,3 +773,34 @@ body:has(.pg-bar) .help-btn { display: none; }
   .mu-pads { gap: 10px; }
   .mu-pad { width: 96px; height: 96px; font-size: 44px; }
 }
+
+/* ---------- Marktplatz ---------- */
+.mp-list { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 6px 12px; gap: 10px; flex-direction: row; align-items: center; max-width: 70vw; }
+.mp-list .note-row { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.mp-list .note-row.got { opacity: .55; }
+.mp-tick { color: #2f8f4a; font-weight: 900; font-size: 22px; }
+.mp-pic { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 32px; border-radius: 50%; }
+.mp-gf { background: #2f8f4a; color: #fff; font-size: 12px; font-weight: 900; border-radius: 8px; padding: 1px 5px; margin-left: -12px; align-self: flex-start; }
+.mp-stall { width: min(900px, 96vw); max-height: 92vh; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-top: 10px solid var(--c); }
+.mp-head { display: flex; align-items: center; gap: 10px; }
+.mp-face { font-size: 54px; }
+.mp-name { font-size: 26px; font-weight: 800; }
+.mp-wares { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; overflow: auto; }
+.mp-ware { background: #fffdf4; border-radius: 20px; padding: 10px 6px; box-shadow: 0 5px 0 rgba(0,0,0,.08), inset 0 0 0 3px #f0e3c0; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.mp-ware .mp-pic { width: 70px; height: 70px; font-size: 54px; }
+.mp-ware.wanted { box-shadow: 0 5px 0 rgba(0,0,0,.08), inset 0 0 0 4px #ffd23f; }
+.mp-ware.wanted::after { content: '📝'; position: absolute; top: 4px; right: 8px; font-size: 22px; }
+.mp-ware .mp-gf { position: absolute; top: 8px; left: 10px; margin: 0; font-size: 14px; }
+.mp-gfword { color: #2f8f4a; font-weight: 800; }
+.mp-price { color: #e0a800; font-size: 20px; letter-spacing: 2px; }
+.mp-foot { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.mp-bag { flex: 1; min-height: 56px; background: #f3e2c4; border-radius: 18px; display: flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 34px; flex-wrap: wrap; }
+.mp-bag-ico { opacity: .6; }
+.mp-in { animation: bump .4s; }
+.map-build { position: absolute; top: -8px; right: -6px; font-size: 22px; }
+@media (max-width: 600px) {
+  .mp-wares { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .mp-ware .mp-pic { width: 52px; height: 52px; font-size: 40px; }
+  .mp-list { bottom: 76px; } .mp-list .note-row .word { display: none; }
+  .mp-list .mp-pic { width: 32px; height: 32px; font-size: 24px; }
+}

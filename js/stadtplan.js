@@ -3,6 +3,7 @@
 import { t, raw, wordEl } from './i18n.js';
 import { sfx, say, sayQueue, stopSpeech, chat } from './audio.js';
 import { ensurePlan } from './tagesplan.js';
+import { LOTS, lotScene, lotDone, lotOpen } from './bauplatz.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -10,7 +11,9 @@ function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation
 // Alle Orte in der Reihenfolge der Straße (links nach rechts). Neue Welten kommen hier dazu.
 export const PLACES = [
   { id: 'street', icon: '🏙️', key: 'map.street', color: '#cfe4f2' },
+  { lot: 'marketplace', icon: '🧺', key: 'street.marketplace', color: '#dfe9d6' },
   { id: 'playground', icon: '🛝', key: 'street.playground', color: '#f5d98f' },
+  { lot: 'icecream', icon: '🍦', key: 'street.icecream', color: '#fde2ec' },
   { id: 'groom', icon: '🛁', key: 'street.groom', color: '#fbd3e3' },
   { id: 'gym', icon: '🤸', key: 'street.gym', color: '#f8d7e8' },
   { id: 'climb', icon: '🧗', key: 'street.climb', color: '#ffd9b0' },
@@ -20,13 +23,14 @@ export const PLACES = [
   { id: 'catshop', icon: '🧶', key: 'street.catshop', color: '#e8e2f2' },
   { id: 'fashion', icon: '👗', key: 'street.fashion', color: '#f8e1ec' },
   { id: 'school', icon: '🏫', key: 'street.school', color: '#f2c9a0' },
-  { id: 'site', icon: '🚧', key: 'street.site', color: '#ffe9a0' },
+  { lot: 'park', icon: '🌳', key: 'street.park', color: '#cfeec0' },
+  { lot: 'dogschool', icon: '🐕', key: 'street.dogschool', color: '#ffe7c2' },
 ];
 
 // Wo man welche Tagesplan-Aufgabe erledigen kann (für das Bienchen auf dem Plan)
 const TASK_PLACES = {
   sport: ['gym', 'climb', 'playground'], walk: ['street'], music: ['school', 'home'], pet: ['cafe'], cuddle: ['cafe'], feed: ['cafe', 'home'],
-  serve: ['cafe'], shop: ['market'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], site: ['site'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'], trace: ['home'],
+  serve: ['cafe'], shop: ['market', 'marketplace'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], site: ['site', 'lot_marketplace', 'lot_icecream', 'lot_dogschool'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'], trace: ['home'],
 };
 
 export function markVisited(app, id) {
@@ -44,14 +48,19 @@ export function openMap(app) {
   const box = h('div', 'panel map-panel');
   const title = h('div', 'map-title', '🗺️ '); title.appendChild(wordEl('map.title')); box.appendChild(title);
   const grid = h('div', 'map-grid');
-  for (const pl of PLACES) {
+  for (const p0 of PLACES) {
+    // Bauplätze: solange gebaut wird, führt die Karte zur Baustelle (mit 🚧)
+    if (p0.lot && !lotOpen(p, p0.lot)) continue;
+    const building = p0.lot && !lotDone(p, p0.lot);
+    const pl = p0.lot ? { ...p0, id: lotScene(p, p0.lot) } : p0;
     if (!app.scenes[pl.id]) continue;
     const here = app.currentName === pl.id;
     const tile = h('button', 'map-tile' + (here ? ' here' : ''));
     tile.style.setProperty('--c', pl.color);
     tile.innerHTML = `<span class="map-icon">${pl.icon}</span>`;
     tile.appendChild(wordEl(pl.key, { cls: 'small' }));
-    if (!(p.visited || {})[pl.id] && pl.id !== 'street') tile.appendChild(h('span', 'map-new', '✨'));
+    if (building) tile.appendChild(h('span', 'map-build', '🚧'));
+    else if (!(p.visited || {})[pl.id] && pl.id !== 'street') tile.appendChild(h('span', 'map-new', '✨'));
     if (bees.has(pl.id)) tile.appendChild(h('span', 'map-bee', '🐝'));
     if (here) tile.appendChild(h('span', 'map-here', '📍'));
     onTap(tile, () => {
@@ -77,7 +86,8 @@ export function helpButton(app) {
     onTap(b, () => {
       if (app.ui.isOpen()) return;   // nie ein offenes Fenster (z. B. Bezahlen) ersetzen
       sfx.tap();
-      const key = 'help.' + (app.currentName || 'street');
+      let key = 'help.' + (app.currentName || 'street');
+      if (raw(key) === key) key = (app.currentName || '').startsWith('lot_') ? 'help.lot' : 'help.street';
       const box = h('div', 'panel help-panel');
       box.appendChild(h('div', 'help-cat', '🐱'));
       box.appendChild(wordEl(key, { cls: 'small' }));
