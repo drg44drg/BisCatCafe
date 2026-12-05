@@ -2,6 +2,7 @@
 // Freiwillig, ohne Zeitdruck, nichts verfällt; "Sport machen" ist immer dabei (Wunsch der Familie).
 import { t, wordEl } from './i18n.js';
 import { sfx, say, sayQueue, chatQ } from './audio.js';
+import { LOTS, lotDone, lotOpen } from './bauplatz.js';
 
 export const PLAN_TASKS = {
   sport: '🤸', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜',
@@ -20,7 +21,9 @@ export function ensurePlan(app) {
   const p = app.profile;
   if (!p) return null;
   if (!p.plan || p.plan.day !== today()) {
-    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport').sort(() => Math.random() - 0.5);
+    // Baustellen-Aufgabe nur, solange es noch eine offene Baustelle gibt
+    const building = Object.keys(LOTS).some(id => lotOpen(p, id) && !(lotDone(p, id) && app.scenes?.[id]));
+    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport' && (k !== 'site' || building)).sort(() => Math.random() - 0.5);
     const n = p.level === 'big' ? 3 : 2;
     p.plan = { day: today(), tasks: ['sport', ...others.slice(0, n)].map(id => ({ id, done: false })) };
     app.saveProfile();

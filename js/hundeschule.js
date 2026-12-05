@@ -229,7 +229,10 @@ export class Hundeschule extends SportHall {
 
   // alle vier Sterne an einem Besuch: Hundeführerschein
   onStar() {
-    if (['cmd', 'fetch', 'slalom', 'jump'].every(k => this.stars[k])) setTimeout(() => this.license(), 1500);
+    if (!['cmd', 'fetch', 'slalom', 'jump'].every(k => this.stars[k])) return;
+    const p = this.app.profile;
+    p.dogLicense = true; this.app.saveProfile();   // gilt sofort für genau diesen Spielstand
+    setTimeout(() => { if (this.app.current === this && this.app.profile === p) this.license(); }, 1500);
   }
 
   license() {
