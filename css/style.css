@@ -696,3 +696,40 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 
 body:has(.pg-bar) .help-btn { display: none; }
 .gr-style { font-size: 26px; }
+
+/* Zuhause: Familie, Gute-Nacht, Memory */
+.family-panel { width: min(680px, 94vw); max-height: 88vh; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.fam-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.fam-card { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 20px; padding: 6px 8px; box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+.fam-card.me { background: #fff4c9; }
+.fam-portrait { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fde8f1; }
+.fam-ico { width: 46px; height: 46px; border-radius: 50%; border: 0; font-size: 26px; display: grid; place-items: center; flex: 0 0 auto; }
+.fam-name { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 17px; border: 2px solid #f3e6cf; border-radius: 12px; padding: 6px 8px; }
+.fam-del { border: 0; background: #fde8f1; border-radius: 50%; width: 32px; height: 32px; font-size: 15px; flex: 0 0 auto; }
+.fam-count { text-align: center; font-weight: 800; color: #9a7ec8; }
+.fam-add { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.fam-addbtn:disabled { opacity: .4; }
+.fam-hint { text-align: center; opacity: .75; }
+.family-ask { width: min(560px, 92vw); display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.night-story { width: min(620px, 92vw); max-height: 86vh; overflow-y: auto; touch-action: pan-y; background: #e8e6fb; box-shadow: inset 0 0 0 4px #c9c2f0, 0 10px 0 rgba(0,0,0,.12); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.ns-moon { font-size: 48px; }
+.ns-title { font-size: 1.3em; font-weight: 800; }
+.ns-line { margin: 0; opacity: .8; transition: opacity .3s, transform .3s; }
+.ns-line.now { opacity: 1; transform: scale(1.04); }
+.night-ov { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: #141a3d; opacity: 0; transition: opacity .7s, background 1.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.night-ov.on { opacity: .92; }
+.night-ov.day { background: #ffe9a8; }
+.night-moon { font-size: 110px; }
+.night-stars, .night-z { font-size: 44px; animation: twinkle 1.6s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .5; } to { opacity: 1; } }
+.memo-panel { width: min(560px, 92vw); display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.memo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+.memo-grid.big { grid-template-columns: repeat(4, 1fr); }
+.memo-card { aspect-ratio: 1; border: 0; border-radius: 20px; background: #9a7ec8; font-size: 42px; position: relative; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
+.memo-card .memo-front { display: none; }
+.memo-card.up { background: #fff; }
+.memo-card.up .memo-front { display: inline; }
+.memo-card.up .memo-back { display: none; }
+.memo-card.found { background: #e3f6da; }
+@media (max-height: 520px) { .sign-label.home-label { font-size: 13px; padding: 2px 8px; gap: 3px; } .family-panel .fam-addbtn { padding: 4px 10px; } }
+.family-ask .intro-nav { width: 100%; } .family-ask .intro-nav .big-btn { flex: 1 1 0; }
