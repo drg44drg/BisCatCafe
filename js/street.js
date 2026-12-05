@@ -235,7 +235,8 @@ export class Street {
   refreshLots() {
     const p = this.app.profile;
     for (const [id, L] of Object.entries(LOTS)) {
-      const state = !lotOpen(p, id) ? 'closed' : lotDone(p, id) ? 'done' : 'lot' + lotCount(p, id);
+      // fertig erst, wenn es den neuen Ort auch schon gibt (sonst bleibt die Baustelle spielbar)
+      const state = !lotOpen(p, id) ? 'closed' : (lotDone(p, id) && this.app.scenes[id]) ? 'done' : 'lot' + Math.min(lotCount(p, id), L.max);
       if (this.lotState[id] === state) continue;
       this.lotState[id] = state;
       if (this.lotGroups[id]) this.scene.remove(this.lotGroups[id]);

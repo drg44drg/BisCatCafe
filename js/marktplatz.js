@@ -214,7 +214,8 @@ export class Marktplatz extends ShopRoom {
       b.appendChild(h('span', 'mp-price', '★'.repeat(w.price)));
       if (p.mlist?.some(x => x.id === id && !x.got)) b.classList.add('wanted');
       onTap(b, () => {
-        if (bag.length >= 6) { sfx.boing(); return; }
+        // höchstens 10 Münzen auf einmal (so weit wird gezählt und vorgelesen)
+        if (bag.length >= 6 || bag.reduce((x, k) => x + WARES[k].price, 0) + w.price > 10) { sfx.boing(); return; }
         sfx.pop(); say(t('mw.' + id));
         bag.push(id);
         const ic = h('span', 'mp-in', WARES[id].icon); bagRow.appendChild(ic);

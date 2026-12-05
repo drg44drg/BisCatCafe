@@ -15,6 +15,7 @@ import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
 import { Baustelle } from './baustelle.js';
 import { Marktplatz } from './marktplatz.js';
+import { Eisdiele } from './eisdiele.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -252,6 +253,8 @@ function startGame(p) {
   // Bauplätze und die fertigen Orte (welcher davon zu sehen ist, entscheidet die Straße)
   if (!app.scenes.lot_marketplace) app.scenes.lot_marketplace = new Baustelle(app, 'marketplace');
   if (!app.scenes.marketplace) app.scenes.marketplace = new Marktplatz(app);
+  if (!app.scenes.lot_icecream) app.scenes.lot_icecream = new Baustelle(app, 'icecream');
+  if (!app.scenes.icecream) app.scenes.icecream = new Eisdiele(app);
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);
   fade(() => enterScene('street', null));

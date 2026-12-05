@@ -3,7 +3,7 @@
 import { t, raw, wordEl } from './i18n.js';
 import { sfx, say, sayQueue, stopSpeech, chat } from './audio.js';
 import { ensurePlan } from './tagesplan.js';
-import { LOTS, lotScene, lotDone, lotOpen } from './bauplatz.js';
+import { lotDone, lotOpen } from './bauplatz.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -51,8 +51,8 @@ export function openMap(app) {
   for (const p0 of PLACES) {
     // Bauplätze: solange gebaut wird, führt die Karte zur Baustelle (mit 🚧)
     if (p0.lot && !lotOpen(p, p0.lot)) continue;
-    const building = p0.lot && !lotDone(p, p0.lot);
-    const pl = p0.lot ? { ...p0, id: lotScene(p, p0.lot) } : p0;
+    const building = p0.lot && !(lotDone(p, p0.lot) && app.scenes[p0.lot]);
+    const pl = p0.lot ? { ...p0, id: building ? (p0.lot === 'park' ? 'site' : 'lot_' + p0.lot) : p0.lot } : p0;
     if (!app.scenes[pl.id]) continue;
     const here = app.currentName === pl.id;
     const tile = h('button', 'map-tile' + (here ? ' here' : ''));
