@@ -14,22 +14,22 @@ const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -24, X_MAX = 26;
+const X_MIN = -24, X_MAX = 36;
 
 const SHOPS = [
   { id: 'playground', x: -20, color: '#f5d98f', awning: ['#45b860', '#ffd23f'], sign: 'street.playground', icon: '🛝', open: true },
   { id: 'grocery', x: -10, color: '#f4ead2', awning: ['#45b860', '#ffffff'], sign: 'street.grocery', icon: '🍎', open: true },
   { id: 'cafe', x: 0, color: '#f6e7a8', awning: ['#e85a8a', '#ffffff'], sign: 'street.cafe', icon: '🐱', open: true },
   { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: true },
+  { id: 'school', x: 30, color: '#f2c9a0', awning: ['#3c8ce8', '#ffd23f'], sign: 'street.school', icon: '🏫', open: true },
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
 const PLAIN_HOUSES = [
   { x: -40, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },
   { x: -30, color: '#e9e4dc', opt: { floors: 6, balcony: 3.3, awning: '#3c8ce8' } },
-  { x: 30, color: '#f2c9a0', opt: { floors: 5, balcony: -3.3 } },
   { x: 40, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
 ];
-const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' } };
+const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' }, school: { floors: 5, balcony: -3.3, base: '#e6f0fb' } };
 
 // Ampelmännchen auf schwarzem Grund (weiß, wird über die Materialfarbe rot/grün)
 function pedTexture(walking) {
@@ -177,7 +177,7 @@ export class Street {
 
   shopWindow(g, shop) {
     // kleine Deko im Schaufenster
-    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'], playground: ['#45b860', '#ffd23f', '#3c8ce8', '#ff5d8f'] }[shop.id];
+    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'], playground: ['#45b860', '#ffd23f', '#3c8ce8', '#ff5d8f'], school: ['#e8463c', '#3c8ce8', '#ffd23f'] }[shop.id];
     if (shop.id === 'cafe') {
       // Fensterbank: hier laufen ein, zwei Katzen aus dem Café entlang (siehe windowCats)
       const sill = rbox(4.6, 0.16, 0.8, '#e4c494', 0.05); at(sill, -1.9, 0.62, 0.5); g.add(sill);
@@ -323,21 +323,28 @@ export class Street {
   }
 
   updateVehicles(dt, time) {
+    // wer ist gerade auf der Fahrbahn oder steht direkt am Bordstein?
+    this.onRoad = (this.party?.members || []).map(m => m.position).filter(p => p.z > CURB_FAR - 0.4 && p.z < CURB_NEAR + 0.4);
     this.spawnT -= dt;
     if (this.spawnT <= 0) { this.spawnT = rand(4, 9); if (this.vehicles.length < 4) this.spawnVehicle(); }
     for (const v of this.vehicles) {
       const front = v.x + v.dir * v.len / 2;
-      const stopAt = ZEBRA_X - v.dir * 2.2;    // Haltelinie
+      const stopAt = ZEBRA_X - v.dir * 3.2;    // Haltelinie (mit Sicherheitsabstand)
       let target = v.speed;
       const before = (stopAt - front) * v.dir; // >0: noch vor der Linie
       if (this.carLight !== 'green' && before > -0.2) target = Math.min(target, Math.max(0, before - 0.1) * 1.6);
+      // Sicherheit zuerst: steht irgendwer (auch das mitlaufende Kind) auf der Fahrbahn, hält jedes Fahrzeug weit davor an
+      for (const p of this.onRoad || []) {
+        const gap = (p.x - front) * v.dir;            // >0: Person liegt vor dem Fahrzeug
+        if (gap > -0.5) target = Math.min(target, Math.max(0, gap - 3.0) * 1.2);
+      }
       // Abstand zum Vordermann
       for (const o of this.vehicles) {
         if (o === v || o.dir !== v.dir) continue;
         const gap = (o.x - v.x) * v.dir - (o.len + v.len) / 2;
         if (gap > 0 && gap < 6) target = Math.min(target, Math.max(0, gap - 0.8) * 1.5);
       }
-      v.v += (target - v.v) * clamp(dt * 3, 0, 1);
+      v.v += (target - v.v) * clamp(dt * (target < v.v ? 7 : 3), 0, 1);   // kräftig bremsen, sanft anfahren
       v.x += v.dir * v.v * dt;
       v.group.position.x = v.x;
       if (v.rider) {
@@ -353,7 +360,16 @@ export class Street {
   }
 
   carsInZebra() {
-    return this.vehicles.some(v => Math.abs(v.x - ZEBRA_X) < v.len / 2 + 1.7);
+    return this.vehicles.some(v => Math.abs(v.x - ZEBRA_X) < v.len / 2 + 2.5);
+  }
+
+  // Fährt noch ein Fahrzeug auf den Zebrastreifen zu? (nah und noch nicht ganz stehend)
+  carsApproaching() {
+    return this.vehicles.some(v => {
+      const front = v.x + v.dir * v.len / 2;
+      const before = (ZEBRA_X - front) * v.dir;
+      return before > -1 && before < 12 && v.v > 0.3;
+    });
   }
 
   // ---------- Spielablauf ----------
@@ -425,7 +441,7 @@ export class Street {
     this.labels.forEach(l => l.remove()); this.labels = [];
     this.scene.remove(this.party.group);
     this.vehicles.forEach(v => this.scene.remove(v.group)); this.vehicles = [];
-    this.crossing?.timer?.remove();
+    this.crossing?.timer?.remove(); clearInterval(this.releaseIv);
     this.crossing = null; this.carLight = 'green'; this.pedLight = 'red'; this.updateLights();
   }
 
@@ -486,7 +502,7 @@ export class Street {
         sfx.beep();
       }
     }
-    if (c.phase === 'look' && c.t > 3 && this.carLight === 'red' && !this.carsInZebra()) {
+    if (c.phase === 'look' && c.t > 3 && this.carLight === 'red' && !this.carsInZebra() && !this.carsApproaching()) {
       this.pedLight = 'green'; this.updateLights();
       if (c.timerEl) {
         c.timerEl.innerHTML = '<span class="pt-light green"></span><span class="pt-num go">🚶</span>';
@@ -501,11 +517,32 @@ export class Street {
           c.phase = 'done';
           this.pedLight = 'red'; this.updateLights();
           c.timer?.remove();
-          setTimeout(() => { if (!this.crossing || this.crossing.phase === 'done') { this.carLight = 'green'; this.updateLights(); } }, 1200);
+          this.releaseCars();
           c.then && c.then();
         });
       }, 500);
     }
+  }
+
+  // Begleitung läuft auf dem Gehweg neben der Spielfigur, nie am Fahrbahnrand
+  keepOnSidewalk(dt) {
+    const k = clamp(dt * 8, 0, 1), Lz = this.party.leader.position.z;
+    for (const f of this.party.followers) {
+      const z = f.position.z;
+      if (Lz > CURB_NEAR && z > CURB_NEAR - 0.2 && z < CURB_NEAR + 0.7) f.position.z += (CURB_NEAR + 0.7 - z) * k;
+      else if (Lz < CURB_FAR && z < CURB_FAR + 0.2 && z > CURB_FAR - 0.7) f.position.z += (CURB_FAR - 0.7 - z) * k;
+    }
+  }
+
+  // Autos erst wieder grün, wenn wirklich alle (auch das Kind) die Fahrbahn verlassen haben
+  releaseCars() {
+    clearInterval(this.releaseIv);
+    let clear = 0;
+    this.releaseIv = setInterval(() => {
+      if (this.crossing && this.crossing.phase !== 'done') { clearInterval(this.releaseIv); return; }
+      clear = (this.onRoad && this.onRoad.length) ? 0 : clear + 1;
+      if (clear >= 4) { clearInterval(this.releaseIv); this.carLight = 'green'; this.updateLights(); }
+    }, 500);
   }
 
   goCafe() { this.goShop(SHOPS.find(s => s.id === 'cafe')); }
@@ -537,6 +574,8 @@ export class Street {
         walkIn(() => this.app.go('fashion'));
       } else if (shop.id === 'playground') {
         walkIn(() => this.app.go('playground'));
+      } else if (shop.id === 'school') {
+        walkIn(() => this.app.go('school'));
       } else {
         L.jump();
         this.app.ui.bubble(L.group, '🚧', 'street.soon', 2.5);
@@ -547,6 +586,7 @@ export class Street {
 
   update(dt, time) {
     this.party.update(dt, time);
+    this.keepOnSidewalk(dt);
     for (const c of this.windowCats || []) {
       c.update(dt, time, () => new THREE.Vector3(rand(-3.8, 0.1), 0, 0.5));
       c.position.y = 0.7; c.position.z = 0.5;
@@ -555,7 +595,7 @@ export class Street {
     this.updateVehicles(dt, time);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -18, 22);
+    const px = clamp(this.party.leader.position.x, -18, 32);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;
