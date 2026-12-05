@@ -5,6 +5,7 @@ import { sfx, say } from './audio.js';
 import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES } from './data.js';
 import { iconHTML, pick } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
+import { listNote, listSentence } from './shops.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -130,6 +131,8 @@ export class UI {
       { id: 'rod', icon: '🐭', key: 'cat.rod' },
       { id: 'cuddle', icon: '🤗', key: 'cat.cuddle' },
     ];
+    const tr = this.app.profile?.treats || 0;
+    if (tr > 0) acts.push({ id: 'treat', icon: '🐟', key: 'cat.treat', badge: tr });
     const box = h('div', 'panel cat-menu');
     const head = h('div', 'cat-menu-head');
     head.appendChild(wordEl(cat.name, { isKey: false, cls: 'big' }));
@@ -143,7 +146,7 @@ export class UI {
       const b = h('button', 'act-btn');
       const wished = wish && (a.id === wish || (wish === 'play' && (a.id === 'ball' || a.id === 'rod')));
       if (wished) b.classList.add('wished');
-      b.innerHTML = `<span class="act-icon">${a.icon}</span>`;
+      b.innerHTML = `<span class="act-icon">${a.icon}</span>` + (a.badge ? `<span class="act-badge">${a.badge}</span>` : '');
       b.appendChild(wordEl(a.key, { cls: 'small' }));
       onTap(b, () => { sfx.pop(); say(t(a.key)); this.closeModal(); onPick(a.id); });
       row.appendChild(b);
@@ -299,7 +302,7 @@ export class UI {
         onTap(b, () => {
           if (v === total) {
             sum.innerHTML = prices.join(' + ') + ` = <b>${total}</b>`;
-            b.classList.add('right'); sfx.chime(); say(`${prices.join(' plus ')} ${t('num.' + total) === 'eins' ? 'ist eins' : 'ist ' + t('num.' + total)}!`);
+            b.classList.add('right'); sfx.chime(); say(`${prices.join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`);
             choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
             setTimeout(() => finish(total), 900);
           } else {
@@ -316,8 +319,7 @@ export class UI {
     }
     const finish = (n) => {
       setTimeout(() => {
-        const coinsWord = n === 1 ? 'Münze' : t('cafe.coins');
-        say(`${n === 1 ? 'Eine' : t('num.' + n)} ${coinsWord}! ${t('cafe.thanks').split('!')[0]}!`);
+        say(`${n === 1 ? t('cafe.coin1') : t('num.' + n) + ' ' + t('cafe.coins')}! ${t('cafe.thanks').split('!')[0]}!`);
         this.closeModal();
         this.flyCoins(n);
         onDone(n);
@@ -369,6 +371,28 @@ export class UI {
     return b;
   }
   closeAll() { this.closeModal(); }
+  isOpen() { return this.modal.classList.contains('show'); }
+
+  // Einkaufszettel-Knopf im HUD, solange eingekauft werden muss
+  shoppingHud(list) {
+    let b = $('#btn-list');
+    if (!list) { b?.remove(); return; }
+    if (!b) {
+      b = h('button', 'round-btn list-btn', '📝'); b.id = 'btn-list';
+      $('.hud-right').prepend(b);
+      onTap(b, () => {
+        sfx.tap();
+        const l = this.app.profile.shopping; if (!l) return;
+        const box = h('div', 'panel list-panel');
+        box.appendChild(listNote(l).note);
+        const go = h('div', 'list-hint', '🍎 '); go.appendChild(wordEl('shop.goto', { cls: 'small' }));
+        box.appendChild(go);
+        box.appendChild(this.closeBtn());
+        this.openModal(box, 'center');
+        say(t('shop.need') + ' ' + listSentence(l) + '. ' + t('shop.goto'));
+      });
+    }
+  }
 
   // ---------- HUD ----------
   showHud(on) { $('#hud').classList.toggle('hidden', !on); }

@@ -23,6 +23,24 @@ export const MENU = [
 
 export const PRICE = { drink: 1, food: 2 };
 
+// Lebensmittelladen: jede Sache kostet 1 Münze
+export const GROCERY = [
+  { id: 'eggs', icon: '🥚' }, { id: 'milk', icon: '🥛' }, { id: 'butter', icon: '🧈' },
+  { id: 'apple', icon: '🍎' }, { id: 'banana', icon: '🍌' }, { id: 'strawberry', icon: '🍓' },
+  { id: 'bread', icon: '🍞' }, { id: 'cheese', icon: '🧀' }, { id: 'carrot', icon: '🥕' },
+  { id: 'chocolate', icon: '🍫' }, { id: 'potato', icon: '🥔' }, { id: 'lemon', icon: '🍋' },
+];
+
+// Katzenladen
+export const CATSHOP = [
+  { id: 'treats', icon: '🐟', price: 1 },   // 3 Leckerlis
+  { id: 'collar', icon: '🎀', price: 3 },   // Halsband für eine Katze
+  { id: 'bed', icon: '🧺', price: 4 },      // zweites Körbchen im Café
+  { id: 'cave', icon: '⛺', price: 5 },     // Kuschelhöhle
+  { id: 'tree', icon: '🌲', price: 6 },     // großer Kratzbaum
+];
+export const COLLAR_COLORS = ['#e8463c', '#ff8fb8', '#3c8ce8', '#ffd23f', '#45b860', '#9a5ce0'];
+
 // Die 25 Katzen. Biscat und Eva haben feste Felle (echte Familienkatzen),
 // die anderen bekommen beim Start zufällige Felle.
 export const CAT_NAMES = [

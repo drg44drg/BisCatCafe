@@ -161,6 +161,7 @@ function startGame(p) {
   document.querySelector('#hud-name').textContent = app.profile.name;
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
+  app.ui.shoppingHud(app.profile.shopping);
   if (!app.scenes.street) app.scenes.street = new Street(app);
   if (!app.scenes.cafe) app.scenes.cafe = new Cafe(app);
   fade(() => enterScene('street', null));
