@@ -225,7 +225,11 @@ const ndc = new THREE.Vector2();
 let down = null;
 canvas.addEventListener('pointerdown', (e) => { unlockAudio(); down = { x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX }; });
 // Wischen dreht den Raum (im Café)
+// Loslassen außerhalb der Fläche (über einem Knopf oder Schild) beendet das Drehen auch
+window.addEventListener('pointerup', () => { down = null; });
+window.addEventListener('pointercancel', () => { down = null; });
 canvas.addEventListener('pointermove', (e) => {
+  if (down && e.pointerType === 'mouse' && e.buttons === 0) down = null;
   if (!down || !app.current?.rotate) return;
   if (Math.abs(e.clientX - down.x) > 12) { app.current.rotate(e.clientX - down.lx); }
   down.lx = e.clientX;
