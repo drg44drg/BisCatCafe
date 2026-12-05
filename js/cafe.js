@@ -359,6 +359,12 @@ export class Cafe {
     const profile = app.profile;
     // dieselben Katzen, die man draußen im Fenster gesehen hat
     if (!app.todayCats) app.todayCats = pickCats(profile);
+    // Lieblingskatzen aus dem Album kommen immer mit (ersetzen eine zufällige Gast-Katze)
+    for (const f of profile.favs || []) {
+      if (app.todayCats.includes(f)) continue;
+      const i = app.todayCats.findIndex(n => n !== 'Biscat' && n !== 'Eva' && !(profile.favs || []).includes(n));
+      if (i >= 0) app.todayCats[i] = f; else if (app.todayCats.length < 7) app.todayCats.push(f);
+    }
     this.cats = app.todayCats.map((n) => this.makeCat(n));
     this.flapT = rand(300, 420);
     // Hinweise über Küche und Tür
@@ -412,6 +418,7 @@ export class Cafe {
     const c = this.cats.find(c => c.name !== 'Biscat' && c.name !== 'Eva' && !c.busy && !c.held && !c.perch && !c.goingPerch && !c.hop && !(this.readCat === c) && Date.now() - (c.lastCare || 0) > 60000);
     if (!c || app.ui.isOpen() || this.busy) { this.flapT = 30; return; }
     this.swapping = true;
+    c.busy = true; c.leaving = true;   // auf dem Weg zur Klappe nicht mehr antippbar
     if (c.state === 'anim') { c.anim = null; c.animCb = null; c.state = 'idle'; }
     c.goTo(FLAP.x + 0.6, FLAP.z, () => {
       this.flapPivot.rotation.x = 1.1; sfx.pop();
@@ -441,6 +448,7 @@ export class Cafe {
 
   exit() {
     this.swapping = false;
+    this.cats.forEach(c => { if (c.leaving) { c.leaving = false; c.busy = false; } });
     this.rotEl?.remove();
     this.cats.forEach(c => { c.perch = null; c.goingPerch = null; c.hop = null; c.perchY = 0; });
     if (this.reading) this.stopReading();
@@ -724,7 +732,7 @@ export class Cafe {
   }
 
   tapCat(cat) {
-    if (this.busy) return;
+    if (this.busy || cat.leaving) return;
     if (cat.perch && !cat.hop) { cat.animCb = null; cat.anim = null; cat.state = 'idle'; this.leavePerch(cat); }
     sfx.meow();
     const h = cat.happiness();
