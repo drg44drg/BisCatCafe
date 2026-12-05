@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
 import { sfx, say, sayQueue, sayLines, stopSpeech } from './audio.js';
 import { planButton } from './tagesplan.js';
+import { openParents } from './stadtplan.js';
 import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
@@ -379,7 +380,14 @@ export class UI {
     };
   }
 
+  // Münzanzeige kurz zeigen, auch wo sie sonst versteckt ist (z. B. nach einem Stern)
+  peekCoins() {
+    const c = $('#coins'); c.classList.add('peek');
+    clearTimeout(this.peekT); this.peekT = setTimeout(() => c.classList.remove('peek'), 3500);
+  }
+
   flyCoins(n) {
+    this.peekCoins();
     const target = $('#coins').getBoundingClientRect();
     for (let i = 0; i < n; i++) {
       const c = h('div', 'fly-coin', '★');
@@ -394,6 +402,7 @@ export class UI {
 
   setCoins(n) {
     const el = $('#coins .num'); el.textContent = n;
+    this.peekCoins();
     el.parentElement.classList.remove('bump'); void el.offsetWidth; el.parentElement.classList.add('bump');
   }
 
@@ -586,6 +595,17 @@ export class UI {
   settings() {
     const app = this.app, p = app.profile;
     const box = h('div', 'panel settings');
+    // oben: Münzen, Album, Einleitung, Anleitung für Eltern
+    const top = h('div', 'set-top');
+    const coins = h('div', 'set-coins', `<span class="coin-ico">★</span> ${p.coins}`);
+    const alb = h('button', 'seg-btn', '<span class="seg-icon">📒</span>'); alb.appendChild(wordEl('menu.album', { cls: 'small' }));
+    onTap(alb, () => { sfx.tap(); this.closeModal(); this.album(); });
+    const intro = h('button', 'seg-btn', '<span class="seg-icon">🐱</span>'); intro.appendChild(wordEl('menu.intro', { cls: 'small' }));
+    onTap(intro, () => { sfx.tap(); app.openIntro(); });
+    const par = h('button', 'seg-btn', '<span class="seg-icon">👪</span>'); par.appendChild(wordEl('par.title', { cls: 'small' }));
+    onTap(par, () => { sfx.tap(); openParents(app); });
+    top.append(coins, alb, intro, par);
+    box.appendChild(top);
     const lvlTitle = h('div', 'set-title'); lvlTitle.appendChild(wordEl('menu.level')); box.appendChild(lvlTitle);
     const row = h('div', 'seg');
     for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {

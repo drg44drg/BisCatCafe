@@ -655,3 +655,39 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 /* Baustelle: Punkte zum Zählen */
 .bs-dots { display: flex; gap: 6px; flex-wrap: wrap; max-width: 200px; font-size: 30px; line-height: 1; color: #e8463c; }
 @media (max-width: 700px) { .bs-dots { font-size: 22px; gap: 4px; } }
+/* ---------- Stadtplan, Hilfe, Einleitung ---------- */
+#coins.away { display: none; }
+#coins.away.peek { display: flex; }
+.map-panel { max-width: 92vw; max-height: 88vh; overflow-y: auto; }
+.map-title { font-size: 28px; font-weight: 900; text-align: center; margin-bottom: 10px; }
+.map-grid { display: grid; grid-template-columns: repeat(5, minmax(96px, 1fr)); gap: 10px; }
+.map-tile { position: relative; background: var(--c); border: 3px solid #fff; border-radius: 18px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.12); cursor: pointer; font: inherit; }
+.map-tile.here { border-color: #3c8ce8; }
+.map-icon { font-size: 40px; line-height: 1; }
+.map-new, .map-bee, .map-here { position: absolute; font-size: 22px; }
+.map-new { top: -8px; right: -6px; }
+.map-bee { top: -8px; left: -6px; }
+.map-here { bottom: -6px; right: -4px; font-size: 20px; }
+.help-btn { position: fixed; left: 14px; bottom: 14px; z-index: 25; width: 54px; height: 54px; font-size: 30px; font-weight: 900; color: #3c8ce8; }
+.help-btn.hidden { display: none; }
+.help-panel { display: flex; align-items: center; gap: 14px; max-width: 560px; }
+.help-cat, .intro-biscat { font-size: 54px; }
+.intro-panel { width: min(560px, 92vw); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.intro-pic { display: flex; align-items: center; gap: 18px; }
+.intro-icon { font-size: 64px; }
+.intro-text { min-height: 70px; }
+.intro-dots { display: flex; gap: 6px; }
+.intro-dots span { width: 10px; height: 10px; border-radius: 50%; background: #ddd; }
+.intro-dots span.on { background: #ff8f3c; }
+.intro-nav { display: flex; gap: 12px; align-items: center; }
+.parents-panel { width: min(640px, 92vw); max-height: 86vh; overflow-y: auto; }
+.parents-body p { font-size: 17px; line-height: 1.45; margin: 8px 0; }
+.set-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; }
+.set-coins { background: #fff7d6; border-radius: 30px; padding: 6px 16px; font-size: 24px; font-weight: 900; }
+@media (max-width: 700px), (max-height: 500px) {
+  .map-grid { grid-template-columns: repeat(5, minmax(70px, 1fr)); gap: 6px; }
+  .map-icon { font-size: 28px; }
+  .map-title { font-size: 20px; margin-bottom: 4px; }
+  .help-btn { width: 42px; height: 42px; font-size: 22px; left: 8px; bottom: 8px; }
+}
+@media (orientation: portrait) { .map-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .map-tile { padding: 8px 2px 6px; min-width: 0; } .map-tile .small { font-size: 14px; } .map-panel { padding-left: 10px; padding-right: 10px; } }
