@@ -174,8 +174,9 @@ export class ShopRoom {
     const span = Math.abs(Math.cos(ya)) * 18 + Math.abs(Math.sin(ya)) * 12;
     const baseK = aspect < 0.8 ? 2.2 : aspect < 1.2 ? 1.6 : aspect < 1.5 ? 1.25 : aspect > 1.9 ? 1.0 : 1.08;
     const k = Math.max(baseK * span / 18, portrait ? 1.7 : 0.95);
-    this.camera.position.set(Math.sin(ya) * 12.5 * k, 13.5 * k, 0.2 + Math.cos(ya) * 12.5 * k);
-    this.camera.lookAt(0, 0.6, 0);
+    const v = this.opt.view || { h: 1, look: 0.6 };   // hohe Räume (Hallen): flacher schauen, damit oben nichts fehlt
+    this.camera.position.set(Math.sin(ya) * 12.5 * k, 13.5 * k * v.h + v.look - 0.6, 0.2 + Math.cos(ya) * 12.5 * k);
+    this.camera.lookAt(0, v.look, 0);
     const cx = this.camera.position.x;
     const showL = cx > -6.5, showR = cx < 6.5;
     if (showL !== this.showL) { this.showL = showL; this.wallL.forEach(o => { o.visible = showL; }); }

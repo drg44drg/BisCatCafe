@@ -92,7 +92,11 @@ export function signTexture(text, { bg = '#fff', fg = '#333', w = 512, h = 128, 
   g.fillStyle = bg;
   roundRect(g, 4, 4, w - 8, h - 8, h * 0.3); g.fill();
   g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText((icon ? icon + ' ' : '') + text, w / 2, h / 2 + 4);
+  const label = (icon ? icon + ' ' : '') + text;
+  // lange Namen etwas kleiner schreiben, damit nichts abgeschnitten wird
+  const fit = (w - 40) / g.measureText(label).width;
+  if (fit < 1) g.font = font.replace(/(\d+)px/, (m, n) => Math.floor(n * fit) + 'px');
+  g.fillText(label, w / 2, h / 2 + 4);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;

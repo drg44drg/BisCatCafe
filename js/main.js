@@ -12,6 +12,7 @@ import { KatzenLaden } from './katzenladen.js';
 import { ModeLaden } from './modeladen.js';
 import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
+import { Kletterhalle, Turnhalle } from './sport.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
 import { setLang } from './i18n.js';
 
@@ -236,6 +237,8 @@ function startGame(p) {
   if (!app.scenes.fashion) app.scenes.fashion = new ModeLaden(app);
   if (!app.scenes.playground) app.scenes.playground = new Spielplatz(app);
   if (!app.scenes.school) app.scenes.school = new Schule(app);
+  if (!app.scenes.climb) app.scenes.climb = new Kletterhalle(app);
+  if (!app.scenes.gym) app.scenes.gym = new Turnhalle(app);
   fade(() => enterScene('street', null));
 }
 
