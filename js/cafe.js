@@ -120,7 +120,8 @@ export class Cafe {
 
   applyCollars() {
     const c = this.app.profile?.collars || {};
-    this.cats.forEach(cat => { if (c[cat.name]) cat.setCollar(c[cat.name]); });
+    const st = this.app.profile?.catStyle || {};
+    this.cats.forEach(cat => { if (c[cat.name]) cat.setCollar(c[cat.name]); if (st[cat.name]) cat.setStyle(st[cat.name]); });
   }
 
   goRead() {
@@ -411,6 +412,7 @@ export class Cafe {
     const cat = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), (a, b) => this.grid.find(a, b));
     if (profile.cats[n]) Object.assign(cat.needs, profile.cats[n]);
     if (profile.collars?.[n]) cat.setCollar(profile.collars[n]);
+    if (profile.catStyle?.[n]) cat.setStyle(profile.catStyle[n]);
     const p = at0 || this.wanderPoint() || new THREE.Vector3(-4, 0, 2);
     cat.position.set(p.x, 0, p.z);
     this.scene.add(cat.group);

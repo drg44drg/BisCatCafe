@@ -14,6 +14,7 @@ import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
 import { Baustelle } from './baustelle.js';
+import { Katzenfriseur } from './friseur.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
 import { planButton, openPlan, planDone } from './tagesplan.js';
 import { Leash } from './leine.js';
@@ -245,6 +246,7 @@ function startGame(p) {
   if (!app.scenes.climb) app.scenes.climb = new Kletterhalle(app);
   if (!app.scenes.gym) app.scenes.gym = new Turnhalle(app);
   if (!app.scenes.site) app.scenes.site = new Baustelle(app);
+  if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   fade(() => enterScene('street', null));
   // beim allerersten Spielen erklärt Biscat kurz, wie alles geht
   if (!app.profile.introDone) setTimeout(() => { if (app.profile && !app.profile.introDone && !app.ui.isOpen()) openIntro(app); }, 1500);

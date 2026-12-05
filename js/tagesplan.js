@@ -4,7 +4,7 @@ import { t, wordEl } from './i18n.js';
 import { sfx, say, sayQueue } from './audio.js';
 
 export const PLAN_TASKS = {
-  sport: '🤸', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧',
+  sport: '🤸', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁',
 };
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
