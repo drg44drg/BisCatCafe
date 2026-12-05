@@ -1,6 +1,6 @@
 // Offline-Speicher: alle Dateien werden beim ersten Öffnen gemerkt.
 // Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'biscat-v13';
+const VERSION = 'biscat-v14';
 const AUDIO = 'biscat-audio'; // Sprachaufnahmen: bleiben über Versionen hinweg gespeichert
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
@@ -12,7 +12,7 @@ const FILES = [
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -25,8 +25,10 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.open(AUDIO).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
     return;
   }
+  // eigene Dateien immer beim Server nachfragen (sonst hält der Browser-Cache alte Versionen bis zu 10 Minuten)
+  const own = new URL(e.request.url).origin === location.origin;
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(own ? new Request(e.request, { cache: 'no-cache' }) : e.request).then(res => {
       const copy = res.clone();
       if (res.ok && new URL(e.request.url).origin === location.origin) caches.open(VERSION).then(c => c.put(e.request, copy));
       return res;
