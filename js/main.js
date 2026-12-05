@@ -11,7 +11,7 @@ import { Markt } from './markt.js';
 import { KatzenLaden } from './katzenladen.js';
 import { ModeLaden } from './modeladen.js';
 import { Spielplatz } from './spielplatz.js';
-import { unlockAudio, setSound, soundOn, sfx } from './audio.js';
+import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
 import { setLang } from './i18n.js';
 
 const canvas = document.getElementById('game');
@@ -221,7 +221,8 @@ function startGame(p) {
   app.party.members.forEach((m, i) => { const w = app.profile.wear?.[i]; if (w && w.length) m.setWear(w); });
   app.ui.showScreen('none');
   app.ui.showHud(true);
-  document.querySelector('#hud-name').textContent = displayName(app.profile);
+  app.party.setLeader(app.profile.leader || 0);
+  hudName();
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
   app.ui.shoppingHud(app.profile.shopping);
@@ -271,7 +272,42 @@ app.go = (name, from) => {
   fade(() => enterScene(name, from || (app.current === app.scenes.cafe ? 'cafe' : 'street')));
 };
 
+// Name oben links; bei Paaren ist die gerade gesteuerte Figur fett
+function hudName() {
+  const p = app.profile, el = document.querySelector('#hud-name');
+  const two = app.party && app.party.members.length > 1 && p.name2 && p.name2.trim();
+  document.getElementById('btn-swap').classList.toggle('hidden', !(app.party && app.party.members.length > 1));
+  if (!two) { el.textContent = displayName(p); return; }
+  const names = [p.name, p.name2.trim()];
+  el.innerHTML = '';
+  names.forEach((n, i) => {
+    if (i) el.appendChild(document.createTextNode(' & '));
+    const b = document.createElement(i === app.party.leaderIdx ? 'b' : 'span');
+    b.textContent = n; if (i !== app.party.leaderIdx) b.className = 'hud-other';
+    el.appendChild(b);
+  });
+}
+
+// Bei Paaren tauschen, wer gesteuert wird (die andere Figur läuft dann mit)
+app.swapRole = () => {
+  const party = app.party, cur = app.current;
+  if (!party || party.members.length < 2) return false;
+  const old = party.leader;
+  if (app.ui.isOpen() || old.moving || old.pose === 'sit' || cur?.busy || cur?.game || cur?.reading || old.group.parent !== party.group) return false;
+  party.setLeader(1 - party.leaderIdx);
+  app.profile.leader = party.leaderIdx; app.saveProfile();
+  const L = party.leader;
+  if (app.profile.basket) { old.setBasket(false); L.setBasket(true); }
+  if (cur?.rod && cur.rod.parent === old.body) L.body.add(cur.rod);
+  old.stop(); old.setPose('stand'); L.stop(); L.jump(); sfx.pop();
+  const n = (party.leaderIdx ? app.profile.name2 : app.profile.name) || '';
+  if (n.trim()) say(n.trim());
+  hudName();
+  return true;
+};
+
 // HUD-Knöpfe
+document.getElementById('btn-swap').addEventListener('click', (e) => { e.stopPropagation(); app.swapRole(); });
 document.getElementById('btn-album').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.album(); });
 document.getElementById('btn-settings').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.settings(); });
 
@@ -298,7 +334,7 @@ canvas.addEventListener('pointerup', (e) => {
   const r = canvas.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, app.current.camera);
-  const hits = ray.intersectObjects(app.current.scene.children, true).filter(h => h.object.visible && !h.object.isSprite && !h.object.isLine);
+  const hits = ray.intersectObjects(app.current.scene.children, true).filter(h => h.object.visible && (!h.object.isSprite || h.object.userData.item) && !h.object.isLine);
   const hit = { object: null, point: null };
   // Bodenpunkt
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -309,7 +345,7 @@ canvas.addEventListener('pointerup', (e) => {
     let o = h.object, interesting = false;
     for (let p = o; p; p = p.parent) {
       const u = p.userData;
-      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.product || u.station || u.bucket || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
+      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.product || u.station || u.bucket || u.item || u.shelf || u.checkout || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
     }
     if (interesting) { hit.object = o; break; }
     if (o.userData.ground || o.userData.floor) break;

@@ -56,6 +56,7 @@ export class ModeLaden extends ShopRoom {
 
   enter() {
     const app = this.app;
+    this.refreshStaff('seller');
     this.enterRoom();
     for (const it of WEAR) {
       const sp = SPOTS[it.id];

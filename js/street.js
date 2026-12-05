@@ -2,6 +2,7 @@
 // ab und zu ein Auto oder Fahrrad. Fahrzeuge halten immer an.
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp } from './toy.js';
+import { familyPeople, makePerson, randomColors } from './familie.js';
 import { Person } from './people.js';
 import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
@@ -299,7 +300,9 @@ export class Street {
     const f3 = rbox(0.08, 0.7, 0.08, col, 0.03); at(f3, 0.55, 0.75, 0); g.add(f3);
     const bar = rbox(0.08, 0.08, 0.6, '#555', 0.03); at(bar, 0.55, 1.1, 0); g.add(bar);
     if (parked) return { group: g };
-    const rider = new Person({ look: pick(['man', 'woman', 'grandpa', 'boy', 'girl']), age: 'adult', colors: { skin: Math.floor(rand(0, 5)), hair: Math.floor(rand(0, 6)), shirt: Math.floor(rand(0, 8)), pants: Math.floor(rand(0, 7)) } });
+    const fam = familyPeople(this.app).filter(f => f.age === 'adult');
+    const rider = fam.length && Math.random() < 0.3 ? makePerson(pick(fam))
+      : new Person({ look: pick(['man', 'woman', 'grandpa', 'boy', 'girl']), age: 'adult', colors: randomColors() });
     rider.setPose('sit'); rider.sitHeight = 0.85; rider.group.rotation.y = Math.PI / 2; at(rider.group, -0.25, 0, 0);
     rider.arms.forEach(a => { a.rotation.x = -1.2; });
     g.add(rider.group);

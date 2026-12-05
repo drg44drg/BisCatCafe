@@ -5,10 +5,12 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, iconSprite, rand, clamp } from './toy.js';
 import { Person } from './people.js';
+import { staffPerson } from './familie.js';
 import { Grid } from './pathfind.js';
 import { GROCERY, GROCERY_CATS } from './data.js';
 import { sfx, say, sayQueue } from './audio.js';
-import { t } from './i18n.js';
+import { t, wordEl } from './i18n.js';
+import { iconHTML } from './toy.js';
 import { listNote, listSentence, openCheckout } from './shops.js';
 
 export const ROOM = { x0: -9, x1: 9, z0: -6, z1: 6 };
@@ -110,6 +112,17 @@ export class ShopRoom {
       this.rotEl.appendChild(b);
     }
     document.body.appendChild(this.rotEl);
+  }
+
+  // wechselnde Bedienung: bei jedem Besuch steht jemand anderes hinter der Theke
+  refreshStaff(key, tag) {
+    const old = this[key];
+    const np = staffPerson(this.app);
+    np.position.copy(old.position);
+    np.facing = np.targetFacing = old.facing;
+    if (tag) np.group.traverse(o => { if (o.isMesh) o.userData[tag] = true; });
+    this.scene.remove(old.group); this.scene.add(np.group);
+    this[key] = np;
   }
 
   exitRoom() {
@@ -283,6 +296,7 @@ export class Markt extends ShopRoom {
 
   enter() {
     const app = this.app;
+    this.refreshStaff('cashier', 'checkout');
     this.enterRoom();
     const L = this.party.leader;
     this.list = app.profile.shopping;
@@ -353,27 +367,112 @@ export class Markt extends ShopRoom {
     return { x: clamp(x, sh.x - sh.w / 2 + 0.4, sh.x + sh.w / 2 - 0.4), z: sh.front, face: sh.z };
   }
 
+  // Regal antippen: hinlaufen, dann geht das Regal-Fenster auf (Sachen in den Wagen ziehen)
   goShelf(cat) {
     sfx.tap();
     say(t('mk.' + cat));
     const sp = this.spotFor(cat);
-    this.walk(sp.x, sp.z, () => this.party.leader.faceTowards(sp.x, sp.face));
-  }
-
-  goPick(id) {
-    const cat = GROCERY.find(g => g.id === id).cat;
-    const sp = this.spotFor(cat, id);
-    sfx.tap();
     const L = this.party.leader;
-    const near = Math.hypot(L.position.x - sp.x, L.position.z - sp.z) < 0.5;
-    const doPick = () => { L.faceTowards(sp.x, sp.face); this.pick(id); };
-    if (near) doPick(); else this.walk(sp.x, sp.z, doPick);
+    const open = () => { L.faceTowards(sp.x, sp.face); this.openShelf(cat); };
+    const near = Math.hypot(L.position.x - sp.x, L.position.z - sp.z) < 1.2;
+    if (near) open(); else this.walk(sp.x, sp.z, open);
   }
 
-  pick(id) {
+  goPick(id) { this.goShelf(GROCERY.find(g => g.id === id).cat); }
+
+  openShelf(cat) {
+    const ui = this.app.ui;
+    if (ui.isOpen()) return;
+    const items = GROCERY.filter(g => g.cat === cat);
+    const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+    const box = h('div', 'panel kitchen shelf-panel');
+    // Einkaufszettel mit Punkten
+    const note = h('div', 'order-note');
+    note.appendChild(h('div', 'note-title', '📝'));
+    const dotsOf = {};
+    for (const o of this.list || []) {
+      const it = GROCERY.find(g => g.id === o.id);
+      const r = h('div', 'note-row');
+      r.innerHTML = (o.qty > 1 ? `<span class="qty">${o.qty}×</span>` : '') + iconHTML(it.icon);
+      r.appendChild(wordEl('gro.' + o.id, { cls: 'small' }));
+      const dots = h('span', 'dots', Array.from({ length: o.qty }, (_, i) => `<i class="${i < (this.got[o.id] || 0) ? 'on' : ''}"></i>`).join(''));
+      r.appendChild(dots); dotsOf[o.id] = dots;
+      note.appendChild(r);
+    }
+    // Regal mit den Waren
+    const card = h('div', 'menu-card');
+    const ttl = h('div', 'shelf-title'); ttl.appendChild(wordEl('mk.' + cat, { cls: 'small' })); card.appendChild(ttl);
+    for (const it of items) {
+      const c = h('div', 'menu-item'); c.dataset.id = it.id;
+      c.innerHTML = `<div class="mi-icon">${iconHTML(it.icon)}</div>`;
+      c.appendChild(wordEl('gro.' + it.id, { cls: 'tiny' }));
+      card.appendChild(c);
+    }
+    // Einkaufswagen
+    const cartWrap = h('div', 'tray-wrap cart-wrap');
+    const cart = h('div', 'tray cart');
+    for (const [id, n] of Object.entries(this.got)) { const it = GROCERY.find(g => g.id === id); for (let i = 0; i < n; i++) cart.appendChild(h('div', 'tray-item', iconHTML(it.icon))); }
+    cartWrap.appendChild(h('div', 'cart-icon', '🛒'));
+    cartWrap.appendChild(cart);
+    const lbl = h('div', 'tray-label'); lbl.appendChild(wordEl('mk.cart', { cls: 'small' })); cartWrap.appendChild(lbl);
+    const done = h('button', 'big-btn play go-btn', '✔ ');
+    done.appendChild(wordEl('cs.done', { cls: 'small' }));
+    done.addEventListener('click', (e) => { e.stopPropagation(); sfx.pop(); ui.closeModal(); });
+    cartWrap.appendChild(done);
+    box.append(note, card, cartWrap);
+    box.appendChild(ui.closeBtn());
+    ui.openModal(box, 'full');
+    if (this.list && !this.paid && !this.complete()) sayQueue(t('mk.drag'));
+
+    // Ziehen wie in der Café-Küche; Antippen liest das Wort vor
+    let drag = null;
+    const over = (e) => { const r = cartWrap.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; };
+    card.addEventListener('pointerdown', (e) => {
+      const c = e.target.closest('.menu-item'); if (!c) return;
+      e.preventDefault();
+      const r = c.getBoundingClientRect();
+      const ghost = c.cloneNode(true); ghost.classList.add('ghost');
+      ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+      document.body.appendChild(ghost);
+      drag = { id: c.dataset.id, ghost, ox: e.clientX - r.left, oy: e.clientY - r.top, home: r, sx: e.clientX, sy: e.clientY, moved: false, src: c };
+      move(e); c.classList.add('lifted');
+      card.setPointerCapture?.(e.pointerId);
+    });
+    const move = (e) => {
+      if (!drag) return;
+      drag.ghost.style.transform = `translate(${e.clientX - drag.ox}px, ${e.clientY - drag.oy}px) scale(1.15) rotate(-4deg)`;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) drag.moved = true;
+      cartWrap.classList.toggle('hover', over(e));
+    };
+    card.addEventListener('pointermove', move);
+    const end = (e) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      d.src.classList.remove('lifted'); cartWrap.classList.remove('hover');
+      if (!d.moved) { d.ghost.remove(); say(t('gro.' + d.id)); return; }
+      const res = over(e) ? this.pick(d.id, true) : 'miss';
+      if (res === 'ok') {
+        d.ghost.remove();
+        const it = GROCERY.find(g => g.id === d.id);
+        cart.appendChild(h('div', 'tray-item pop', iconHTML(it.icon)));
+        dotsOf[d.id]?.children[this.got[d.id] - 1]?.classList.add('on');
+        if (this.complete()) { box.classList.add('done'); setTimeout(() => { if (ui.isOpen()) ui.closeModal(); }, 2200); }
+      } else {
+        d.ghost.classList.add('back');
+        d.ghost.style.transform = `translate(${d.home.left}px, ${d.home.top}px)`;
+        setTimeout(() => d.ghost.remove(), 450);
+        if (res !== 'miss') { note.classList.remove('wiggle'); void note.offsetWidth; note.classList.add('wiggle'); }
+      }
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+    this.dropItem = (id) => this.pick(id, true);   // für Tests
+  }
+
+  pick(id, quiet) {
     const L = this.party.leader;
     const need = this.list?.find(o => o.id === id);
-    if (!this.list || this.paid) { say(t('gro.' + id)); return; }
+    if (!this.list || this.paid) { say(t('gro.' + id)); return 'nolist'; }
     if (need && (this.got[id] || 0) < need.qty) {
       this.got[id] = (this.got[id] || 0) + 1;
       sfx.pop();
@@ -385,12 +484,15 @@ export class Markt extends ShopRoom {
       sp.position.copy(from); this.scene.add(sp);
       this.flying.push({ sp, from, t: 0, id });
       if (this.complete()) setTimeout(() => { sfx.chime(); sayQueue(t('mk.allgot')); }, 500);
+      return 'ok';
     } else if (need) {
       sfx.boing(); say(t('mk.enough'));
-      this.app.ui.bubble(L.group, '👍', 'mk.enough', 2.2);
+      if (!quiet) this.app.ui.bubble(L.group, '👍', 'mk.enough', 2.2);
+      return 'enough';
     } else {
       sfx.boing(); say(t('gro.' + id) + '? ' + t('mk.notlist'));
-      this.app.ui.bubble(L.group, '📝', 'mk.notlist', 2.4);
+      if (!quiet) this.app.ui.bubble(L.group, '📝', 'mk.notlist', 2.4);
+      return 'notlist';
     }
   }
 
