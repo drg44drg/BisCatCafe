@@ -72,7 +72,7 @@ export class Cat {
     this.planner = planner;        // (from, to) => Wegpunkte
     this.group = new THREE.Group();
     this.rig = new THREE.Group(); this.group.add(this.rig);
-    this.needs = { food: rand(0.2, 0.6), water: rand(0.3, 0.7), play: rand(0.1, 0.5), cuddle: rand(0.2, 0.6) };
+    this.needs = { food: rand(0.15, 0.45), water: rand(0.15, 0.45), play: rand(0.1, 0.4), cuddle: rand(0.15, 0.45) }; // alle starten bei 0 Herzen
     this.state = 'idle'; this.stateT = rand(1, 3);
     this.path = []; this.onArrive = null; this.speed = 1.6;
     this.facing = rand(0, 6); this.targetFacing = this.facing;
@@ -164,8 +164,9 @@ export class Cat {
   get position() { return this.group.position; }
 
   happiness() {
+    // 0 Herzen am Anfang, jede erfüllte Bitte bringt ein Herz dazu (höchstens 3)
     const full = NEEDS.filter(n => this.needs[n] > 0.5).length;
-    return full >= 4 ? 3 : full >= 2 ? 2 : 1;
+    return Math.min(3, full);
   }
   wish() {
     let best = null, v = 0.45;
@@ -176,6 +177,7 @@ export class Cat {
 
   goTo(x, z, cb, speed = 1.6) {
     this.speed = speed;
+    this.goingPerch = null; // ein neuer Weg hebt eine Kratzbaum-Reservierung auf
     const from = this.position;
     this.path = this.planner ? this.planner(from, new THREE.Vector3(x, 0, z)) : [new THREE.Vector3(x, 0, z)];
     this.onArrive = cb || null;

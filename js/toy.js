@@ -116,3 +116,14 @@ export function angleLerp(a, b, t) {
   while (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 }
+
+// Drei Antworten zum Antippen. Die richtige steht mal links, mal in der
+// Mitte, mal rechts (nie immer an derselben Stelle).
+export function answerChoices(total) {
+  let pos = Math.floor(Math.random() * 3);
+  if (total - pos < 1) pos = total - 1;          // keine 0 oder Minuszahlen
+  const step = Math.random() < 0.5 ? 1 : 2;
+  const out = [0, 1, 2].map(i => total + (i - pos) * step);
+  if (out[0] < 1) return [0, 1, 2].map(i => total + (i - pos));
+  return out;
+}

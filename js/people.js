@@ -155,6 +155,21 @@ export class Person {
 
   faceTowards(x, z) { this.targetFacing = Math.atan2(x - this.position.x, z - this.position.z); }
 
+  // Einkaufskorb in der Hand (nach dem Einkaufen bis in die Café-Küche)
+  setBasket(on) {
+    if (on && !this.basket) {
+      const k = new THREE.Group();
+      const body = cyl(0.24, 0.19, 0.26, '#c98b4a', 16); at(body, 0, -0.13, 0); k.add(body);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 6, 18), mat('#a8692f')); rim.rotation.x = Math.PI / 2; k.add(rim);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 16, Math.PI), mat('#a8692f')); at(handle, 0, 0, 0); k.add(handle);
+      [['#e8463c', -0.08, 0.04], ['#ffd23f', 0.09, 0.02], ['#45b860', 0, -0.08]].forEach(([c, x, z]) => { const f = sphere(0.09, c); at(f, x, 0.04, z); k.add(f); });
+      const bread = rbox(0.12, 0.1, 0.28, '#d9a35a', 0.04); bread.rotation.x = -0.6; at(bread, 0.04, 0.1, 0.05); k.add(bread);
+      k.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      k.scale.setScalar(1.3); at(k, 0, -0.9, 0.05);
+      this.arms[0].add(k); this.basket = k;
+    }
+    if (this.basket) this.basket.visible = !!on;
+  }
   setPose(p) { this.pose = p; this.tray.visible = p === 'tray'; }
   lookAround(dur = 2.2) { this.lookTimer = dur; this.lookDur = dur; }
   wave(dur = 1.5) { this.waveTimer = dur; }

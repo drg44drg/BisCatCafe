@@ -4,8 +4,8 @@
 // Lebensmittelladen nicht reicht, schenkt die Verkäuferin den Rest.
 import { GROCERY, CATSHOP, COLLAR_COLORS, CAT_NAMES } from './data.js';
 import { t, wordEl, coinsText, fill, has } from './i18n.js';
-import { sfx, say } from './audio.js';
-import { pick } from './toy.js';
+import { sfx, say, sayQueue } from './audio.js';
+import { pick, answerChoices } from './toy.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -39,7 +39,7 @@ export function openGrocery(ui, app, onDone) {
   const keeper = h('div', 'keeper', '<span class="keeper-face">👩🏽‍🦱</span>');
   const keeperSay = h('div', 'keeper-say');
   keeper.appendChild(keeperSay);
-  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); say(t(key) + extra); };
+  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); sayQueue(t(key) + extra); };
 
   const left = h('div', 'shop-left');
   left.appendChild(keeper);
@@ -105,9 +105,7 @@ export function openGrocery(ui, app, onDone) {
     if (p.level === 'big' && list.length > 1) {
       const sum = h('div', 'sum', list.map(o => o.qty).join(' + ') + ' = <b>?</b>');
       const choices = h('div', 'choices');
-      const opts = new Set([total]);
-      while (opts.size < 3) { const v = total + pick([-2, -1, 1, 2]); if (v > 0) opts.add(v); }
-      [...opts].sort((a, b) => a - b).forEach(v => {
+      answerChoices(total).forEach(v => {
         const b = h('button', 'choice', String(v));
         onTap(b, () => {
           if (v !== total) { sfx.boing(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); return; }
@@ -138,7 +136,7 @@ export function openGrocery(ui, app, onDone) {
           c.classList.add('got');
           slots[paid].classList.add('on'); slots[paid].textContent = '★';
           paid++;
-          sfx.coin(paid); say(t('num.' + paid));
+          sfx.coin(paid); sayQueue(t('num.' + paid));
           if (paid === own) setTimeout(paid < total ? gift : finish, 600);
         });
         purse.appendChild(c);
@@ -156,10 +154,13 @@ export function openGrocery(ui, app, onDone) {
       p.coins -= own;
       ui.setCoins(p.coins);
       p.shopping = null;
-      p.stock = 1 + Math.floor(Math.random() * 3);
+      // Der Vorrat ist erst voll, wenn der Korb in der Café-Küche ausgepackt ist.
+      p.basket = 1 + Math.floor(Math.random() * 3);
       app.saveProfile();
+      app.party?.leader.setBasket(true);
       ui.shoppingHud(null);
       talk('shop.thanks');
+      sayQueue(t('shop.basket'));
       ui.confetti(keeper, ['🛍️', '⭐', '💖']);
       setTimeout(() => { ui.closeModal(); onDone && onDone(); }, 1800);
     }

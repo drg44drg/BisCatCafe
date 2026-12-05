@@ -133,8 +133,31 @@ function utter(text, lang, rate, pitch) {
 
 export function say(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
   if (!enabled || !('speechSynthesis' in window) || !text) return;
+  sayQueue.list = []; sayQueue.busy = false; sayQueue.token = (sayQueue.token || 0) + 1;
   speechSynthesis.cancel();
   speechSynthesis.speak(utter(text, lang || speechLang(), rate, pitch));
+}
+
+// Hinten anstellen statt abbrechen: zum Mitzählen (eins, zwei, drei …) und für das Ergebnis danach.
+// Jede Ansage wird ganz zu Ende gesprochen, auch wenn schnell getippt wird.
+export function sayQueue(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
+  if (!enabled || !('speechSynthesis' in window) || !text) return;
+  sayQueue.list = sayQueue.list || [];
+  sayQueue.list.push({ text, lang: lang || speechLang(), rate, pitch });
+  if (!sayQueue.busy) sayQueueNext(sayQueue.token || 0);
+}
+function sayQueueNext(token) {
+  if (token !== (sayQueue.token || 0)) return;
+  const item = sayQueue.list.shift();
+  if (!item) { sayQueue.busy = false; return; }
+  sayQueue.busy = true;
+  const u = utter(item.text, item.lang, item.rate, item.pitch);
+  let fired = false;
+  const go = () => { if (fired) return; fired = true; clearTimeout(guard); setTimeout(() => sayQueueNext(token), 80); };
+  // falls iOS das Ende verschluckt: nach einer großzügigen Zeit trotzdem weiter
+  const guard = setTimeout(go, 1500 + item.text.length * 120);
+  u.onend = go; u.onerror = go;
+  speechSynthesis.speak(u);
 }
 
 // Mehrere Zeilen nacheinander vorlesen; onLine(i) beim Start jeder Zeile.

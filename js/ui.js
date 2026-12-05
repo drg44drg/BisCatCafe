@@ -1,9 +1,9 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
 import * as THREE from './vendor/three.module.min.js';
 import { raw, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
-import { sfx, say } from './audio.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES } from './data.js';
-import { iconHTML, pick } from './toy.js';
+import { sfx, say, sayQueue } from './audio.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, APP_VERSION } from './data.js';
+import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 import { listNote, listSentence } from './shops.js';
 
@@ -274,7 +274,7 @@ export class UI {
           if (c.classList.contains('got')) return;
           c.classList.add('got'); n++;
           counter.textContent = n; counter.classList.remove('bump'); void counter.offsetWidth; counter.classList.add('bump');
-          sfx.coin(n); say(t('num.' + n));
+          sfx.coin(n); sayQueue(t('num.' + n));
           if (n === total) finish(total);
         });
         coins.appendChild(c);
@@ -294,15 +294,13 @@ export class UI {
         if (i < units.length - 1) lines.appendChild(h('div', 'plus', '+'));
       });
       const sum = h('div', 'sum', prices.join(' + ') + ' = <b>?</b>');
-      const opts = new Set([total]);
-      while (opts.size < 3) { const v = total + pick([-2, -1, 1, 2]); if (v > 0) opts.add(v); }
       const choices = h('div', 'choices');
-      [...opts].sort((a, b) => a - b).forEach(v => {
+      answerChoices(total).forEach(v => {
         const b = h('button', 'choice', String(v));
         onTap(b, () => {
           if (v === total) {
             sum.innerHTML = prices.join(' + ') + ` = <b>${total}</b>`;
-            b.classList.add('right'); sfx.chime(); say(`${prices.join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`);
+            b.classList.add('right'); sfx.chime(); sayQueue(`${prices.join(' ' + t('pay.plus') + ' ')} ${t('pay.is')} ${t('num.' + total)}!`);
             choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
             setTimeout(() => finish(total), 900);
           } else {
@@ -319,7 +317,7 @@ export class UI {
     }
     const finish = (n) => {
       setTimeout(() => {
-        say(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
+        sayQueue(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
         this.closeModal();
         this.flyCoins(n);
         onDone(n);
@@ -516,6 +514,7 @@ export class UI {
     home.appendChild(wordEl('menu.home', { cls: 'small' }));
     onTap(home, () => { this.closeModal(); app.toProfiles(); });
     box.appendChild(home);
+    box.appendChild(h('div', 'version', 'Version ' + APP_VERSION));
     box.appendChild(this.closeBtn());
     this.openModal(box, 'center');
   }
@@ -541,7 +540,7 @@ export class UI {
     const grid = h('div', 'profile-grid');
     profiles.forEach(p => {
       const tile = h('div', 'profile-tile');
-      tile.innerHTML = `<img src="${p.portrait || ''}" alt=""><div class="pname">${escapeHTML(p.name)}</div><div class="pcoins">★ ${p.coins}</div>`;
+      tile.innerHTML = `<img src="${p.portrait || ''}" alt=""><div class="pname">${escapeHTML(displayName(p))}</div><div class="pcoins">★ ${p.coins}</div>`;
       const edit = h('button', 'edit-btn', '✏️');
       onTap(edit, () => { sfx.tap(); onEdit(p); });
       tile.appendChild(edit);
@@ -554,6 +553,7 @@ export class UI {
     grid.appendChild(add);
     scr.appendChild(grid);
     const lr = this.langRow(); lr.classList.add('lang-corner'); scr.appendChild(lr);
+    scr.appendChild(h('div', 'version corner', 'Version ' + APP_VERSION));
     this.showScreen('profiles');
   }
 
@@ -591,6 +591,16 @@ export class UI {
     input.addEventListener('input', () => { p.name = input.value; });
     nameRow.append(nameLbl, input);
     left.appendChild(nameRow);
+    // Bei Paaren bekommt die zweite Figur einen eigenen Namen
+    const nameRow2 = h('div', 'name-row');
+    const nameLbl2 = h('span', 'name-lbl'); nameLbl2.appendChild(wordEl('menu.name2', { cls: 'small' }));
+    const input2 = h('input', 'name-input'); input2.type = 'text'; input2.maxLength = 14; input2.value = p.name2 || ''; input2.placeholder = '…';
+    input2.autocomplete = 'off'; input2.setAttribute('autocapitalize', 'words');
+    input2.addEventListener('input', () => { p.name2 = input2.value; });
+    nameRow2.append(nameLbl2, input2);
+    left.appendChild(nameRow2);
+    const showName2 = () => { nameRow2.style.display = FIGURES.find(f => f.id === p.figure).members.length > 1 ? '' : 'none'; };
+    showName2();
 
     const right = h('div', 'create-right');
     const t1 = h('div', 'section-title'); t1.appendChild(wordEl('menu.choose')); right.appendChild(t1);
@@ -603,7 +613,7 @@ export class UI {
         p.figure = f.id; member = 0; ensureColors();
         figGrid.querySelectorAll('.fig-btn').forEach(x => x.classList.remove('on')); b.classList.add('on');
         sfx.pop(); say(t('fig.' + f.id));
-        renderColors(); preview.set(p);
+        renderColors(); preview.set(p); showName2();
       });
       figGrid.appendChild(b);
     });
@@ -682,6 +692,12 @@ export class UI {
     this.showScreen('create');
     preview.set(p);
   }
+}
+
+// "Maus & Lina" bei Paaren
+export function displayName(p) {
+  const two = FIGURES.find(f => f.id === p.figure)?.members.length > 1;
+  return two && p.name2 && p.name2.trim() ? `${p.name} & ${p.name2.trim()}` : p.name;
 }
 
 function escapeHTML(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }

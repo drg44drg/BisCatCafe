@@ -42,6 +42,7 @@ export function newProfile() {
     owned: {},         // gekaufte Sachen aus dem Katzenladen
     treats: 0,         // Leckerlis
     shopping: null,    // Einkaufszettel, wenn der Vorrat leer ist
+    basket: null,      // gekaufter Vorrat im Korb, bis er in der Café-Küche ausgepackt ist
     portrait: null,
   };
 }

@@ -28,6 +28,27 @@ const PLAIN_HOUSES = [
 ];
 const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' } };
 
+// Ampelmännchen auf schwarzem Grund (weiß, wird über die Materialfarbe rot/grün)
+function pedTexture(walking) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128);
+  g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 15;
+  g.beginPath(); g.arc(64, 24, 13, 0, Math.PI * 2); g.fill();
+  const line = (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  if (walking) {
+    line(62, 44, 58, 78);            // Körper
+    line(60, 50, 84, 66); line(60, 50, 38, 64);   // Arme
+    line(58, 78, 82, 112); line(58, 78, 38, 110); // Beine im Schritt
+  } else {
+    g.lineWidth = 20; line(64, 46, 64, 80);
+    g.lineWidth = 13; line(52, 50, 46, 82); line(76, 50, 82, 82);
+    line(56, 82, 56, 114); line(72, 82, 72, 114);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class Street {
   constructor(app) {
     this.app = app;
@@ -117,7 +138,7 @@ export class Street {
         for (let k = -1; k <= 1; k += 0.25) { const rail = cyl(0.03, 0.03, 0.8, '#3e4a5e', 6); at(rail, wx + k, y - 0.6, 1.0); g.add(rail); }
         const hand = rbox(2.2, 0.06, 0.06, '#3e4a5e', 0.02); at(hand, wx, y - 0.2, 1.0); g.add(hand);
         for (let i = -1; i <= 1; i++) { const f2 = sphere(0.18, pick(['#ff5d8f', '#ffd23f', '#e8463c'])); at(f2, wx + i * 0.6, y - 0.85, 0.75); g.add(f2); }
-      } else if (!inErker && (f + wx + x) % 4 === 0) {
+      } else if (!inErker && !(shop && f === 0) && (f + wx + x) % 4 === 0) { // nicht vor dem Ladenschild
         const box = rbox(1.4, 0.28, 0.4, '#a0603a', 0.06); at(box, wx, y - 1.05, 0.25); g.add(box);
         for (let i = -1; i <= 1; i++) { const f2 = sphere(0.15, pick(['#ff5d8f', '#ffd23f', '#ff8f3c', '#e8463c'])); at(f2, wx + i * 0.42, y - 0.82, 0.3); g.add(f2); }
       }
@@ -183,14 +204,18 @@ export class Street {
       const car = {};
       [['red', 4.1], ['yellow', 3.7], ['green', 3.3]].forEach(([c, y]) => {
         const m = new THREE.MeshStandardMaterial({ color: '#333', emissive: '#000', roughness: 0.3 });
-        const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), m); at(l, px, y, pz + 0.2 * side); s.add(l); car[c] = m;
+        // Die Autoampel schaut zu den Autos (zur Seite), nicht zum Gehweg.
+        // So sieht man von vorne nur die Fußgängerampel und verwechselt nichts.
+        const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8), m); l.scale.x = 0.45; at(l, px - 0.26 * side, y, pz); s.add(l); car[c] = m;
       });
       // Fußgängerampel
-      const pbox = rbox(0.45, 0.9, 0.35, '#2e3240', 0.1); at(pbox, px, 2.2, pz); s.add(pbox);
+      // Fußgängerampel: groß, mit Männchen (rot steht, grün läuft), damit Kinder sofort sehen, welche für sie gilt
+      const pbox = rbox(0.62, 1.2, 0.35, '#2e3240', 0.1); at(pbox, px, 2.2, pz); s.add(pbox);
       const ped = {};
-      [['red', 2.42], ['green', 1.98]].forEach(([c, y]) => {
-        const m = new THREE.MeshStandardMaterial({ color: '#333', emissive: '#000', roughness: 0.3 });
-        const l = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.05), m); at(l, px, y, pz + 0.19 * side); s.add(l); ped[c] = m;
+      [['red', 2.5], ['green', 1.92]].forEach(([c, y]) => {
+        const tex = pedTexture(c === 'green');
+        const m = new THREE.MeshStandardMaterial({ color: '#333', map: tex, emissive: '#000', emissiveMap: tex, roughness: 0.3 });
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.05), m); at(l, px, y, pz + 0.19 * side); s.add(l); ped[c] = m;
       });
       // Drückknopf
       const btn = rbox(0.2, 0.3, 0.15, '#ffd23f', 0.05); at(btn, px, 1.1, pz + 0.12 * side); s.add(btn);
@@ -334,21 +359,30 @@ export class Street {
       setTimeout(() => this.party.leader.wave(), 600);
     }
     this.party.members.forEach(m => m.setPose('stand'));
-    // Schilder über den Türen
-    for (const s of SHOPS) {
-      const anchor = new THREE.Object3D(); anchor.position.set(s.door.x, 3.9, -5.4); this.scene.add(anchor);
-      const el = app.ui.signLabel(s.icon, s.sign, () => this.goShop(s));
-      s.labelEl = el;
-      this.labels.push(app.labels.add(el, anchor));
-    }
+    this.party.leader.setBasket(!!app.profile?.basket);
+    // Die Ladennamen stehen schon an der Fassade; schwebend nur noch ein kleiner Zettel-Hinweis
+    // über dem Lebensmittelladen, solange ein Einkaufszettel offen ist.
+    const g = SHOPS.find(s => s.id === 'grocery');
+    const anchor = new THREE.Object3D(); anchor.position.set(g.x + 2.7, 5.0, -5.2); this.scene.add(anchor);
+    const el = document.createElement('div'); el.className = 'shop-hint'; el.textContent = '📝';
+    el.addEventListener('pointerup', e => { e.stopPropagation(); this.goShop(g); });
+    this.hintEl = el;
+    this.labels.push(app.labels.add(el, anchor));
+    // Mit vollem Korb: Hinweis über dem Café
+    const c = SHOPS.find(s => s.id === 'cafe');
+    const cAnchor = new THREE.Object3D(); cAnchor.position.set(c.door.x, 5.3, -5.2); this.scene.add(cAnchor);
+    const cel = document.createElement('div'); cel.className = 'shop-hint'; cel.textContent = '🧺';
+    cel.addEventListener('pointerup', e => { e.stopPropagation(); this.goShop(c); });
+    this.basketHintEl = cel;
+    this.labels.push(app.labels.add(cel, cAnchor));
     this.refreshSigns();
     for (let i = 0; i < 3; i++) this.spawnVehicleAtRandom();
     this.camX = this.party.leader.position.x;
   }
   // Lebensmittel-Schild hüpft, solange ein Einkaufszettel offen ist
   refreshSigns() {
-    const g = SHOPS.find(s => s.id === 'grocery');
-    g.labelEl?.classList.toggle('pulse', !!this.app.profile?.shopping);
+    this.hintEl?.classList.toggle('show', !!this.app.profile?.shopping);
+    this.basketHintEl?.classList.toggle('show', !!this.app.profile?.basket);
   }
   spawnVehicleAtRandom() { this.spawnVehicle(); const v = this.vehicles[this.vehicles.length - 1]; v.x = rand(X_MIN, X_MAX); if (Math.abs(v.x - ZEBRA_X) < 6) v.x += 12; v.group.position.x = v.x; }
 
@@ -421,7 +455,7 @@ export class Street {
       this.pedLight = 'green'; this.updateLights();
       if (c.timerEl) {
         c.timerEl.innerHTML = '<span class="pt-light green"></span><span class="pt-num go">🚶</span>';
-        const tm = c.timer; setTimeout(() => tm.remove(), 2500);
+
       }
       c.phase = 'go';
       sfx.chime();
@@ -431,6 +465,7 @@ export class Street {
         this.party.leader.walkTo([new THREE.Vector3(ZEBRA_X, 0, c.otherZ)], () => {
           c.phase = 'done';
           this.pedLight = 'red'; this.updateLights();
+          c.timer?.remove();
           setTimeout(() => { if (!this.crossing || this.crossing.phase === 'done') { this.carLight = 'green'; this.updateLights(); } }, 1200);
           c.then && c.then();
         });
@@ -443,6 +478,7 @@ export class Street {
   goShop(shop) {
     if (this.crossing && this.crossing.phase !== 'done') return;
     sfx.tap();
+    say(t(shop.sign)); // Ladenname vorlesen, wenn man die Fassade antippt
     this.walkPlayerTo(shop.door.x, FAR_Z + 0.2, () => {
       const L = this.party.leader;
       L.faceTowards(shop.door.x, -10);

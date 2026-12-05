@@ -38,6 +38,8 @@ export class Cafe {
     this.buildTables();
     this.buildPlayCorner();
     this.buildReadingCorner();
+    this.collectWalls();
+    this.yaw = 0; this.yawTarget = 0;
   }
 
   buildReadingCorner() {
@@ -333,6 +335,7 @@ export class Cafe {
     this.scene.add(this.party.group);
     this.party.placeAt(DOOR_SPOT.x, DOOR_SPOT.z, Math.PI / 2);
     this.party.members.forEach(m => m.setPose('stand'));
+    this.party.leader.setBasket(!!app.profile.basket);
     this.party.leader.body.add(this.rod); at(this.rod, 0.4, 0.9, 0);
     this.rod.visible = false;
     // Katzen: Biscat und Eva sind immer da, dazu Lieblingskatzen und
@@ -365,11 +368,20 @@ export class Cafe {
     this.tray = []; this.updateTrayVisual();
     this.guests = []; this.guestTimer = 1.2; this.trayGuest = null;
     this.applyDecor();
+    this.rotEl = document.createElement('div'); this.rotEl.className = 'rot-btns';
+    for (const [dir, ic] of [[1, '↺'], [-1, '↻']]) {
+      const b = document.createElement('button'); b.className = 'round-btn rot'; b.textContent = ic;
+      b.addEventListener('click', (e) => { e.stopPropagation(); this.turn(dir); });
+      this.rotEl.appendChild(b);
+    }
+    document.body.appendChild(this.rotEl);
     this.checkStock(true);
     this.saveT = 0;
   }
 
   exit() {
+    this.rotEl?.remove();
+    this.cats.forEach(c => { c.perch = null; c.goingPerch = null; c.hop = null; c.perchY = 0; });
     if (this.reading) this.stopReading();
     this.saveCats();
     this.labels.forEach(l => l.remove()); this.labels = [];
@@ -423,6 +435,7 @@ export class Cafe {
     this.walk(KITCHEN_SPOT.x, KITCHEN_SPOT.z, () => {
       const L = this.party.leader; L.faceTowards(KITCHEN_SPOT.x, -8);
       if (this.tray.length) return;
+      if (this.app.profile.basket) return this.unpackBasket();
       const g = this.guests.find(x => x.state === 'waiting');
       if (!g) {
         if (this.app.profile.shopping) { this.app.ui.bubble(L.group, '📝', 'shop.empty', 2.6); say(t('shop.empty')); return; }
@@ -438,6 +451,18 @@ export class Cafe {
         this.walk(g.table.serve.x, g.table.serve.z, () => this.tapGuest(g));
       });
     });
+  }
+
+  // Korb in der Küche auspacken: jetzt ist der Vorrat wieder voll
+  unpackBasket() {
+    const p = this.app.profile, L = this.party.leader;
+    p.stock = p.basket; p.basket = null;
+    this.app.saveProfile();
+    L.setBasket(false);
+    sfx.coin && sfx.coin(2);
+    this.app.ui.bubble(L.group, '🧺', 'shop.unpacked', 3);
+    say(t('shop.unpacked'));
+    this.app.ui.shoppingHud(null);
   }
 
   updateTrayVisual() {
@@ -479,7 +504,7 @@ export class Cafe {
   checkStock(entering = false) {
     const p = this.app.profile;
     if (p.stock === undefined) p.stock = 1 + Math.floor(Math.random() * 3);
-    if (p.stock <= 0 && !p.shopping && !this.guests.length) {
+    if (p.stock <= 0 && !p.shopping && !p.basket && !this.guests.length) {
       p.shopping = makeShoppingList(p.level);
       this.app.saveProfile();
       this.app.ui.shoppingHud(p.shopping);
@@ -638,6 +663,7 @@ export class Cafe {
 
   tapCat(cat) {
     if (this.busy) return;
+    if (cat.perch && !cat.hop) { cat.animCb = null; cat.anim = null; cat.state = 'idle'; this.leavePerch(cat); }
     sfx.meow();
     const h = cat.happiness();
     const w = cat.wish();
@@ -651,6 +677,7 @@ export class Cafe {
   }
 
   catAction(cat, action) {
+    if (cat.perch) { this.leavePerch(cat, () => this.catAction(cat, action)); return; }
     const L = this.party.leader;
     this.busy = true; cat.busy = true;
     const done = (need) => {
@@ -776,7 +803,7 @@ export class Cafe {
         const L = c.heldBy; const a = L.facing;
         c.group.position.set(L.position.x + Math.sin(a) * 0.5, 0.55 + 0.25 * L.scale, L.position.z + Math.cos(a) * 0.5);
         c.group.rotation.y = a + Math.PI / 2;
-      } else c.group.position.y = 0;
+      } else c.group.position.y = c.perchY || 0;
     }
     if (this.cuddleCat) {
       this.cuddleT -= dt;
@@ -804,7 +831,9 @@ export class Cafe {
       const L = this.party.leader;
       const g = this.tray.length ? this.trayGuest : this.guests.find(x => x.state === 'waiting');
       let show = false;
-      if (g && g.state === 'waiting' && !this.busy && !this.reading && !this.app.ui.isOpen()) {
+      if (this.app.profile.basket && !this.busy && !this.app.ui.isOpen() && L.position.distanceTo(KITCHEN_SPOT) > 0.8) {
+        this.hintAnchor.position.set(-6, 1.5, -5.0); show = true; // Korb in die Küche bringen
+      } else if (g && g.state === 'waiting' && !this.busy && !this.reading && !this.app.ui.isOpen()) {
         if (!this.tray.length && L.position.distanceTo(KITCHEN_SPOT) > 0.8) { this.hintAnchor.position.set(-6, 1.5, -5.0); show = true; }
         else if (this.tray.length && !L.moving) { g.person.group.getWorldPosition(this.hintAnchor.position); this.hintAnchor.position.y = 0.6; this.hintAnchor.position.x -= 0.9; show = true; }
       }
@@ -815,11 +844,105 @@ export class Cafe {
     if (this.tagT > 1) { this.tagT = 0; this.cats.forEach(c => this.app.ui.refreshCatTag(c)); }
     this.saveT += dt;
     if (this.saveT > 15) { this.saveT = 0; this.saveCats(); }
-    // Kamera
+    this.updatePerches(dt);
+    this.updateCamera(dt);
+  }
+
+  // ---------- Kamera: drehbar, Wände klappen weg ----------
+  rotate(dx) {
+    this.yawTarget = clamp(this.yawTarget - dx * 0.006, -1.25, 1.65);
+  }
+  turn(dir) { this.yawTarget = clamp(this.yawTarget + dir * 0.6, -1.25, 1.65); sfx.tap(); }
+
+  updateCamera(dt) {
     const aspect = this.camera.aspect;
-    const k = aspect < 0.8 ? 2.3 : aspect < 1.2 ? 1.7 : aspect < 1.5 ? 1.32 : 1.15;
-    this.camera.position.set(0, 14.5 * k, 13.5 * k);
+    const portrait = aspect < 0.85;
+    // Hochkant: von der Seite schauen, dann passt der lange Raum besser
+    if (portrait !== this.wasPortrait) { this.wasPortrait = portrait; this.yawTarget = portrait ? Math.PI / 2 : 0; this.yaw = this.yawTarget; }
+    this.yaw += (this.yawTarget - this.yaw) * clamp(dt * 6, 0, 1);
+    const ya = this.yaw;
+    // Wie breit der Raum gerade auf dem Bild wirkt
+    const span = Math.abs(Math.cos(ya)) * 20 + Math.abs(Math.sin(ya)) * 14;
+    const baseK = aspect < 0.8 ? 2.3 : aspect < 1.2 ? 1.7 : aspect < 1.5 ? 1.32 : aspect > 1.9 ? 1.08 : 1.15;
+    const k = Math.max(baseK * span / 20, portrait ? 1.8 : 1.0);
+    this.camera.position.set(Math.sin(ya) * 13.5 * k, 14.5 * k, -0.3 + Math.cos(ya) * 13.5 * k);
     this.camera.lookAt(0, 0.5, -0.3);
+    // Seitenwand ausblenden, wenn die Kamera dahinter steht
+    const cx = this.camera.position.x;
+    const showL = cx > -7, showR = cx < 7;
+    if (showL !== this.showL) { this.showL = showL; this.wallL.forEach(o => { o.visible = showL; }); }
+    if (showR !== this.showR) { this.showR = showR; this.wallR.forEach(o => { o.visible = showR; }); }
+  }
+
+  collectWalls() {
+    this.wallL = []; this.wallR = [];
+    for (const o of this.scene.children) {
+      if (!o.isMesh) continue;
+      if (o.position.x <= ROOM.x0 + 0.4) this.wallL.push(o);
+      else if (o.position.x >= ROOM.x1 - 0.3) this.wallR.push(o);
+    }
+  }
+
+  // ---------- Katzen klettern auf den Kratzbaum ----------
+  perchSpots() {
+    if (this._spots && this._spotsTree === !!this.decor?.tree) return this._spots;
+    this._spotsTree = !!this.decor?.tree;
+    const spots = this._spots = [
+      { base: new THREE.Vector3(-7.0, 0, -1.6), at: new THREE.Vector3(-8.4, 1.58, -3.0), face: 0.6 },
+      { base: new THREE.Vector3(-6.6, 0, -2.0), at: new THREE.Vector3(-7.2, 2.72, -2.4), face: 0.9 },
+    ];
+    if (this.decor?.tree) {
+      spots.push({ base: new THREE.Vector3(-0.2, 0, -3.0), at: new THREE.Vector3(-1.0, 3.05, -3.8), face: 0.3 });
+      spots.push({ base: new THREE.Vector3(0.0, 0, -3.4), at: new THREE.Vector3(-0.55, 1.15, -3.7), face: 0.5 });
+    }
+    return spots;
+  }
+
+  updatePerches(dt) {
+    this.perchT = (this.perchT ?? 6) - dt;
+    if (this.perchT <= 0) {
+      this.perchT = rand(7, 14);
+      const spots = this.perchSpots().filter(sp => !this.cats.some(c => c.perch === sp || c.goingPerch === sp));
+      const cat = pick(this.cats.filter(c => !c.busy && !c.held && !c.perch && !c.goingPerch && c.state !== 'walk'));
+      if (cat && spots.length && this.cats.filter(c => c.perch).length < 3) {
+        const sp = pick(spots);
+        cat.goTo(sp.base.x, sp.base.z, () => {
+          if (cat.goingPerch !== sp) return;
+          cat.goingPerch = null;
+          if (cat.busy || cat.held) return;
+          cat.perch = sp; cat.busy = true;
+          cat.hop = { from: cat.position.clone(), to: sp.at.clone(), t: 0, up: true };
+          cat.faceTowards(sp.at.x, sp.at.z);
+        }, 1.8);
+        if (cat.state === 'walk') cat.goingPerch = sp;
+      }
+    }
+    for (const c of this.cats) {
+      if (c.hop) {
+        const h = c.hop; h.t += dt / 0.7;
+        const p = Math.min(1, h.t);
+        c.position.x = h.from.x + (h.to.x - h.from.x) * p;
+        c.position.z = h.from.z + (h.to.z - h.from.z) * p;
+        c.perchY = h.from.y + (h.to.y - h.from.y) * p + Math.sin(p * Math.PI) * 0.9;
+        if (p >= 1) {
+          c.hop = null; c.perchY = h.to.y;
+          if (h.up) {
+            c.targetFacing = c.perch.face;
+            c.play(Math.random() < 0.5 ? 'sleep' : 'sit', rand(10, 20), () => this.leavePerch(c));
+            sfx.meow();
+          } else { c.perch = null; c.busy = false; c.perchY = 0; c.stateT = rand(1, 3); }
+        }
+      }
+    }
+  }
+
+  leavePerch(c, cb) {
+    if (c.hop && !c.hop.up) { if (cb) setTimeout(cb, 750); return; }
+    if (!c.perch) { cb && cb(); return; }
+    c.anim = null; c.animCb = null; c.state = 'idle';
+    const sp = c.perch;
+    c.hop = { from: new THREE.Vector3(c.position.x, c.perchY || 0, c.position.z), to: new THREE.Vector3(sp.base.x, 0, sp.base.z), t: 0, up: false };
+    if (cb) setTimeout(cb, 750);
   }
 }
 
