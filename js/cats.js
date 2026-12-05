@@ -2,12 +2,14 @@
 // Bewegung und kleine Animationen.
 import * as THREE from './vendor/three.module.min.js';
 import { sphere, cyl, mat, at, rbox, angleLerp, clamp, rand, pick } from './toy.js';
-import { FIXED_COATS, NAMED_COATS, RANDOM_COATS, EYE_COLORS } from './data.js';
+import { sfx } from './audio.js';
+import { FIXED_COATS, NAMED_COATS, RANDOM_COATS, EYE_COLORS, DOG_COATS, isDog } from './data.js';
 
 export const NEEDS = ['food', 'water', 'play', 'cuddle'];
 export const NEED_ICON = { food: '🥫', water: '💧', play: '🧶', cuddle: '🤗' };
 
 export function coatFor(name, seed = Math.random()) {
+  if (isDog(name)) { const d = DOG_COATS[name]; return { dog: true, white: '#fbf8f3', nose: '#2b2b30', eyes: '#5a3a2a', stripe: d.spots || d.ear, pattern: d.spots ? 'spots' : 'plain', whiteChest: !!d.chest, ...d }; }
   if (FIXED_COATS[name]) return FIXED_COATS[name];
   const n = NAMED_COATS[name];
   if (n) return {
@@ -77,7 +79,9 @@ export class Cat {
     this.path = []; this.onArrive = null; this.speed = 1.6;
     this.facing = rand(0, 6); this.targetFacing = this.facing;
     this.walkT = 0; this.anim = null; this.animT = 0; this.animDur = 0; this.busy = false;
+    this.dog = !!coat?.dog;
     this.build();
+    if (this.dog) this.dogify();
   }
 
   build() {
@@ -147,6 +151,30 @@ export class Cat {
     }
     r.traverse(o => { if (o.isMesh || o.isLine) o.userData.cat = this; });
   }
+
+  // Aus der Katze wird ein Hund: längere Schnauze, Schlappohren, keine Schnurrhaare, etwas größer
+  dogify() {
+    const C = this.coat, h = this.head;
+    for (const o of [...h.children]) { if (o.isLine) h.remove(o); else if (o.isGroup && o !== this.eyes[0] && o !== this.eyes[1]) h.remove(o); }
+    // Schnauze nach vorne
+    const snout = rbox(0.2, 0.16, 0.22, C.chest || C.base, 0.07); at(snout, 0, -0.07, 0.27); h.add(snout);
+    const nose = sphere(0.055, '#2b2b30', 12, 8); at(nose, 0, -0.02, 0.39); h.add(nose);
+    const tongue = rbox(0.07, 0.02, 0.08, '#ff8fb0', 0.01); at(tongue, 0, -0.15, 0.32); h.add(tongue);
+    // Schlappohren
+    this.ears = [];
+    for (const s of [-1, 1]) {
+      const ear = new THREE.Group(); at(ear, s * 0.2, 0.12, 0); ear.rotation.z = s * 0.25;
+      const e = sphere(0.1, C.ear || C.base, 12, 8); e.scale.set(0.6, 1.5, 0.9); at(e, 0, -0.1, 0); ear.add(e);
+      h.add(ear); this.ears.push(ear);
+    }
+    if (C.fluffy) for (let i = 0; i < 6; i++) { const f = sphere(0.1, C.base, 8, 6); at(f, Math.cos(i) * 0.15, 0.12 + (i % 2) * 0.05, Math.sin(i) * 0.1 - 0.05); h.add(f); }
+    this.rig.scale.setScalar(1.12);
+    // kürzerer, wedelnder Schwanz
+    this.tail.slice(4).forEach(s => { s.visible = false; });
+    this.rig.traverse(o => { if (o.isMesh || o.isLine) o.userData.cat = this; });
+  }
+
+  voice() { (this.dog ? sfx.woof : sfx.meow)(); }
 
   // Halsband aus dem Katzenladen
   setCollar(color) {

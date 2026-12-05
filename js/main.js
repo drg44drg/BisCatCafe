@@ -19,6 +19,7 @@ import { Eisdiele } from './eisdiele.js';
 import { Park } from './park.js';
 import { Fahrt } from './fahrt.js';
 import { Bauernhof } from './bauernhof.js';
+import { Hundeschule } from './hundeschule.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -261,6 +262,7 @@ function startGame(p) {
   if (!app.scenes.park) app.scenes.park = new Park(app);
   if (!app.scenes.ride) app.scenes.ride = new Fahrt(app);
   if (!app.scenes.farm) app.scenes.farm = new Bauernhof(app);
+  if (!app.scenes.dogschool) app.scenes.dogschool = new Hundeschule(app);
   if (!app.scenes.lot_dogschool) app.scenes.lot_dogschool = new Baustelle(app, 'dogschool');
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);

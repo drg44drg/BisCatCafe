@@ -7,7 +7,7 @@ import { Person } from './people.js';
 import { familyPeople, makePerson, randomColors } from './familie.js';
 import { Cat, coatFor, NEEDS } from './cats.js';
 import { Grid } from './pathfind.js';
-import { MENU, PRICE, CAT_NAMES, GROCERY } from './data.js';
+import { MENU, PRICE, CAT_NAMES, GROCERY, petPool } from './data.js';
 import { sfx, say, chat } from './audio.js';
 import { t, has, fill, getLang } from './i18n.js';
 import { openReading } from './leseecke.js';
@@ -350,6 +350,7 @@ export class Cafe {
   // ---------- Betreten / Verlassen ----------
   enter() {
     const app = this.app;
+    const walked = app.leash || [];   // Hunde, die Gassi waren, sind danach glücklich
     app.leash = [];   // zurück im Café: Leinen ab, die Katzen sind wieder frei
     // Hat man das Café mitten beim Füttern/Spielen verlassen, darf nichts hängen bleiben
     this.busy = false;
@@ -374,6 +375,7 @@ export class Cafe {
       if (i >= 0) app.todayCats[i] = f; else if (app.todayCats.length < 7) app.todayCats.push(f);
     }
     this.cats = app.todayCats.map((n) => this.makeCat(n));
+    for (const n of walked) { const c = this.cats.find(x => x.name === n); if (c?.dog) c.fulfil('play', 0.6); }
     this.flapT = rand(300, 420);
     // Hinweise über Küche und Tür
     const kAnchor = new THREE.Object3D(); kAnchor.position.set(-6, 3.0, -5.6); this.scene.add(kAnchor);
@@ -443,13 +445,13 @@ export class Cafe {
         c.tagLabel?.remove();
         this.cats = this.cats.filter(x => x !== c);
         const present = this.cats.map(x => x.name);
-        const others = CAT_NAMES.filter(n => !present.includes(n) && n !== c.name);
+        const others = petPool(app.profile).filter(n => !present.includes(n) && n !== c.name);
         const n = others[Math.floor(Math.random() * others.length)];
         setTimeout(() => {
           if (app.current !== this) { this.swapping = false; return; }
           const nc = this.makeCat(n, new THREE.Vector3(FLAP.x - 0.3, 0, FLAP.z));
           nc.facing = nc.targetFacing = Math.PI / 2;
-          this.flapPivot.rotation.x = -1.1; sfx.meow();
+          this.flapPivot.rotation.x = -1.1; nc.voice();
           this.cats.push(nc);
           app.todayCats = this.cats.map(x => x.name);
           const p = this.wanderPoint(); if (p) nc.goTo(p.x, p.z, null, 1.4);
@@ -720,7 +722,7 @@ export class Cafe {
       p.faceTowards(cat.position.x, cat.position.z);
       if (!cat.busy && !cat.held) { cat.faceTowards(p.position.x, p.position.z); cat.play('sit', 3); }
       p.wave(2.5);
-      sfx.purr(2.5);
+      if (!cat?.dog) sfx.purr(2.5);
       cat.fulfil('cuddle', 0.4);
       this.hearts(cat.position, 4);
       setTimeout(() => this.guestLeave(g), 3000);
@@ -770,7 +772,7 @@ export class Cafe {
       app.leash.push(cat.name);
       if (cat.state === 'anim') { cat.anim = null; cat.animCb = null; cat.state = 'idle'; }
       if (cat.perch) this.leavePerch(cat);
-      sfx.meow(); chat(t('cat.comes').replace('{name}', cat.name));
+      cat.voice(); chat(t('cat.comes').replace('{name}', cat.name));
       this.hearts(cat.position, 3);
     }
     app.leashObj?.dispose();
@@ -781,7 +783,7 @@ export class Cafe {
   tapCat(cat) {
     if (this.busy || cat.leaving) return;
     if (cat.perch && !cat.hop) { cat.animCb = null; cat.anim = null; cat.state = 'idle'; this.leavePerch(cat); }
-    sfx.meow();
+    cat.voice();
     const h = cat.happiness();
     const w = cat.wish();
     // gesprochen wird nur der Wunsch der Katze (Lukas); wie froh sie ist, sieht man an den Herzen
@@ -850,7 +852,7 @@ export class Cafe {
           L.targetFacing = Math.PI / 2; L.setPose('sit'); L.sitHeight = 0.72;
           cat.goTo(SOFA.x + 1.3, SOFA.z, () => {
             cat.held = true; cat.heldBy = L;
-            sfx.meow(); sfx.purr(4);
+            cat.voice(); sfx.purr(4);
             this.cuddleT = 4.2;
             this.cuddleCat = cat;
           }, 2.4);
@@ -1036,7 +1038,7 @@ export class Cafe {
     if (this.perchT <= 0) {
       this.perchT = rand(7, 14);
       const spots = this.perchSpots().filter(sp => !this.cats.some(c => c.perch === sp || c.goingPerch === sp));
-      const cat = pick(this.cats.filter(c => !c.busy && !c.held && !c.perch && !c.goingPerch && c.state !== 'walk'));
+      const cat = pick(this.cats.filter(c => !c.dog && !c.busy && !c.held && !c.perch && !c.goingPerch && c.state !== 'walk'));
       if (cat && spots.length && this.cats.filter(c => c.perch).length < 3) {
         const sp = pick(spots);
         cat.goTo(sp.base.x, sp.base.z, () => {
@@ -1062,7 +1064,7 @@ export class Cafe {
           if (h.up) {
             c.targetFacing = c.perch.face;
             c.play(Math.random() < 0.5 ? 'sleep' : 'sit', rand(10, 20), () => this.leavePerch(c));
-            sfx.meow();
+            c.voice();
           } else { c.perch = null; c.busy = false; c.perchY = 0; c.stateT = rand(1, 3); }
         }
       }
@@ -1095,7 +1097,7 @@ export function makeShoppingList(level) {
 export function pickCats(profile) {
   const names = ['Biscat', 'Eva'];
   for (const f of profile.favs || []) if (!names.includes(f) && names.length < 5) names.push(f);
-  const others = CAT_NAMES.filter(n => !names.includes(n));
+  const others = petPool(profile).filter(n => !names.includes(n));
   const total = 2 + (Math.random() < 0.5 ? 4 : 5);
   while (names.length < total && others.length) names.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
   return names;
