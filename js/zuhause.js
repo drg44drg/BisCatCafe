@@ -561,7 +561,10 @@ export class Zuhause extends SportHall {
     requestAnimationFrame(() => ov.classList.add('on'));
     this.counterEl.textContent = '🌙';
     sayQueue(t('ho.goodnight'));
-    setTimeout(() => {
+    const prof = app.profile;
+    g.nightT = setTimeout(() => {
+      // nur weiter, wenn man noch im Bett liegt (nicht gegangen, kein anderer Spielstand)
+      if (this.game !== g || app.profile !== prof) { ov.remove(); return; }
       ov.classList.add('day');
       ov.innerHTML = '<span class="night-moon">☀️</span>';
       sfx.chime();
@@ -602,6 +605,7 @@ export class Zuhause extends SportHall {
         return;
       }
       // Essen kommt auf den Tisch
+      g.busy = true;
       const pot = cyl(0.3, 0.25, 0.3, '#e8743c', 16); at(pot, TABLE.x, 0.98, TABLE.z); this.scene.add(pot); this.plates.push(pot);
       this.sparkle(TABLE.x, 1.5, TABLE.z, '😋');
       sayQueue(t('ho.enjoy'));
@@ -624,6 +628,7 @@ export class Zuhause extends SportHall {
     this.scene.add(b); this.tower.push(b);
     this.tween(0.35, (k) => { b.position.y = y + 1.2 * (1 - ease(k)); });
     this.tick(() => {
+      g.busy = true;
       this.sparkle(TOWER.x, 0.4 + g.need * 0.3, TOWER.z, '🎉');
       sayQueue(t('ho.tower'));
       this.reward();
@@ -692,6 +697,7 @@ export class Zuhause extends SportHall {
     playNote([523, 440, 392, 330][g.k % 4], 0.6);
     this.tween(0.6, (k) => { this.crib.rotation.z = Math.sin(k * Math.PI * 2) * 0.08; });
     this.tick(() => {
+      g.busy = true;
       this.sparkle(b.position.x, 1.2, b.position.z, '💤');
       sayQueue(t('ho.babySleeps'));
       this.reward();
@@ -708,6 +714,8 @@ export class Zuhause extends SportHall {
 
   cleanup(g) {
     (g.objs || []).forEach(o => this.scene.remove(o));
+    clearTimeout(g.nightT);
+    document.querySelectorAll('.night-ov').forEach(e => e.remove());
     const L = this.party.leader;
     L.sitHeight = undefined; L.group.rotation.x = 0;
     if (g.type === 'bath' || g.type === 'bed' || g.type === 'bigbed') {
