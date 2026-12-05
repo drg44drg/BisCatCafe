@@ -11,7 +11,6 @@ import { Person } from './people.js';
 import { randomColors } from './familie.js';
 import { sfx, say, sayQueue, sayLines, stopSpeech, playNote, chat, chatQ } from './audio.js';
 import { t, raw, wordEl, getLang } from './i18n.js';
-import { ROOM } from './markt.js';
 import { SportHall } from './sport.js';
 import { openMusic } from './musik.js';
 import { openReading } from './leseecke.js';
@@ -34,6 +33,24 @@ export const ROLES = [
 ];
 
 const WALL_H = 1.0, WALL_T = 0.16, WALL_C = '#fbf7ee';
+
+// Die Wohnung ist doppelt so groß wie ein Laden-Raum (jedes Zimmer etwa doppelte Fläche),
+// der Flur ist ein Rechteck quer durch die Wohnung, die Tür geht in den Flur.
+// Die Einrichtung ist unten noch in den alten Laden-Maßen beschrieben und wird mit M() umgerechnet:
+// Möbel an einer Wand bleiben an der Wand, Möbel in der Mitte wandern mit in die Mitte.
+export const HOME = { x0: -12.8, x1: 12.8, z0: -8.3, z1: 8.3 };
+const OLD_X = [-9, -4.5, 0, 4.5, 9], NEW_X = [-12.8, -6.4, 0, 6.4, 12.8];
+const OLD_Z = [-6, -1.2, 1.2, 6], NEW_Z = [-8.3, -1.5, 1.5, 8.3];
+function remap(v, from, to) {
+  let i = 0; while (i < from.length - 2 && v > from[i + 1]) i++;
+  const a = from[i], b = from[i + 1], A = to[i], B = to[i + 1];
+  const c = (a + b) / 2, half = (b - a) / 2, d = v - c;
+  if (Math.abs(d) < half * 0.3) return (A + B) / 2 + d * (B - A) / (b - a);
+  return d < 0 ? A + (v - a) : B - (b - v);
+}
+const M = (x, z) => [remap(x, OLD_X, NEW_X), remap(z, OLD_Z, NEW_Z)];
+const shift = (x, z) => { const [a, b] = M(x, z); return [a - x, b - z]; };
+const MP = (o) => { const [x, z] = M(o.x, o.z); o.x = x; o.z = z; return o; };
 const TUB = { x: -7.2, z: -4.5 };
 const BED = { x: -3.3, z: -4.7 };          // Kinderbett (ein zweites daneben)
 const BIGBED = { x: 7.0, z: -4.5 };
@@ -57,6 +74,9 @@ const BLOCK_COLS = [
   { id: 'red', c: '#e8463c', icon: '🟥' }, { id: 'blue', c: '#3c8ce8', icon: '🟦' },
   { id: 'yellow', c: '#ffc93c', icon: '🟨' }, { id: 'green', c: '#45b860', icon: '🟩' },
 ];
+let MAPPED = false;
+const O = { TUB: { ...TUB }, BED: { ...BED }, BIGBED: { ...BIGBED }, CRIB: { ...CRIB }, TABLE: { ...TABLE }, TOWER: { ...TOWER } };   // alte Maße
+const xyz = (x, y, z) => { const [a, b] = M(x, z); return [a, y, b]; };
 const MEMO = ['🐱', '🐶', '🐰', '🦆', '🐻', '🦊'];
 
 // Gute-Nacht-Geschichten: selbst geschrieben für dieses Spiel
@@ -97,19 +117,21 @@ export function familyPerson(m) {
 
 export class Zuhause extends SportHall {
   constructor(app) {
-    super(app, { tiles: ['#f1e3cc', '#e8d6ba'], accent: '#c98b5a', street: 'home' });
+    super(app, { tiles: ['#f1e3cc', '#e8d6ba'], accent: '#c98b5a', street: 'home', room: HOME, doorZ: 0 });
     this.prefix = 'ho.';
     this.helloKey = 'ho.hello';
     this.stations = {
-      bath: { spot: [TUB.x + 0.2, -2.6], watch: [-5.8, -2.2], buttons: () => [{ id: 'foam', key: 'ho.foam', html: '🫧 ' }, { id: 'duck', html: '🦆' }, { id: 'boat', html: '⛵' }] },
+      bath: { spot: [O.TUB.x + 0.2, -2.6], watch: [-5.8, -2.2], buttons: () => [{ id: 'foam', key: 'ho.foam', html: '🫧 ' }, { id: 'duck', html: '🦆' }, { id: 'boat', html: '⛵' }] },
       kitchen: { spot: [2.4, -2.6], watch: [3.4, -2.0], buttons: () => [{ id: 'food', key: 'ho.food', html: '🥣 ' }] },
-      bed: { spot: [BED.x + 1.1, -2.6], watch: [-1.0, -2.2], buttons: () => [{ id: 'teeth', key: 'ho.teeth', html: '🪥 ' }] },
-      bigbed: { spot: [BIGBED.x - 0.2, -2.4], watch: [5.6, -2.2], buttons: () => [{ id: 'teeth', key: 'ho.teeth', html: '🪥 ' }] },
-      table: { spot: [TABLE.x, 1.9], watch: [0.8, 1.9], buttons: () => [{ id: 'plate', key: 'ho.plate', html: '🍽️ ' }] },
-      blocks: { spot: [TOWER.x - 1.0, TOWER.z], watch: [5.4, 2.4], buttons: () => BLOCK_COLS.map(b => ({ id: b.id, html: b.icon, cls: 'sp-hold' })) },
+      bed: { spot: [O.BED.x + 1.1, -2.6], watch: [-1.0, -2.2], buttons: () => [{ id: 'teeth', key: 'ho.teeth', html: '🪥 ' }] },
+      bigbed: { spot: [O.BIGBED.x - 0.2, -2.4], watch: [5.6, -2.2], buttons: () => [{ id: 'teeth', key: 'ho.teeth', html: '🪥 ' }] },
+      table: { spot: [O.TABLE.x, 1.9], watch: [0.8, 1.9], buttons: () => [{ id: 'plate', key: 'ho.plate', html: '🍽️ ' }] },
+      blocks: { spot: [O.TOWER.x - 1.0, O.TOWER.z], watch: [5.4, 2.4], buttons: () => BLOCK_COLS.map(b => ({ id: b.id, html: b.icon, cls: 'sp-hold' })) },
       memory: { spot: [8.0, 4.4], watch: [6.8, 5.2], buttons: () => [{ id: 'open', key: 'ho.memory', html: '🃏 ' }] },
-      baby: { spot: [CRIB.x + 0.3, -3.4], watch: [6.4, -2.4], buttons: () => [{ id: 'bottle', key: 'ho.bottle', html: '🍼 ' }] },
+      baby: { spot: [O.CRIB.x + 0.3, -3.4], watch: [6.4, -2.4], buttons: () => [{ id: 'bottle', key: 'ho.bottle', html: '🍼 ' }] },
     };
+    // Stellen in alten Maßen beschrieben: auf die große Wohnung umrechnen
+    for (const st of Object.values(this.stations)) { st.spot = M(...st.spot); st.watch = M(...st.watch); }
   }
 
   goal() { return 1; }
@@ -119,6 +141,45 @@ export class Zuhause extends SportHall {
     const s = this.scene;
     this.floors();
     this.walls();
+    // ab hier alte Maße: nachher alles auf die große Wohnung umrechnen
+    const n0 = s.children.length, grid = this.grid;
+    this.grid = {
+      blockRect: (x0, z0, x1, z1, pad) => { const [cx, cz] = M((x0 + x1) / 2, (z0 + z1) / 2); grid.blockRect(cx - (x1 - x0) / 2, cz - (z1 - z0) / 2, cx + (x1 - x0) / 2, cz + (z1 - z0) / 2, pad); },
+      blockCircle: (x, z, r) => { const [cx, cz] = M(x, z); grid.blockCircle(cx, cz, r); },
+    };
+    this.moved = new Map();   // Objekte, die als Gruppe gemeinsam verschoben werden (Küchenzeile, Stühle …)
+    this.buildOld();
+    this.grid = grid;
+    for (const o of s.children.slice(n0)) {
+      const d = this.moved.get(o);
+      if (d) { o.position.x += d[0]; o.position.z += d[1]; continue; }
+      const [x, z] = M(o.position.x, o.position.z); o.position.x = x; o.position.z = z;
+    }
+    const bd = this.bowlShift; this.bowls.forEach(b => { b.x += bd[0]; b.z += bd[1]; });
+    if (!MAPPED) {
+      MAPPED = true;
+      [TUB, BED, BIGBED, CRIB, TABLE, TOWER, PIANO, BOOKS, DESK, FAMWALL].forEach(MP);
+      const td = shift(O.TABLE.x, O.TABLE.z);
+      SEATS.forEach(p => { p[0] += td[0]; p[1] += td[1]; });
+      BOWLS.forEach(p => { p[0] += bd[0]; p[1] += bd[1]; });
+      IDLE_SPOTS.forEach(p => { const [x, z] = M(p[0], p[1]); p[0] = x; p[1] = z; });
+    }
+    // Garderobe und Familienwand im Flur, gleich neben der Tür
+    s.add(at(rbox(0.12, 1.7, 0.12, '#b98a5a', 0.03), HOME.x0 + 2.4, 0.85, -1.25));
+    for (const [dx, c] of [[-0.25, '#e8463c'], [0.25, '#3c8ce8']]) s.add(at(sphere(0.22, c, 10, 8), HOME.x0 + 2.4 + dx, 1.4, -1.15));
+  }
+
+  // alles, was fn() zur Szene hinzufügt, wird gemeinsam wie der Punkt (ax, az) verschoben
+  together(ax, az, fn) {
+    const s = this.scene, n = s.children.length;
+    fn();
+    const d = shift(ax, az);
+    for (const o of s.children.slice(n)) this.moved.set(o, d);
+    return d;
+  }
+
+  buildOld() {
+    const s = this.scene;
     // Bad: Wanne, Waschbecken, Spiegel, Entchen
     const tub = new THREE.Group(); at(tub, TUB.x, 0, TUB.z); s.add(tub);
     tub.add(at(rbox(2.4, 0.75, 1.3, '#ffffff', 0.3), 0, 0.38, 0));
@@ -126,10 +187,12 @@ export class Zuhause extends SportHall {
     tub.add(at(cyl(0.05, 0.05, 0.5, '#c9ced8', 8), -1.05, 0.95, -0.5));
     tub.traverse(o => { if (o.isMesh) o.userData.station = 'bath'; });
     this.grid.blockRect(TUB.x - 1.2, TUB.z - 0.65, TUB.x + 1.2, TUB.z + 0.65, 0.1);
-    s.add(at(rbox(1.0, 0.9, 0.6, '#ffffff', 0.1), -5.4, 0.45, -5.6), at(cyl(0.3, 0.25, 0.12, '#dff2ff', 16), -5.4, 0.92, -5.55));
-    s.add(at(rbox(0.9, 1.1, 0.06, '#cfe8f4', 0.04), -5.4, 2.0, -5.95));
+    this.together(-5.4, -5.6, () => {
+      s.add(at(rbox(1.0, 0.9, 0.6, '#ffffff', 0.1), -5.4, 0.45, -5.6), at(cyl(0.3, 0.25, 0.12, '#dff2ff', 16), -5.4, 0.92, -5.55));
+      s.add(at(rbox(0.9, 1.1, 0.06, '#cfe8f4', 0.04), -5.4, 2.0, -5.95));
+    });
     this.grid.blockRect(-5.9, -5.9, -4.9, -5.3, 0.1);
-    const duck = iconSprite('🦆', 0.45); at(duck, TUB.x + 0.7, 0.95, TUB.z); s.add(duck);
+    this.together(TUB.x, TUB.z, () => { const duck = iconSprite('🦆', 0.45); at(duck, TUB.x + 0.7, 0.95, TUB.z); s.add(duck); });
     // Kinderzimmer: zwei Betten, Spielzeugkiste
     for (const [dx, col] of [[0, '#ff8fb8'], [2.2, '#8cc8f0']]) this.bed(BED.x + dx, BED.z, 1.1, 2.0, col, 'bed');
     // Schreibtisch für die Hausaufgaben (Nachfahren)
@@ -142,17 +205,22 @@ export class Zuhause extends SportHall {
     desk.traverse(o => { if (o.isMesh) o.userData.open = 'trace'; });
     this.grid.blockRect(DESK.x - 0.4, DESK.z - 0.65, DESK.x + 0.4, DESK.z + 0.65, 0.1);
     // Küche: Zeile mit Herd und Spüle, Kühlschrank, Katzennäpfe
-    s.add(at(rbox(3.4, 0.9, 0.8, '#ffffff', 0.08), 1.9, 0.45, -5.5), at(rbox(3.5, 0.08, 0.9, '#c98b5a', 0.03), 1.9, 0.94, -5.5));
-    for (const dx of [-0.25, 0.25]) for (const dz of [-0.2, 0.2]) s.add(at(cyl(0.15, 0.15, 0.03, '#3b3b42', 14), 1.0 + dx, 0.99, -5.5 + dz));
-    s.add(at(rbox(0.7, 0.1, 0.5, '#bfe6ff', 0.03), 2.8, 0.96, -5.5));
-    s.add(at(rbox(0.9, 2.1, 0.8, '#eaf3f7', 0.1), 4.0, 1.05, -5.5));
+    this.together(1.9, -5.5, () => {
+      s.add(at(rbox(3.4, 0.9, 0.8, '#ffffff', 0.08), 1.9, 0.45, -5.5), at(rbox(3.5, 0.08, 0.9, '#c98b5a', 0.03), 1.9, 0.94, -5.5));
+      for (const dx of [-0.25, 0.25]) for (const dz of [-0.2, 0.2]) s.add(at(cyl(0.15, 0.15, 0.03, '#3b3b42', 14), 1.0 + dx, 0.99, -5.5 + dz));
+      s.add(at(rbox(0.7, 0.1, 0.5, '#bfe6ff', 0.03), 2.8, 0.96, -5.5));
+      s.add(at(rbox(0.9, 2.1, 0.8, '#eaf3f7', 0.1), 4.0, 1.05, -5.5));
+    });
     this.grid.blockRect(0.2, -5.9, 4.4, -5.1, 0.1);
+    this.bowlShift = shift(1.25, -2.9);
+    let bowlObjs = s.children.length;
     this.bowls = BOWLS.map(([x, z], i) => {
       const b = at(cyl(0.22, 0.17, 0.12, i ? '#3c8ce8' : '#ff8fb8', 16), x, 0.06, z); s.add(b);
       const fill = at(cyl(0.18, 0.18, 0.04, i ? '#8fd3ff' : '#a0603a', 16), x, 0.1, z); fill.scale.set(1, 0.01, 1); s.add(fill);
       b.userData.station = 'kitchen'; fill.userData.station = 'kitchen';
       return { b, fill, x, z };
     });
+    for (const o of s.children.slice(bowlObjs)) this.moved.set(o, this.bowlShift);
     // Elternschlafzimmer: großes Bett, Babybett
     this.bed(BIGBED.x, BIGBED.z, 2.2, 2.1, '#c9b8f0', 'bigbed');
     const crib = new THREE.Group(); at(crib, CRIB.x, 0, CRIB.z); s.add(crib);
@@ -186,11 +254,13 @@ export class Zuhause extends SportHall {
     tab.add(at(rbox(TABLE.w, 0.1, TABLE.d, '#e3c08f', 0.04), 0, 0.78, 0));
     for (const dx of [-1.25, 1.25]) for (const dz of [-0.5, 0.5]) tab.add(at(cyl(0.05, 0.05, 0.75, '#b98a5a', 8), dx, 0.38, dz));
     tab.traverse(o => { if (o.isMesh) o.userData.station = 'table'; });
-    for (const [x, z, f] of SEATS) {
-      const ch = new THREE.Group(); at(ch, x, 0, z); ch.rotation.y = f; s.add(ch);
-      ch.add(at(rbox(0.45, 0.08, 0.45, '#ffffff', 0.03), 0, 0.48, 0), at(rbox(0.45, 0.5, 0.07, '#ffffff', 0.03), 0, 0.75, -0.2));
-      for (const dx of [-0.18, 0.18]) for (const dz of [-0.18, 0.18]) ch.add(at(cyl(0.03, 0.03, 0.46, '#b98a5a', 6), dx, 0.23, dz));
-    }
+    this.together(TABLE.x, TABLE.z, () => {
+      for (const [x, z, f] of SEATS) {
+        const ch = new THREE.Group(); at(ch, x, 0, z); ch.rotation.y = f; s.add(ch);
+        ch.add(at(rbox(0.45, 0.08, 0.45, '#ffffff', 0.03), 0, 0.48, 0), at(rbox(0.45, 0.5, 0.07, '#ffffff', 0.03), 0, 0.75, -0.2));
+        for (const dx of [-0.18, 0.18]) for (const dz of [-0.18, 0.18]) ch.add(at(cyl(0.03, 0.03, 0.46, '#b98a5a', 6), dx, 0.23, dz));
+      }
+    });
     this.grid.blockRect(TABLE.x - TABLE.w / 2, TABLE.z - TABLE.d / 2, TABLE.x + TABLE.w / 2, TABLE.z + TABLE.d / 2, 0.15);
     this.lamp = at(sphere(0.3, '#fff3c4', 14, 10), TABLE.x, 2.6, TABLE.z); s.add(this.lamp);
     // Spielzimmer: Teppich, Kindertisch fürs Memory, Kiste mit Klötzen
@@ -200,13 +270,13 @@ export class Zuhause extends SportHall {
     for (let i = 0; i < 4; i++) kt.add(at(rbox(0.22, 0.02, 0.3, '#ffffff', 0.01), -0.45 + i * 0.3, 0.55, 0));
     kt.traverse(o => { if (o.isMesh) o.userData.station = 'memory'; });
     this.grid.blockRect(7.3, 4.85, 8.7, 5.75, 0.1);
-    const box = at(rbox(0.9, 0.5, 0.6, '#3c8ce8', 0.08), 8.3, 0.25, 2.0); box.userData.station = 'blocks'; s.add(box);
-    for (let i = 0; i < 3; i++) { const b = at(rbox(0.28, 0.28, 0.28, BLOCK_COLS[i].c, 0.04), 8.05 + i * 0.25, 0.6, 2.0); b.userData.station = 'blocks'; s.add(b); }
+    this.together(8.3, 2.0, () => {
+      const box = at(rbox(0.9, 0.5, 0.6, '#3c8ce8', 0.08), 8.3, 0.25, 2.0); box.userData.station = 'blocks'; s.add(box);
+      for (let i = 0; i < 3; i++) { const b = at(rbox(0.28, 0.28, 0.28, BLOCK_COLS[i].c, 0.04), 8.05 + i * 0.25, 0.6, 2.0); b.userData.station = 'blocks'; s.add(b); }
+    });
     this.grid.blockRect(7.85, 1.7, 8.75, 2.3, 0.1);
     this.towerBase = at(rbox(1.0, 0.04, 1.0, '#ffffff', 0.02), TOWER.x, 0.03, TOWER.z); this.towerBase.userData.station = 'blocks'; s.add(this.towerBase);
-    // Flur: Garderobe und die Familienwand
-    s.add(at(rbox(0.12, 1.7, 0.12, '#b98a5a', 0.03), -8.5, 0.85, 1.9));
-    for (const [dz, c] of [[-0.25, '#e8463c'], [0.25, '#3c8ce8']]) s.add(at(sphere(0.22, c, 10, 8), -8.4, 1.4, 1.9 + dz));
+    // Familienwand (jetzt im großen Wohnzimmer)
     const fam = new THREE.Group(); at(fam, FAMWALL.x, 0, FAMWALL.z); fam.rotation.x = -0.35; s.add(fam);
     fam.add(at(rbox(1.5, 1.0, 0.1, '#c98b5a', 0.06), 0, 1.0, 0), at(rbox(1.3, 0.8, 0.12, '#fff8ee', 0.04), 0, 1.0, 0.01));
     const famIcon = iconSprite('👪', 0.75); at(famIcon, 0, 1.0, 0.2); fam.add(famIcon);
@@ -218,13 +288,16 @@ export class Zuhause extends SportHall {
 
   floors() {
     const s = this.scene;
+    // hinten: Bad, Kinderzimmer, Küche, Eltern; vorne: großes Wohnzimmer (zwei Felder), Esszimmer, Spielzimmer
     const rugs = [
-      [-6.75, -3.6, 4.5, 4.8, '#e6f3f8'], [-2.25, -3.6, 4.5, 4.8, '#fbe3ea'], [2.25, -3.6, 4.5, 4.8, '#f4f1e8'], [6.75, -3.6, 4.5, 4.8, '#ece6f6'],
-      [-2.25, 3.6, 4.5, 4.8, '#e9f2e4'], [2.25, 3.6, 4.5, 4.8, '#f6ead8'], [6.75, 3.6, 4.5, 4.8, '#fff4c9'],
+      [-9.6, -4.9, 6.4, 6.8, '#e6f3f8'], [-3.2, -4.9, 6.4, 6.8, '#fbe3ea'], [3.2, -4.9, 6.4, 6.8, '#f4f1e8'], [9.6, -4.9, 6.4, 6.8, '#ece6f6'],
+      [-6.4, 4.9, 12.8, 6.8, '#e9f2e4'], [3.2, 4.9, 6.4, 6.8, '#f6ead8'], [9.6, 4.9, 6.4, 6.8, '#fff4c9'],
+      [0, 0, 25.6, 3.0, '#efe4d2'],
     ];
     for (const [x, z, w, d, c] of rugs) { const r = rbox(w - 0.1, 0.02, d - 0.1, c, 0.01); at(r, x, 0.01, z); s.add(r); }
-    // kleine Teppiche
-    s.add(at(cyl(1.2, 1.2, 0.02, '#ffb3c6', 24), 6.2, 0.03, 3.6), at(rbox(1.6, 0.02, 1.0, '#9fc7a8', 0.01), -2.2, 0.03, 3.6));
+    // Läufer im Flur und kleine Teppiche
+    s.add(at(rbox(18, 0.02, 1.1, '#d9c2a0', 0.01), 0.6, 0.025, 0));
+    s.add(at(cyl(1.6, 1.6, 0.02, '#ffb3c6', 24), 9.6, 0.03, 4.6), at(rbox(2.4, 0.02, 1.5, '#9fc7a8', 0.01), -3.4, 0.03, 4.6));
   }
 
   walls() {
@@ -236,12 +309,12 @@ export class Zuhause extends SportHall {
       const cap = rbox(w + 0.02, 0.06, d + 0.02, '#c98b5a', 0.02); at(cap, (x0 + x1) / 2, WALL_H + 0.03, (z0 + z1) / 2); s.add(cap);
       this.grid.blockRect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), 0.15);
     };
-    // hinten: Bad | Kinderzimmer | Küche | Eltern, Türen zum Flur
-    for (const [a, b] of [[-9, -7.55], [-5.95, -3.05], [-1.45, 1.45], [3.05, 5.95], [7.55, 9]]) seg(a, -1.2, b, -1.2);
-    for (const x of [-4.5, 0, 4.5]) seg(x, -6, x, -1.2);
-    // vorne: Flur offen | Wohnzimmer | Esszimmer | Spielzimmer
-    for (const [a, b] of [[-4.5, -3.05], [-1.45, 1.45], [3.05, 5.95], [7.55, 9]]) seg(a, 1.2, b, 1.2);
-    for (const x of [-4.5, 0, 4.5]) seg(x, 1.2, x, 6);
+    // hinten: vier Zimmer, jedes mit Tür zum Flur
+    for (const [a, b] of [[-12.8, -10.4], [-8.8, -4.0], [-2.4, 2.4], [4.0, 8.8], [10.4, 12.8]]) seg(a, -1.5, b, -1.5);
+    for (const x of [-6.4, 0, 6.4]) seg(x, HOME.z0, x, -1.5);
+    // vorne: Wohnzimmer (zwei Türen), Esszimmer, Spielzimmer
+    for (const [a, b] of [[-12.8, -10.4], [-8.8, -4.0], [-2.4, 2.4], [4.0, 8.8], [10.4, 12.8]]) seg(a, 1.5, b, 1.5);
+    for (const x of [0, 6.4]) seg(x, 1.5, x, HOME.z1);
   }
 
   bed(x, z, w, d, color, station) {
@@ -270,9 +343,9 @@ export class Zuhause extends SportHall {
     (this.homeLabelHandles || []).forEach(l => { l.remove(); const i = this.labels.indexOf(l); if (i >= 0) this.labels.splice(i, 1); });
     this.homeLabelHandles = []; this.stationLabels = [];
     const list = [
-      ['🛁', 'ho.bath', TUB.x, 2.0, TUB.z, 'bath'], ['🥣', 'ho.kitchen', 2.5, 1.6, -3.4, 'kitchen'],
+      ['🛁', 'ho.bath', TUB.x, 2.0, TUB.z, 'bath'], ['🥣', 'ho.kitchen', ...xyz(2.5, 1.6, -3.4), 'kitchen'],
       ['🌙', 'ho.bed', BED.x + 0.9, 2.3, BED.z - 0.4, 'bed'], ['🍽️', 'ho.table', TABLE.x, 2.0, TABLE.z, 'table'],
-      ['🧱', 'ho.blocks', TOWER.x, 2.9, TOWER.z - 0.4, 'blocks'], ['🃏', 'ho.memory', 8.0, 1.1, 5.7, 'memory'],
+      ['🧱', 'ho.blocks', TOWER.x, 2.9, TOWER.z - 0.4, 'blocks'], ['🃏', 'ho.memory', ...xyz(8.0, 1.1, 5.7), 'memory'],
       ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'], ['✏️', 'ho.trace', DESK.x - 1.3, 1.1, DESK.z + 0.6, '@trace'],
     ];
     if (this.babies.length) list.push(['👶', 'ho.baby', CRIB.x, 2.0, CRIB.z, 'baby']);
@@ -298,7 +371,7 @@ export class Zuhause extends SportHall {
       if (p.baby) {
         const i = this.babies.length;
         if (i === 0) { p.position.set(CRIB.x, 0.4, CRIB.z); p.setPose('sit'); p.sitHeight = 0.62; }
-        else { p.position.set(5.6 + (i % 3) * 0.6, 0, 5.0 - Math.floor(i / 3) * 0.6); p.setPose('sit'); p.sitHeight = 0.3; }
+        else { const [bx, bz] = M(5.6, 5.0); p.position.set(bx + (i % 3) * 0.6, 0, bz - Math.floor(i / 3) * 0.6); p.setPose('sit'); p.sitHeight = 0.3; }
         p.position.y = 0;
         p.facing = p.targetFacing = 0; p.group.rotation.y = 0;
         p.group.traverse(o => { if (o.isMesh) o.userData.station = 'baby'; });
@@ -315,7 +388,7 @@ export class Zuhause extends SportHall {
       const c = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), (from, to) => this.grid.find(from, to));
       const col = app.profile.collars?.[n]; if (col) c.setCollar(col);
       const st = app.profile.catStyle?.[n]; if (st) c.setStyle(st);
-      c.position.set(i ? -3.2 : 4.2, 0, i ? 0.2 : -0.2);
+      const [cx, cz] = M(i ? -3.2 : 4.2, i ? 0.2 : -0.2); c.position.set(cx, 0, cz);
       s.add(c.group);
       return c;
     });
@@ -323,7 +396,7 @@ export class Zuhause extends SportHall {
 
   freeSpot() {
     for (let k = 0; k < 20; k++) {
-      const x = rand(ROOM.x0 + 1, ROOM.x1 - 1), z = rand(ROOM.z0 + 1, ROOM.z1 - 1);
+      const x = rand(HOME.x0 + 1, HOME.x1 - 1), z = rand(HOME.z0 + 1, HOME.z1 - 1);
       if (this.grid.free(x, z)) return new THREE.Vector3(x, 0, z);
     }
     return null;
@@ -452,7 +525,7 @@ export class Zuhause extends SportHall {
       if (g.pattern) this.setTask(raw('ho.q.pattern').replace('{a}', g.pattern[0].icon).replace('{b}', g.pattern[1].icon), false), sayQueue(t('ho.q.patternSay'));
       else this.setTask(raw('ho.q.blocks').replace('{n}', g.need));
     } else if (type === 'memory') {
-      L.faceTowards(8.0, 5.3);
+      L.faceTowards(...M(8.0, 5.3));
       this.counterEl.textContent = '🃏';
       this.setTask(t('ho.q.memory'));
       this.memory();

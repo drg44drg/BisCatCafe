@@ -34,7 +34,11 @@ export class ShopRoom {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#f4efe4');
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
-    this.grid = new Grid(ROOM.x0, ROOM.z0, ROOM.x1, ROOM.z1, 0.5);
+    // Raumgröße und Tür: Standard wie im Laden, größere Räume (Wohnung) geben eigene Werte mit
+    this.room = opt.room || ROOM;
+    this.doorZ = opt.doorZ ?? 3.8;
+    this.doorSpot = new THREE.Vector3(this.room.x0 + 1.2, 0, this.doorZ);
+    this.grid = new Grid(this.room.x0, this.room.z0, this.room.x1, this.room.z1, 0.5);
     this.labels = [];
     this.lights();
     this.buildRoom();
@@ -57,38 +61,39 @@ export class ShopRoom {
 
   buildRoom() {
     // Raum mit Tür links vorne, Fenstern rechts und einer Pflanze
-    const s = this.scene;
+    const s = this.scene, R = this.room, W = R.x1 - R.x0, D = R.z1 - R.z0, cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, dz = this.doorZ;
     // Fliesenboden
-    for (let i = 0; i < 18; i++) for (let j = 0; j < 12; j++) {
+    for (let i = 0; i < Math.round(W); i++) for (let j = 0; j < Math.round(D); j++) {
       const tile = rbox(1, 0.2, 1, (i + j) % 2 ? this.opt.tiles[0] : this.opt.tiles[1], 0.02);
-      at(tile, ROOM.x0 + 0.5 + i, -0.1, ROOM.z0 + 0.5 + j); tile.userData.floor = true; s.add(tile);
+      at(tile, R.x0 + 0.5 + i, -0.1, R.z0 + 0.5 + j); tile.userData.floor = true; s.add(tile);
     }
     // Wände: oben hell, unten grün wie die Markise
-    const back = rbox(18.4, 5.5, 0.4, '#fbf7ee', 0.05); at(back, 0, 2.75, ROOM.z0 - 0.2); s.add(back);
-    const band = rbox(18.4, 1.0, 0.45, this.opt.accent, 0.05); at(band, 0, 0.5, ROOM.z0 - 0.2); s.add(band);
-    for (const x of [ROOM.x0 - 0.2, ROOM.x1 + 0.2]) {
-      const w = rbox(0.4, 5.5, 12.4, '#fbf7ee', 0.1); at(w, x, 2.75, 0); s.add(w);
-      const b = rbox(0.45, 1.0, 12.4, this.opt.accent, 0.05); at(b, x, 0.5, 0); s.add(b);
+    const back = rbox(W + 0.4, 5.5, 0.4, '#fbf7ee', 0.05); at(back, cx, 2.75, R.z0 - 0.2); s.add(back);
+    const band = rbox(W + 0.4, 1.0, 0.45, this.opt.accent, 0.05); at(band, cx, 0.5, R.z0 - 0.2); s.add(band);
+    for (const x of [R.x0 - 0.2, R.x1 + 0.2]) {
+      const w = rbox(0.4, 5.5, D + 0.4, '#fbf7ee', 0.1); at(w, x, 2.75, cz); s.add(w);
+      const b = rbox(0.45, 1.0, D + 0.4, this.opt.accent, 0.05); at(b, x, 0.5, cz); s.add(b);
     }
-    // Tür links vorne
-    const df = rbox(0.3, 3.2, 2.0, '#ffffff', 0.12); at(df, ROOM.x0 + 0.05, 1.6, 3.8); s.add(df);
+    // Tür links (im Laden vorne, in der Wohnung am Flur)
+    const df = rbox(0.3, 3.2, 2.0, '#ffffff', 0.12); at(df, R.x0 + 0.05, 1.6, dz); s.add(df);
     // Tür am Scharnier: geht beim Rein- und Rausgehen auf
-    const doorway = rbox(0.12, 2.9, 1.6, '#4a3a34', 0.03); at(doorway, ROOM.x0 + 0.05, 1.45, 3.8); s.add(doorway);
-    this.doorPivot = at(new THREE.Group(), ROOM.x0 + 0.15, 0, 4.6); s.add(this.doorPivot);
+    const doorway = rbox(0.12, 2.9, 1.6, '#4a3a34', 0.03); at(doorway, R.x0 + 0.05, 1.45, dz); s.add(doorway);
+    this.doorPivot = at(new THREE.Group(), R.x0 + 0.15, 0, dz + 0.8); s.add(this.doorPivot);
     const door = rbox(0.3, 2.9, 1.6, this.opt.accent, 0.1); at(door, 0, 1.45, -0.8); this.doorPivot.add(door);
     const knob = sphere(0.1, '#ffd23f'); at(knob, 0.2, 1.4, -1.3); this.doorPivot.add(knob);
     knob.userData.exit = true;
-    const mat2 = rbox(1.6, 0.06, 2.0, '#a9c4a0', 0.03); at(mat2, ROOM.x0 + 1, 0.03, 3.8); s.add(mat2);
+    const mat2 = rbox(1.6, 0.06, 2.0, '#a9c4a0', 0.03); at(mat2, R.x0 + 1, 0.03, dz); s.add(mat2);
     [door, df, mat2].forEach(m => { m.userData.exit = true; });
     // Fenster rechts
     for (const z of [-3, 1]) {
-      const fr = rbox(0.3, 2.2, 2.4, '#ffffff', 0.12); at(fr, ROOM.x1 - 0.05, 2.9, z); s.add(fr);
-      const gl = rbox(0.3, 1.8, 2.0, '#9fdcff', 0.08); at(gl, ROOM.x1 - 0.1, 2.9, z); s.add(gl);
+      const fr = rbox(0.3, 2.2, 2.4, '#ffffff', 0.12); at(fr, R.x1 - 0.05, 2.9, cz + z * D / 12); s.add(fr);
+      const gl = rbox(0.3, 1.8, 2.0, '#9fdcff', 0.08); at(gl, R.x1 - 0.1, 2.9, cz + z * D / 12); s.add(gl);
     }
     // Pflanze in der Ecke
-    const pot = cyl(0.4, 0.3, 0.7, '#e8743c'); at(pot, 8.2, 0.35, -5.2); s.add(pot);
-    for (let i = 0; i < 5; i++) { const l = sphere(0.42, '#45b860', 12, 8); at(l, 8.2 + rand(-0.3, 0.3), 1.0 + i * 0.25, -5.2 + rand(-0.3, 0.3)); s.add(l); }
-    this.grid.blockCircle(8.2, -5.2, 0.6);
+    const px = R.x1 - 0.8, pz = R.z0 + 0.8;
+    const pot = cyl(0.4, 0.3, 0.7, '#e8743c'); at(pot, px, 0.35, pz); s.add(pot);
+    for (let i = 0; i < 5; i++) { const l = sphere(0.42, '#45b860', 12, 8); at(l, px + rand(-0.3, 0.3), 1.0 + i * 0.25, pz + rand(-0.3, 0.3)); s.add(l); }
+    this.grid.blockCircle(px, pz, 0.6);
   }
 
 
@@ -97,11 +102,11 @@ export class ShopRoom {
     const app = this.app;
     this.party = app.party;
     this.scene.add(this.party.group);
-    this.party.placeAt(DOOR_SPOT.x + 0.6, DOOR_SPOT.z, Math.PI / 2);
+    this.party.placeAt(this.doorSpot.x + 0.6, this.doorSpot.z, Math.PI / 2);
     this.doorOpen = true; this.doorPivot.rotation.y = -1.3; setTimeout(() => { this.doorOpen = false; }, 900);
     this.party.members.forEach(m => m.setPose('stand'));
     this.party.leader.setBasket(!!app.profile.basket);
-    const d = new THREE.Object3D(); d.position.set(ROOM.x0 + 0.3, 3.6, 3.8); this.scene.add(d);
+    const d = new THREE.Object3D(); d.position.set(this.room.x0 + 0.3, 3.6, this.doorZ); this.scene.add(d);
     this.labels.push(app.labels.add(app.ui.signLabel('🚪', 'cafe.exit', () => this.goExit()), d));
     this.hintEl = document.createElement('div'); this.hintEl.className = 'hint-arrow'; this.hintEl.innerHTML = '<span class="hint-inner">👇</span>';
     this.hintAnchor = new THREE.Object3D(); this.scene.add(this.hintAnchor);
@@ -147,7 +152,8 @@ export class ShopRoom {
 
   floorTap(hit) {
     if (!hit.point) return;
-    const x = clamp(hit.point.x, ROOM.x0 + 0.6, ROOM.x1 - 0.6), z = clamp(hit.point.z, ROOM.z0 + 0.6, ROOM.z1 - 0.4);
+    const R = this.room;
+    const x = clamp(hit.point.x, R.x0 + 0.6, R.x1 - 0.6), z = clamp(hit.point.z, R.z0 + 0.6, R.z1 - 0.4);
     this.walk(x, z);
     this.app.ui.tapMarker(hit.point);
   }
@@ -160,7 +166,7 @@ export class ShopRoom {
 
   goExit() {
     sfx.tap();
-    this.walk(DOOR_SPOT.x, DOOR_SPOT.z, () => { this.doorOpen = true; sfx.bell(); setTimeout(() => this.app.go('street', this.opt.street), 450); });
+    this.walk(this.doorSpot.x, this.doorSpot.z, () => { this.doorOpen = true; sfx.bell(); setTimeout(() => this.app.go('street', this.opt.street), 450); });
   }
 
   rotate(dx) { this.yawTarget = clamp(this.yawTarget - dx * 0.006, -1.2, 1.2); }
@@ -176,10 +182,17 @@ export class ShopRoom {
     const baseK = aspect < 0.8 ? 2.2 : aspect < 1.2 ? 1.6 : aspect < 1.5 ? 1.25 : aspect > 1.9 ? 1.0 : 1.08;
     const k = Math.max(baseK * span / 18, portrait ? 1.7 : 0.95);
     const v = this.opt.view || { h: 1, look: 0.6 };   // hohe Räume (Hallen): flacher schauen, damit oben nichts fehlt
-    this.camera.position.set(Math.sin(ya) * 12.5 * k, 13.5 * k * v.h + v.look - 0.6, 0.2 + Math.cos(ya) * 12.5 * k);
-    this.camera.lookAt(0, v.look, 0);
+    // große Räume (Wohnung): Kamera folgt der Figur, Zoom wie im Laden
+    const R = this.room, mx = Math.max(0, (R.x1 - R.x0) / 2 - 8), mz = Math.max(0, (R.z1 - R.z0) / 2 - 5);
+    const tgt = this.camTarget || (this.camTarget = new THREE.Vector3((R.x0 + R.x1) / 2, 0, (R.z0 + R.z1) / 2));
+    if ((mx || mz) && this.party?.leader) {
+      const p = this.party.leader.position, f = clamp(dt * 3, 0, 1);
+      tgt.x += (clamp(p.x, -mx, mx) - tgt.x) * f; tgt.z += (clamp(p.z, -mz, mz) - tgt.z) * f;
+    }
+    this.camera.position.set(tgt.x + Math.sin(ya) * 12.5 * k, 13.5 * k * v.h + v.look - 0.6, tgt.z + 0.2 + Math.cos(ya) * 12.5 * k);
+    this.camera.lookAt(tgt.x, v.look, tgt.z);
     const cx = this.camera.position.x;
-    const showL = cx > -6.5, showR = cx < 6.5;
+    const showL = cx > R.x0 + 2.5, showR = cx < R.x1 - 2.5;
     if (showL !== this.showL) { this.showL = showL; this.wallL.forEach(o => { o.visible = showL; }); }
     if (showR !== this.showR) { this.showR = showR; this.wallR.forEach(o => { o.visible = showR; }); }
   }
@@ -188,8 +201,8 @@ export class ShopRoom {
     this.wallL = []; this.wallR = [];
     for (const o of this.scene.children) {
       if (!o.isMesh && o !== this.doorPivot) continue;
-      if (o.position.x <= ROOM.x0 + 0.4) this.wallL.push(o);
-      else if (o.position.x >= ROOM.x1 - 0.3) this.wallR.push(o);
+      if (o.position.x <= this.room.x0 + 0.4) this.wallL.push(o);
+      else if (o.position.x >= this.room.x1 - 0.3) this.wallR.push(o);
     }
   }
 }
