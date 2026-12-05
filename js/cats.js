@@ -176,6 +176,7 @@ export class Cat {
 
   goTo(x, z, cb, speed = 1.6) {
     this.speed = speed;
+    this.goingPerch = null; // ein neuer Weg hebt eine Kratzbaum-Reservierung auf
     const from = this.position;
     this.path = this.planner ? this.planner(from, new THREE.Vector3(x, 0, z)) : [new THREE.Vector3(x, 0, z)];
     this.onArrive = cb || null;

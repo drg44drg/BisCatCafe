@@ -890,7 +890,6 @@ export class Cafe {
       const cat = pick(this.cats.filter(c => !c.busy && !c.held && !c.perch && !c.goingPerch && c.state !== 'walk'));
       if (cat && spots.length && this.cats.filter(c => c.perch).length < 3) {
         const sp = pick(spots);
-        cat.goingPerch = sp;
         cat.goTo(sp.base.x, sp.base.z, () => {
           if (cat.goingPerch !== sp) return;
           cat.goingPerch = null;
@@ -899,6 +898,7 @@ export class Cafe {
           cat.hop = { from: cat.position.clone(), to: sp.at.clone(), t: 0, up: true };
           cat.faceTowards(sp.at.x, sp.at.z);
         }, 1.8);
+        if (cat.state === 'walk') cat.goingPerch = sp;
       }
     }
     for (const c of this.cats) {
