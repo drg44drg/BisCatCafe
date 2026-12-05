@@ -442,7 +442,8 @@ export class Baustelle extends SportHall {
   // Laster fährt hupend weg und kommt leer zurück
   driveOff(g) {
     this.clearChoices();
-    this.btnEls.forEach(k => { k.textContent = ''; k.style.background = '#eee'; });
+    // Knöpfe während der Fahrt nur abdunkeln, Beschriftung (Stein/Losfahren) bleibt erhalten
+    this.btnEls.forEach(k => { k.style.opacity = '0.4'; });
     this.setTask(raw('bs.honk'), false);
     if (this.note) { this.scene.remove(this.note); this.note = null; }
     sfx.honk(); setTimeout(() => sfx.honk(), 400);
@@ -453,6 +454,7 @@ export class Baustelle extends SportHall {
       this.count();
       this.tween(2.0, (k) => { this.lorry.position.x = LORRY.away + (LORRY.x - LORRY.away) * ease(k); }, () => {
         g.busy = false;
+        this.btnEls?.forEach(k => { k.style.opacity = ''; });
         if (this.game === g) { this.counterEl.textContent = String(g.count); this.newLoad(); }
       });
     });
