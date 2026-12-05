@@ -3,7 +3,7 @@
 // Es gibt keine falschen Töne: jede Taste klingt, nur der leuchtende Ton bringt das Lied weiter.
 // Melodien: gemeinfreie Volks- und Kinderlieder (siehe QUELLEN.md).
 import { t, wordEl, getLang } from './i18n.js';
-import { sfx, say, sayQueue, playNote, drum } from './audio.js';
+import { sfx, say, sayQueue, playNote, drum, chat, chatQ } from './audio.js';
 import { planDone } from './tagesplan.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -64,7 +64,7 @@ export function openMusic(app, onStar) {
     const b = h('button', 'seg-btn mu-tab', `<span class="seg-icon">${icon}</span>`);
     b.dataset.id = id;
     b.appendChild(wordEl('mu.' + id, { cls: 'small' }));
-    b.addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); show(id); say(t('mu.' + id)); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); show(id); chat(t('mu.' + id)); });
     tabs.appendChild(b);
   }
   const close = ui.closeBtn();
@@ -72,7 +72,7 @@ export function openMusic(app, onStar) {
   box.append(tabs, body, close);
   ui.openModal(box, 'full');
   show('piano');
-  sayQueue(t('mu.hello'));
+  chatQ(t('mu.hello'));
 }
 
 // ---------- Klavier ----------
@@ -159,7 +159,7 @@ function piano(body, app, big, onDone) {
     const s = song;
     progT.push(setTimeout(() => {
       if (song !== s) return;
-      sayQueue(t('mu.songdone')); onDone();
+      chatQ(t('mu.songdone')); onDone();
       song = null; songBtns.forEach(b => b.classList.remove('on')); build();
     }, 500));
   };
@@ -172,7 +172,7 @@ function piano(body, app, big, onDone) {
       if (song === s) { song = null; b.classList.remove('on'); build(); return; }
       song = s; line = 0; pos = 0;
       songBtns.forEach(x => x.classList.toggle('on', x === b));
-      say(t('mu.' + s.id) + '. ' + t('mu.follow'));
+      chat(t('mu.' + s.id) + '. ' + t('mu.follow'));
       build();
       demo(1800);
     });
@@ -280,7 +280,7 @@ function triangle(body, app, big, onDone) {
       lastBeat = n; count++;
       counter.textContent = count;
       counter.classList.remove('pop'); void counter.offsetWidth; counter.classList.add('pop');
-      if (count === 8) { say(t('mu.great')); onDone(); }
+      if (count === 8) { chat(t('mu.great')); onDone(); }
     }
   });
   return () => clearInterval(tick);

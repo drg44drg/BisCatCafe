@@ -19,6 +19,25 @@ async function loadTexts() {
   return (await import(pathToFileURL(f))).TEXT;
 }
 
+// Listen, die nur im Spielcode stehen (Wörter in Schule und Baustelle), direkt aus dem Quelltext lesen
+function lit(file, name) {
+  const src = readFileSync(join(ROOT, 'js', file), 'utf8');
+  const i = src.indexOf(`const ${name} = `);
+  if (i < 0) return null;
+  let k = src.indexOf('=', i) + 1;
+  while (src[k] === ' ') k++;
+  const open = src[k], close = open === '[' ? ']' : '}';
+  let depth = 0, q = null, j = k;
+  for (; j < src.length; j++) {
+    const c = src[j];
+    if (q) { if (c === '\\') j++; else if (c === q) q = null; continue; }
+    if (c === "'" || c === '"' || c === '`') q = c;
+    else if (c === open) depth++;
+    else if (c === close && --depth === 0) break;
+  }
+  return Function('return ' + src.slice(k, j + 1))();
+}
+
 export async function collect() {
   const TEXT = await loadTexts();
   const { CAT_NAMES } = await import(pathToFileURL(join(ROOT, 'js/data.js')));
@@ -44,6 +63,15 @@ export async function collect() {
     for (const [k, v] of Object.entries(TEXT[lang])) { if (k !== 'speechLang' && typeof v === 'string') addAll(v); }
     for (const n of CAT_NAMES) add(n);
     for (let i = 0; i <= 20; i++) { add(String(i)); if (TEXT[lang]['num.' + i]) add(TEXT[lang]['num.' + i]); }
+    // Zahlen bis 100 (Rechnen, Zählen) und einzelne Buchstaben (Nachfahren, Baustelle)
+    for (let i = 21; i <= 100; i++) add(String(i));
+    for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß') add(c);
+    // Wörter aus Schule und Baustelle
+    const li = { de: 1, en: 2, pl: 3 }[lang];
+    for (const list of [lit('schule.js', 'WORDS_EASY'), lit('schule.js', 'WORDS_BIG')]) for (const w of list || []) addAll(w[li]);
+    addAll('Eis');
+    for (const a of (lit('schule.js', 'ANIMALS') || {})[lang] || []) { addAll(a[1]); addAll(a[2]); if (a[3]) addAll(a[3]); }
+    for (const [, w] of (lit('baustelle.js', 'WORDS') || {})[lang] || []) add(w.charAt(0) + w.slice(1).toLowerCase());
     // ganze Bestellsätze mit einem Gericht klingen schöner als zusammengesetzte
     const T = (k) => (TEXT[lang][k] ?? TEXT.de[k] ?? '').replace(/\|/g, '');
     const items = Object.keys(TEXT.de).filter(k => k.startsWith('item.')).map(k => k.slice(5));

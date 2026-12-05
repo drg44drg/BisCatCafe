@@ -8,7 +8,7 @@ import { Person } from './people.js';
 import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
-import { sfx, say } from './audio.js';
+import { sfx, say, chat } from './audio.js';
 import { t } from './i18n.js';
 
 const ZEBRA_X = -5;
@@ -569,7 +569,7 @@ export class Street {
       c.phase = 'go';
       sfx.chime();
       this.app.ui.bubble(this.party.leader.group, '🟢', 'street.green', 2);
-      say(t('street.green'));
+      chat(t('street.green'));
       setTimeout(() => {
         this.party.leader.walkTo([new THREE.Vector3(ZEBRA_X, 0, c.otherZ)], () => {
           c.phase = 'done';

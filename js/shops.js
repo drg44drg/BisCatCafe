@@ -4,7 +4,7 @@
 // Lebensmittelladen nicht reicht, schenkt die Verkäuferin den Rest.
 import { GROCERY, CATSHOP, COLLAR_COLORS, CAT_NAMES } from './data.js';
 import { t, wordEl, coinsText, fill, has } from './i18n.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { pick, answerChoices } from './toy.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -40,7 +40,7 @@ export function openCheckout(ui, app, list, onDone) {
   const keeper = h('div', 'keeper', '<span class="keeper-face">👩🏽‍🦱</span>');
   const keeperSay = h('div', 'keeper-say');
   keeper.appendChild(keeperSay);
-  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); sayQueue(t(key) + extra); };
+  const talk = (key, extra = '', quiet = false) => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); (quiet ? chatQ : sayQueue)(t(key) + extra); };
   const total = list.reduce((a, o) => a + o.qty, 0);
   const own = p.coins;
   box.appendChild(keeper);
@@ -87,7 +87,7 @@ export function openCheckout(ui, app, list, onDone) {
       const c = h('button', 'coin', '★');
       onTap(c, () => {
         if (c.classList.contains('got') || finished) return;
-        if (paid >= total) { sfx.boing(); talk('mk.coinsok'); return; }
+        if (paid >= total) { sfx.boing(); talk('mk.coinsok', '', true); return; }
         c.classList.add('got');
         slots[paid].classList.add('on'); slots[paid].textContent = '★';
         paid++;
@@ -112,7 +112,7 @@ export function openCheckout(ui, app, list, onDone) {
       p.basket = 1 + Math.floor(Math.random() * 3);
       app.saveProfile();
       ui.shoppingHud(null);
-      talk('shop.thanks');
+      talk('shop.thanks', '', true);
       ui.confetti(keeper, ['🛍️', '⭐', '💖']);
       setTimeout(() => { ui.closeModal(); onDone && onDone(); }, 2000);
     }
@@ -129,7 +129,7 @@ export function openCatItem(ui, app, it, onDone) {
   const keeper = h('div', 'keeper', '<span class="keeper-face">🧔🏻</span>');
   const keeperSay = h('div', 'keeper-say');
   keeper.appendChild(keeperSay);
-  const talk = (key, extra = '') => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); sayQueue(t(key) + extra); };
+  const talk = (key, extra = '', quiet = false) => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); (quiet ? chatQ : sayQueue)(t(key) + extra); };
   const card = h('div', 'cs-item big');
   card.innerHTML = `<span class="cs-icon emoji">${it.icon}</span>`;
   card.appendChild(wordEl('cs.' + it.id));
@@ -163,8 +163,8 @@ export function openCatItem(ui, app, it, onDone) {
     sfx.pop();
     if (it.id === 'collar') return chooseCollar();
     pay();
-    if (it.id === 'treats') { p.treats = (p.treats || 0) + 3; talk('cs.treatsDone'); }
-    else { p.owned[it.id] = true; talk('cs.cafeDone'); app.scenes.cafe?.applyDecor?.(); }
+    if (it.id === 'treats') { p.treats = (p.treats || 0) + 3; talk('cs.treatsDone', '', true); }
+    else { p.owned[it.id] = true; talk('cs.cafeDone', '', true); app.scenes.cafe?.applyDecor?.(); }
     app.saveProfile();
     finishBtn();
   });
@@ -190,7 +190,7 @@ export function openCatItem(ui, app, it, onDone) {
         pay();
         p.collars[n] = color; app.saveProfile();
         app.scenes.cafe?.applyCollars?.();
-        talk('cs.collarDone', ' ' + n);
+        talk('cs.collarDone', ' ' + n, true);
         finishBtn();
       });
       cats.appendChild(b);

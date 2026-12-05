@@ -6,7 +6,7 @@ import { rbox, cyl, sphere, at, pick, iconSprite } from './toy.js';
 import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
 import { staffPerson } from './familie.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, raw } from './i18n.js';
 import { ROOM } from './markt.js';
 import { SportHall } from './sport.js';
@@ -155,7 +155,7 @@ export class Katzenfriseur extends SportHall {
       cat.fulfil?.('cuddle', 0.5);
       sfx.purr(3); this.sparkle(cat, '💖'); this.sparkle(cat, '💖');
       g.busy = true;
-      sayQueue(raw('gr.done').replace('{name}', cat.name).replace(/\|/g, ''));
+      chatQ(raw('gr.done').replace('{name}', cat.name).replace(/\|/g, ''));
       this.reward();
       setTimeout(() => { if (this.game === g) this.endGame(); }, 3500);
       return;
@@ -184,7 +184,7 @@ export class Katzenfriseur extends SportHall {
     const g = this.game;
     g.k++;
     this.counterEl.textContent = `${g.k}/${g.need}`;
-    say(String(g.k));
+    chat(String(g.k));
     if (g.k < g.need) return;
     g.busy = true;
     const next = STEPS[STEPS.indexOf(g.step) + 1];
@@ -192,7 +192,7 @@ export class Katzenfriseur extends SportHall {
       if (this.game !== g) return;
       if (g.step === 'bath') {
         // abbrausen, dann auf den Frisiertisch
-        sayQueue(t('gr.rinse'));
+        chatQ(t('gr.rinse'));
         sfx.chime();
         this.tween(1.2, (k) => g.foam.forEach(f => { f.material.opacity = 0.9 * (1 - k); f.position.y -= 0.004; }), () => {
           g.foam.forEach(f => this.scene.remove(f)); g.foam = [];

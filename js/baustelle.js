@@ -4,7 +4,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, pick, iconSprite, iconTexture, signTexture, answerChoices } from './toy.js';
 import { staffPerson } from './familie.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, raw, getLang } from './i18n.js';
 import { ROOM } from './markt.js';
 import { SportHall } from './sport.js';
@@ -257,7 +257,7 @@ export class Baustelle extends SportHall {
     p.site = (p.site || 0) + 1;
     app.saveProfile();
     this.refreshPark(true);
-    setTimeout(() => { if (this.app.current === this) { this.worker?.wave(); sayQueue(t('bs.thanks')); } }, 1200);
+    setTimeout(() => { if (this.app.current === this) { this.worker?.wave(); chatQ(t('bs.thanks')); } }, 1200);
   }
 
   begin(type) {
@@ -317,7 +317,7 @@ export class Baustelle extends SportHall {
 
   pickDig(i, btn) {
     const g = this.game;
-    if (i !== g.answer) { sfx.boing(); this.hop(btn); say(t('bs.try')); return; }
+    if (i !== g.answer) { sfx.boing(); this.hop(btn); chat(t('bs.try')); return; }
     g.busy = true; sfx.pop(); this.party.leader.wave(0.3);
     let k = 0;
     const next = () => {
@@ -415,7 +415,7 @@ export class Baustelle extends SportHall {
 
   pickLoad(i, btn) {
     const g = this.game;
-    if (i !== g.answer) { sfx.boing(); this.hop(btn); say(t('bs.try')); return; }
+    if (i !== g.answer) { sfx.boing(); this.hop(btn); chat(t('bs.try')); return; }
     g.busy = true; sfx.pop();
     const obj = this.choices[i]; this.choices.splice(i, 1);
     this.flyToBed(obj, () => {
@@ -428,13 +428,13 @@ export class Baustelle extends SportHall {
   bigLoad(id) {
     const g = this.game;
     if (id === 'stone') {
-      if (g.have >= g.need) { sfx.boing(); say(t('bs.enough')); return; }
+      if (g.have >= g.need) { sfx.boing(); chat(t('bs.enough')); return; }
       g.busy = true; sfx.pop();
       const b = this.makeBlock(pick(STONES), 'cube'); b.position.copy(this.loadSpot); this.scene.add(b);
       this.flyToBed(b, () => { g.have++; say(String(g.have)); this.counterEl.textContent = `${g.have}/${g.need}`; g.busy = false; });
       return;
     }
-    if (g.have < g.need) { sfx.boing(); say(raw('bs.more').replace('{k}', g.have).replace('{n}', g.need).replace(/\|/g, '')); return; }
+    if (g.have < g.need) { sfx.boing(); chat(raw('bs.more').replace('{k}', g.have).replace('{n}', g.need).replace(/\|/g, '')); return; }
     g.busy = true;
     this.driveOff(g);
   }
@@ -447,7 +447,7 @@ export class Baustelle extends SportHall {
     this.setTask(raw('bs.honk'), false);
     if (this.note) { this.scene.remove(this.note); this.note = null; }
     sfx.honk(); setTimeout(() => sfx.honk(), 400);
-    sayQueue(t('bs.honk'));
+    chatQ(t('bs.honk'));
     this.tween(2.4, (k) => { this.lorry.position.x = LORRY.x + (LORRY.away - LORRY.x) * k * k; this.loaded.forEach(o => { o.position.x += 0; }); this.loaded.forEach((o, i) => { o.position.x = this.lorry.position.x - 0.6 - 0.9 + (i % 3) * 0.9; }); }, () => {
       this.emptyBed();
       if (this.game !== g) return;
@@ -547,7 +547,7 @@ export class Baustelle extends SportHall {
 
   pickTile(i, btn) {
     const g = this.game;
-    if (i !== g.answer) { sfx.boing(); this.hop(btn); say(t('bs.try')); return; }
+    if (i !== g.answer) { sfx.boing(); this.hop(btn); chat(t('bs.try')); return; }
     sfx.pop();
     if (g.mode === 'pattern') {
       this.placeTile(g.slot, g.opts[i], null, true);
@@ -568,7 +568,7 @@ export class Baustelle extends SportHall {
     g.busy = true;
     setTimeout(() => {
       if (this.game !== g) return;
-      sayQueue(t('bs.row'));
+      chatQ(t('bs.row'));
       this.count();
       setTimeout(() => { g.busy = false; if (this.game === g) this.newRow(); }, 2600);
     }, 900);

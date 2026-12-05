@@ -5,7 +5,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, clamp, pick } from './toy.js';
 import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, raw, wordEl } from './i18n.js';
 import { ShopRoom, ROOM } from './markt.js';
 
@@ -117,6 +117,9 @@ export class Spielplatz extends ShopRoom {
       g.add(at(cyl(0.5, 0.5, 0.02, '#3b2f2a', 20), 0, 0.81, 0));
       const handle = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.03, 6, 20, Math.PI), new THREE.MeshStandardMaterial({ color: '#777' })); at(handle, 0, 0.8, 0); g.add(handle);
       g.traverse(o => { if (o.isMesh) { o.userData.bucket = b.id; o.castShadow = true; } });
+      // unsichtbare, größere Trefferfläche: der Eimer lässt sich auch mit kleinen Fingern gut antippen
+      const hitArea = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.8, 12), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      at(hitArea, 0, 0.9, 0); hitArea.userData.bucket = b.id; g.add(hitArea);
       b.group = g; b.balls = 0;
       this.grid.blockCircle(b.x, b.z, 0.7);
     }
@@ -148,8 +151,8 @@ export class Spielplatz extends ShopRoom {
     add('🛝', 'pg.slide', SLIDE.x, 4.4, SLIDE.z, () => this.start('slide'));
     add('🎠', 'pg.swing', SWING.x, 4.4, SWING.z, () => this.start('swing'));
     add('⚖️', 'pg.seesaw', SAW.x, 2.2, SAW.z, () => this.start('seesaw'));
-    add('⚽', 'pg.throw', 4.6, 2.2, 1.2, () => this.start('throw'));
-    setTimeout(() => { if (this.app.current === this) say(t('pg.hello')); }, 500);
+    add('⚽', 'pg.throw', 3.2, 1.6, 4.8, () => this.start('throw'));
+    setTimeout(() => { if (this.app.current === this) chat(t('pg.hello')); }, 500);
   }
 
   exit() { this.endGame(true); this.exitRoom(); }
@@ -177,7 +180,7 @@ export class Spielplatz extends ShopRoom {
   start(type) {
     if (this.game) { if (this.game.type === type) return; this.endGame(); }
     sfx.tap();
-    say(t('pg.' + type));
+    chat(t('pg.' + type));
     const members = this.party.members, L = this.party.leader;
     const spots = {
       slide: [SLIDE.x - 2.4, SLIDE.z + 0.2],
@@ -233,11 +236,7 @@ export class Spielplatz extends ShopRoom {
     if (type === 'throw') {
       this.taskEl = h('div', 'pg-task');
       title.appendChild(this.taskEl);
-      for (const b of THROW.buckets) {
-        const k = h('button', 'pg-bucket'); k.style.background = b.color; k.textContent = '⚽';
-        onTap(k, () => this.throwBall(b.id));
-        btns.appendChild(k);
-      }
+      // geworfen wird durch Antippen des Eimers selbst (keine Knöpfe unten)
     } else {
       const go = h('button', 'big-btn pg-go');
       go.appendChild(wordEl('pg.go.' + type, { cls: 'small' }));
@@ -258,7 +257,7 @@ export class Spielplatz extends ShopRoom {
     g.count++;
     this.counterEl.textContent = g.count;
     this.counterEl.classList.remove('pop'); void this.counterEl.offsetWidth; this.counterEl.classList.add('pop');
-    say(String(g.count));
+    chat(String(g.count));
     if (GOAL[g.type] && g.count === GOAL[g.type]) this.reward();
   }
 
@@ -270,8 +269,8 @@ export class Spielplatz extends ShopRoom {
     if (!this.stars[g.type]) {
       this.stars[g.type] = true;
       p.coins += 1; app.ui.setCoins(p.coins); app.ui.flyCoins(1); app.saveProfile();
-      sayQueue(t('pg.great') + ' ' + t('pg.star'));
-    } else sayQueue(t('pg.great'));
+      chatQ(t('pg.great') + ' ' + t('pg.star'));
+    } else chatQ(t('pg.great'));
   }
 
   // ---------- die einzelnen Spiele ----------
@@ -304,7 +303,7 @@ export class Spielplatz extends ShopRoom {
       // Leiter hoch
       this.tween(1.3, (k) => { m.position.x = ladder.x + k * 1.2; m.position.y = ease(k) * top; }, () => {
         m.setPose('sit'); m.sitHeight = 0.72 * m.scale + 0.06;
-        say(t('pg.wii'));
+        chat(t('pg.wii'));
         // Rutschbahn runter
         this.tween(1.1, (k) => { const e = k * k; m.position.x = px + 0.6 + e * 3.6; m.position.y = top - e * (top - 0.3); }, () => {
           m.position.y = 0; m.position.x += 0.5; m.setPose('stand'); m.sitHeight = undefined; m.jump();
@@ -391,7 +390,7 @@ export class Spielplatz extends ShopRoom {
       } else {
         // daneben ist nicht schlimm: der Ball hüpft raus und rollt weg
         sfx.tap();
-        say(t('pg.try'));
+        chat(t('pg.try'));
         const land = new THREE.Vector3(b.x + rand(-1, 1), 0.18, b.z + 1.2);
         this.tween(0.6, (k) => { ball.position.lerpVectors(to, land, k); ball.position.y += Math.sin(k * Math.PI) * 0.8; }, () => this.scene.remove(ball));
       }

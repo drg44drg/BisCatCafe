@@ -1,7 +1,7 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
 import * as THREE from './vendor/three.module.min.js';
 import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
-import { sfx, say, sayQueue, sayLines, stopSpeech } from './audio.js';
+import { sfx, say, sayQueue, sayLines, stopSpeech, chat, chatQ, chatty, setChatty } from './audio.js';
 import { planButton } from './tagesplan.js';
 import { openParents } from './stadtplan.js';
 import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION } from './data.js';
@@ -372,7 +372,7 @@ export class UI {
     }
     const finish = (n, wait = 500) => {
       setTimeout(() => {
-        sayQueue(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
+        chatQ(`${coinsText(n)}! ${t('cafe.thanks').split('!')[0]}!`);
         this.closeModal();
         this.flyCoins(n);
         onDone(n);
@@ -588,7 +588,7 @@ export class UI {
     box.appendChild(this.closeBtn());
     this.openModal(box, 'center');
     sfx.chime();
-    say(t('album.new') + ' ' + name);
+    chat(t('album.new') + ' ' + name);
     setTimeout(() => this.confetti(img, ['⭐', '💖', '✨', '🐾']), 200);
   }
 
@@ -619,6 +619,10 @@ export class UI {
     snd.appendChild(wordEl('menu.sound', { cls: 'small' }));
     onTap(snd, () => { app.setSound(!app.soundOn()); snd.classList.toggle('on', app.soundOn()); snd.querySelector('.seg-icon').textContent = app.soundOn() ? '🔊' : '🔈'; });
     box.appendChild(snd);
+    const ch = h('button', 'seg-btn wide' + (chatty() ? ' on' : ''), '<span class="seg-icon">💬</span>');
+    ch.appendChild(wordEl('menu.chatty', { cls: 'small' }));
+    onTap(ch, () => { setChatty(!chatty()); ch.classList.toggle('on', chatty()); sfx.tap(); });
+    box.appendChild(ch);
     box.appendChild(this.langRow(() => this.closeModal()));
     const pl = h('button', 'seg-btn wide' + (app.profile && !app.profile.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
     pl.appendChild(wordEl('plan.show', { cls: 'small' }));

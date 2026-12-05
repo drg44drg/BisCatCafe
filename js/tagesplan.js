@@ -1,7 +1,7 @@
 // Tagesplan mit Fleißbienchen: jeden Spieltag ein paar kleine Aufgaben quer durch die Welt.
 // Freiwillig, ohne Zeitdruck, nichts verfällt; "Sport machen" ist immer dabei (Wunsch der Familie).
 import { t, wordEl } from './i18n.js';
-import { sfx, say, sayQueue } from './audio.js';
+import { sfx, say, sayQueue, chatQ } from './audio.js';
 
 export const PLAN_TASKS = {
   sport: '🤸', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️',
@@ -57,7 +57,7 @@ export function planDone(app, id) {
   setTimeout(() => toast.classList.add('fly'), 1600);
   setTimeout(() => toast.remove(), 2400);
   sfx.chime();
-  sayQueue(t('plan.bee') + (all ? ' ' + t('plan.all') : ''));
+  chatQ(t('plan.bee') + (all ? ' ' + t('plan.all') : ''));
   const btn = document.getElementById('btn-plan');
   if (btn) { btn.classList.remove('wiggle'); void btn.offsetWidth; btn.classList.add('wiggle'); }
 }
