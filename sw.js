@@ -1,14 +1,13 @@
 // Offline-Speicher: alle Dateien werden beim ersten Öffnen gemerkt.
 // Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'biscat-v11';
+const VERSION = 'biscat-v12';
+const AUDIO = 'biscat-audio'; // Sprachaufnahmen: bleiben über Versionen hinweg gespeichert
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/main.js', './js/ui.js', './js/i18n.js', './js/audio.js', './js/save.js', './js/data.js',
   './js/toy.js', './js/people.js', './js/cats.js', './js/street.js', './js/cafe.js', './js/pathfind.js',
   './js/silben.js', './js/geschichten.js', './js/leseecke.js', './js/shops.js', './js/markt.js', './js/katzenladen.js',
-  './js/modeladen.js',
-  './js/spielplatz.js',
-  './js/familie.js',
+  './js/modeladen.js', './js/spielplatz.js', './js/familie.js', './js/stimme.js', './audio/manifest.json',
   './js/vendor/three.module.min.js', './js/vendor/RoundedBoxGeometry.js',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
@@ -16,11 +15,16 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Erst Netz (damit neue Versionen ankommen), sonst Speicher
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Aufnahmen ändern sich nie (neue Stimme = neues ?v=): erst Speicher, dann Netz
+  if (/\/audio\/.+\.mp3/.test(e.request.url)) {
+    e.respondWith(caches.open(AUDIO).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    return;
+  }
   e.respondWith(
     fetch(e.request).then(res => {
       const copy = res.clone();

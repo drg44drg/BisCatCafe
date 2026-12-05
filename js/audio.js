@@ -1,8 +1,14 @@
 // Töne (selbst erzeugt, keine Dateien nötig) und Vorlesen.
 import { speechLang } from './i18n.js';
+import { loadManifest, plan, playPlan, hasRecordings, warmCache } from './stimme.js';
+
+loadManifest();
+// nach dem Start in Ruhe alle Aufnahmen für offline speichern
+if (typeof location !== 'undefined') setTimeout(() => warmCache(speechLang()), 8000);
 
 let ctx = null;
 let master = null;
+let voiceOut = null; // eigene Lautstärke für die Sprachaufnahmen
 let enabled = true;
 
 export function setSound(on) { enabled = on; if (!on) stopSpeech(); if (master) master.gain.value = on ? 0.6 : 0; }
@@ -16,6 +22,9 @@ export function unlockAudio() {
     master = ctx.createGain();
     master.gain.value = enabled ? 0.6 : 0;
     master.connect(ctx.destination);
+    voiceOut = ctx.createGain();
+    voiceOut.gain.value = 1.0;
+    voiceOut.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
   // iOS: Sprachausgabe einmal im Tipp-Ereignis anstoßen
@@ -202,17 +211,52 @@ function utter(text, lang, rate, pitch) {
   return u;
 }
 
-export function say(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
-  if (!enabled || !('speechSynthesis' in window) || !text) return;
+// Ein Text: erst fertige Aufnahmen (js/stimme.js), Lücken mit der Gerätestimme.
+// Ruft onEnd genau einmal; gibt eine Stopp-Funktion zurück.
+let stopCurrent = null;
+function ttsOne(text, lang, rate, pitch, onEnd) {
+  if (!('speechSynthesis' in window) || !text) { onEnd && setTimeout(onEnd, 0); return; }
+  const u = utter(text, lang, rate, pitch);
+  let fired = false;
+  const go = () => { if (fired) return; fired = true; clearTimeout(guard); onEnd && onEnd(); };
+  // falls iOS das Ende verschluckt: nach einer großzügigen Zeit trotzdem weiter
+  const guard = setTimeout(go, 2500 + text.length * 130);
+  u.onend = go; u.onerror = go;
+  speechSynthesis.speak(u);
+}
+function speakOne(text, lang, rate, pitch, onEnd) {
+  const parts = ctx && voiceOut ? plan(text, lang) : null;
+  if (parts) {
+    let live = true;
+    const stop = playPlan(ctx, voiceOut, parts, lang, {
+      speakTTS: (t, next) => ttsOne(t, lang, rate, pitch, () => { if (live) next(); }),
+      onEnd,
+    });
+    return () => { live = false; stop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+  }
+  let live = true;
+  ttsOne(text, lang, rate, pitch, () => { if (live) onEnd && onEnd(); });
+  return () => { live = false; if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+}
+const canSpeak = () => enabled && (('speechSynthesis' in window) || (ctx && hasRecordings(speechLang())));
+function stopAll() {
   sayQueue.list = []; sayQueue.busy = false; sayQueue.token = (sayQueue.token || 0) + 1;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(utter(text, lang || speechLang(), rate, pitch));
+  sayLines.token = (sayLines.token || 0) + 1;
+  if (stopCurrent) { const s = stopCurrent; stopCurrent = null; s(); }
+  else if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+export function say(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
+  if (!canSpeak() || !text) return;
+  stopAll();
+  // als Kopf der Warteschlange: was danach mit sayQueue kommt, wartet, bis das hier fertig ist
+  sayQueue(text, { rate, pitch, lang });
 }
 
 // Hinten anstellen statt abbrechen: zum Mitzählen (eins, zwei, drei …) und für das Ergebnis danach.
 // Jede Ansage wird ganz zu Ende gesprochen, auch wenn schnell getippt wird.
 export function sayQueue(text, { rate = 0.95, pitch = 1.0, lang } = {}) {
-  if (!enabled || !('speechSynthesis' in window) || !text) return;
+  if (!canSpeak() || !text) return;
   sayQueue.list = sayQueue.list || [];
   sayQueue.list.push({ text, lang: lang || speechLang(), rate, pitch });
   if (!sayQueue.busy) sayQueueNext(sayQueue.token || 0);
@@ -222,31 +266,20 @@ function sayQueueNext(token) {
   const item = sayQueue.list.shift();
   if (!item) { sayQueue.busy = false; return; }
   sayQueue.busy = true;
-  const u = utter(item.text, item.lang, item.rate, item.pitch);
-  let fired = false;
-  const go = () => { if (fired) return; fired = true; clearTimeout(guard); setTimeout(() => sayQueueNext(token), 80); };
-  // falls iOS das Ende verschluckt: nach einer großzügigen Zeit trotzdem weiter
-  const guard = setTimeout(go, 1500 + item.text.length * 120);
-  u.onend = go; u.onerror = go;
-  speechSynthesis.speak(u);
+  stopCurrent = speakOne(item.text, item.lang, item.rate, item.pitch, () => setTimeout(() => sayQueueNext(token), 80));
 }
 
 // Mehrere Zeilen nacheinander vorlesen; onLine(i) beim Start jeder Zeile.
 export function sayLines(lines, { lang, rate = 0.85, pitch = 1.0, onLine, onDone } = {}) {
-  if (!enabled || !('speechSynthesis' in window)) { onDone && onDone(); return; }
-  speechSynthesis.cancel();
-  const token = (sayLines.token = (sayLines.token || 0) + 1);
-  // iOS verschluckt manchmal Ereignisse: darum Zeile für Zeile starten
+  if (!canSpeak()) { onDone && onDone(); return; }
+  stopAll();
+  const token = sayLines.token;
   const next = (i) => {
     if (token !== sayLines.token) return;
     if (i >= lines.length) { onDone && onDone(); return; }
-    const u = utter(lines[i], lang || speechLang(), rate, pitch);
     onLine && onLine(i);
-    let fired = false;
-    const go = () => { if (fired) return; fired = true; setTimeout(() => next(i + 1), 250); };
-    u.onend = go; u.onerror = go;
-    speechSynthesis.speak(u);
+    stopCurrent = speakOne(lines[i], lang || speechLang(), rate, pitch, () => setTimeout(() => next(i + 1), 250));
   };
   setTimeout(() => next(0), 60);
 }
-export function stopSpeech() { sayLines.token = (sayLines.token || 0) + 1; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+export function stopSpeech() { stopAll(); }

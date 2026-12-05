@@ -31,3 +31,17 @@ und funktioniert danach auch offline.
 Reines HTML/JavaScript mit [three.js](https://threejs.org) (MIT-Lizenz, liegt in
 `js/vendor/`). Kein Build-Schritt nötig. Texte stehen in `js/i18n.js`, Speisekarte,
 Katzen und Figuren in `js/data.js`. Bei jeder neuen Version `VERSION` in `sw.js` erhöhen.
+
+## Vorlesestimme
+Wörter und Geschichten werden mit fertigen Aufnahmen freier KI-Stimmen vorgelesen
+(`audio/`, erzeugt mit Piper, Lizenzen in `QUELLEN.md`). Was es nicht als Aufnahme
+gibt (z. B. selbst getippte Namen), liest die Gerätestimme. Aussprache-Korrekturen
+stehen in `js/audio.js` (`AUSSPRACHE`).
+Nach Textänderungen fehlende Aufnahmen kostenlos nachträglich erzeugen
+(braucht `pip install piper-tts` und ffmpeg):
+
+    node tools/stimme/sammeln.mjs --json /tmp/phrasen.json
+    python3 tools/stimme/erzeugen_frei.py /tmp/phrasen.json
+
+Ohne neue Aufnahmen funktioniert alles trotzdem, neue Texte liest dann die Gerätestimme.
+(`tools/stimme/erzeugen.mjs` wäre die Variante mit Google-Stimmen, braucht ein Google-Konto.)
