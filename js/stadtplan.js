@@ -26,7 +26,7 @@ export const PLACES = [
 // Wo man welche Tagesplan-Aufgabe erledigen kann (für das Bienchen auf dem Plan)
 const TASK_PLACES = {
   sport: ['gym', 'climb', 'playground'], walk: ['street'], music: ['school', 'home'], pet: ['cafe'], cuddle: ['cafe'], feed: ['cafe', 'home'],
-  serve: ['cafe'], shop: ['market'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], site: ['site'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'],
+  serve: ['cafe'], shop: ['market'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], site: ['site'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'], trace: ['home'],
 };
 
 export function markVisited(app, id) {
