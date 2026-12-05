@@ -1,5 +1,5 @@
 // Sichtbare Versionsnummer (unten im ⚙️-Menü und auf dem Startbildschirm)
-export const APP_VERSION = '3.1';
+export const APP_VERSION = '3.3';
 
 // Spieldaten: Speisekarte, Katzen, Figuren, Farben.
 // Alle Texte stehen in i18n.js, hier nur Schlüssel.
@@ -63,9 +63,9 @@ export const CAT_NAMES = [
 ];
 
 // Steckbriefe: Alter, Lieblingsspielzeug, Lieblingsfutter, Eigenart (Texte in i18n: pf.*)
-// Biscat und Eva sind echte Familienkatzen: Angaben vorläufig, bis die Familie sie schickt.
+// Biscat und Eva sind echte Familienkatzen. Eva: Angaben der Familie (5.12.); Biscat noch vorläufig.
 export const CAT_INFO = {
-  Biscat: [4, 'rod', 'chicken', 'cuddle'], Eva: [5, 'mouse', 'fish', 'window'],
+  Biscat: [4, 'rod', 'chicken', 'cuddle'], Eva: [7, 'rod', 'fish', 'evaplay'],
   Mimi: [2, 'wool', 'tuna', 'curious'], Luna: [6, 'feather', 'salmon', 'sun'], Felix: [8, 'ball', 'chicken', 'jump'],
   Minka: [3, 'box', 'fish', 'cuddle'], Momo: [5, 'tunnel', 'treats', 'sleepy'], 'Krümel': [2, 'paper', 'treats', 'play'],
   Flocke: [7, 'feather', 'salmon', 'shy'], Karamell: [4, 'ball', 'tuna', 'purr'], Nala: [3, 'mouse', 'chicken', 'climb'],

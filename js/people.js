@@ -264,6 +264,8 @@ export class Person {
       let tz = 0;
       if (this.pose === 'tray' || this.pose === 'hold') tx = -1.3;
       if (sitting) tx = -0.5;
+      if (this.pose === 'up') tx = -2.9;                      // Arme hoch (Klettern, Reck)
+      if (this.pose === 'wide') tz = i ? 1.35 : -1.35;        // Arme zur Seite (Balancieren)
       if (this.waveTimer > 0 && i === 1) { tx = -2.8; tz = Math.sin(time * 14) * 0.4; }
       a.rotation.x += (tx - a.rotation.x) * clamp(dt * 12, 0, 1);
       a.rotation.z += (tz - a.rotation.z) * clamp(dt * 12, 0, 1);
