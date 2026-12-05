@@ -68,7 +68,7 @@ export function plan(text, lang) {
     p.text = src.slice(toks[p.i].s, toks[p.j - 1].e);
     if (p.tts) p.tts = p.text;
     const gapTxt = p.j < n ? src.slice(toks[p.j - 1].e, toks[p.j].s) : '';
-    p.gap = /[.!?…]/.test(gapTxt) ? 0.32 : /[,;:–-]/.test(gapTxt) ? 0.14 : 0.03;
+    p.gap = /[.!?…]/.test(gapTxt) ? 0.45 : /[,;:–-]/.test(gapTxt) ? 0.18 : 0.04;
   }
   if (!out.some(p => p.clip)) return null; // nichts aufgenommen: ganz der Gerätestimme überlassen
   return out;
