@@ -56,3 +56,11 @@ Erzeugt mit [Piper](https://github.com/rhasspy/piper) (MIT) über `tools/stimme/
 - Englisch: Piper-Stimme „cori“ (en_GB, high), trainiert auf gemeinfreien LibriVox-Aufnahmen, von Grund auf trainiert.
 - Polnisch: Piper-Stimme „gosia“ (pl_PL, medium), Datensatz CC0, aber aus der US-Stimme „lessac“ weitertrainiert
   (deren Datensatz erlaubt nur Forschung). Vor einem Verkauf ersetzen oder klären.
+
+## Melodien im Musikraum (js/musik.js)
+
+Alle Melodien sind traditionell und gemeinfrei; die Töne werden im Spiel selbst erzeugt (keine Aufnahmen).
+
+- „Alle meine Entchen“: deutsches Volkslied, Melodie traditionell (19. Jh.), gemeinfrei.
+- „Hänschen klein“: deutsches Volkslied, Melodie traditionell, Text Franz Wiedemann (1821–1882), gemeinfrei.
+- „Morgen kommt der Weihnachtsmann“: Melodie „Ah! vous dirai-je, maman“ (Frankreich, 18. Jh.), Text August Heinrich Hoffmann von Fallersleben (1835), gemeinfrei. Gleiche Melodie wie „Twinkle, Twinkle, Little Star“.

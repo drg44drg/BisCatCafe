@@ -1,5 +1,6 @@
 // Das BisCat Café: Gäste, Bestellungen, Küche, Katzen.
 import { planDone } from './tagesplan.js';
+import { Leash } from './leine.js';
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, iconSprite, rand, pick, clamp, signTexture } from './toy.js';
 import { Person } from './people.js';
@@ -348,6 +349,7 @@ export class Cafe {
   // ---------- Betreten / Verlassen ----------
   enter() {
     const app = this.app;
+    app.leash = [];   // zurück im Café: Leinen ab, die Katzen sind wieder frei
     this.party = app.party;
     this.scene.add(this.party.group);
     this.party.placeAt(DOOR_SPOT.x, DOOR_SPOT.z, Math.PI / 2);
@@ -751,6 +753,26 @@ export class Cafe {
     return null;
   }
 
+  // Katze an die Leine nehmen (eine pro Figur) oder wieder losmachen
+  toggleLeash(cat) {
+    const app = this.app;
+    app.leash = app.leash || [];
+    if (app.leash.includes(cat.name)) {
+      app.leash = app.leash.filter(n => n !== cat.name);
+      sfx.pop(); say(t('cat.free').replace('{name}', cat.name));
+    } else {
+      if (app.leash.length >= this.party.members.length) app.leash.shift();
+      app.leash.push(cat.name);
+      if (cat.state === 'anim') { cat.anim = null; cat.animCb = null; cat.state = 'idle'; }
+      if (cat.perch) this.leavePerch(cat);
+      sfx.meow(); say(t('cat.comes').replace('{name}', cat.name));
+      this.hearts(cat.position, 3);
+    }
+    app.leashObj?.dispose();
+    const cats = app.leash.map(n => this.cats.find(c => c.name === n)).filter(Boolean);
+    app.leashObj = cats.length ? new Leash(this.scene, app, cats) : null;
+  }
+
   tapCat(cat) {
     if (this.busy || cat.leaving) return;
     if (cat.perch && !cat.hop) { cat.animCb = null; cat.anim = null; cat.state = 'idle'; this.leavePerch(cat); }
@@ -767,6 +789,7 @@ export class Cafe {
   }
 
   catAction(cat, action) {
+    if (action === 'walk') return this.toggleLeash(cat);
     cat.lastCare = Date.now();
     if (cat.perch) { this.leavePerch(cat, () => this.catAction(cat, action)); return; }
     const L = this.party.leader;

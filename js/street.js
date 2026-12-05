@@ -1,7 +1,7 @@
 // Die Straße: Altbauhäuser, drei Läden, Zebrastreifen mit Ampel,
 // ab und zu ein Auto oder Fahrrad. Fahrzeuge halten immer an.
 import * as THREE from './vendor/three.module.min.js';
-import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp } from './toy.js';
+import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite } from './toy.js';
 import { familyPeople, makePerson, randomColors } from './familie.js';
 import { Person } from './people.js';
 import { Cat, coatFor } from './cats.js';
@@ -329,7 +329,7 @@ export class Street {
 
   updateVehicles(dt, time) {
     // wer ist gerade auf der Fahrbahn oder steht direkt am Bordstein?
-    this.onRoad = (this.party?.members || []).map(m => m.position).filter(p => p.z > CURB_FAR - 0.4 && p.z < CURB_NEAR + 0.4);
+    this.onRoad = (this.party?.members || []).map(m => m.position).concat((this.app.leashObj?.cats || []).map(c => c.position)).filter(p => p.z > CURB_FAR - 0.4 && p.z < CURB_NEAR + 0.4);
     this.spawnT -= dt;
     if (this.spawnT <= 0) { this.spawnT = rand(4, 9); if (this.vehicles.length < 4) this.spawnVehicle(); }
     for (const v of this.vehicles) {
@@ -394,21 +394,18 @@ export class Street {
     }
     this.party.members.forEach(m => m.setPose('stand'));
     this.party.leader.setBasket(!!app.profile?.basket);
-    // Die Ladennamen stehen schon an der Fassade; schwebend nur noch ein kleiner Zettel-Hinweis
-    // über dem Lebensmittelladen, solange ein Einkaufszettel offen ist.
-    const g = SHOPS.find(s => s.id === 'grocery');
-    const anchor = new THREE.Object3D(); anchor.position.set(g.x + 2.7, 5.0, -5.2); this.scene.add(anchor);
-    const el = document.createElement('div'); el.className = 'shop-hint'; el.textContent = '📝';
-    el.addEventListener('pointerup', e => { e.stopPropagation(); this.goShop(g); });
-    this.hintEl = el;
-    this.labels.push(app.labels.add(el, anchor));
-    // Mit vollem Korb: Hinweis über dem Café
-    const c = SHOPS.find(s => s.id === 'cafe');
-    const cAnchor = new THREE.Object3D(); cAnchor.position.set(c.door.x, 5.3, -5.2); this.scene.add(cAnchor);
-    const cel = document.createElement('div'); cel.className = 'shop-hint'; cel.textContent = '🧺';
-    cel.addEventListener('pointerup', e => { e.stopPropagation(); this.goShop(c); });
-    this.basketHintEl = cel;
-    this.labels.push(app.labels.add(cel, cAnchor));
+    // Hinweise direkt über der Ladentür (fest an der Fassade, schweben nicht frei über das Bild):
+    // Zettel am Lebensmittelladen, solange eingekauft werden muss; Korb am Café, wenn der Korb voll ist.
+    if (!this.hintSprites) {
+      this.hintSprites = [['grocery', '📝', 'shopping'], ['cafe', '🧺', 'basket']].map(([id, icon, flag]) => {
+        const shop = SHOPS.find(s => s.id === id);
+        const sp = iconSprite(icon, 1.1);
+        sp.position.set(shop.door.x, 3.95, FAR_Z + 0.3);
+        sp.userData.shop = shop; sp.userData.item = true; sp.userData.flag = flag;
+        this.scene.add(sp);
+        return sp;
+      });
+    }
     this.refreshSigns();
     this.addWindowCats();
     for (let i = 0; i < 3; i++) this.spawnVehicleAtRandom();
@@ -416,8 +413,7 @@ export class Street {
   }
   // Lebensmittel-Schild hüpft, solange ein Einkaufszettel offen ist
   refreshSigns() {
-    this.hintEl?.classList.toggle('show', !!this.app.profile?.shopping);
-    this.basketHintEl?.classList.toggle('show', !!this.app.profile?.basket);
+    for (const sp of this.hintSprites || []) sp.visible = !!this.app.profile?.[sp.userData.flag];
   }
   spawnVehicleAtRandom() { this.spawnVehicle(); const v = this.vehicles[this.vehicles.length - 1]; v.x = rand(X_MIN, X_MAX); if (Math.abs(v.x - ZEBRA_X) < 6) v.x += 12; v.group.position.x = v.x; }
 
@@ -426,7 +422,7 @@ export class Street {
     this.removeWindowCats();
     const app = this.app;
     if (!app.todayCats) app.todayCats = pickCats(app.profile);
-    const names = app.todayCats.slice().sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.5 ? 1 : 2);
+    const names = app.todayCats.filter(n => !(app.leash || []).includes(n)).sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.5 ? 1 : 2);
     this.windowCats = names.map((n, i) => {
       const cat = new Cat(n, coatFor(n, (CAT_NAMES.indexOf(n) + 1) / 26), null);
       cat.group.scale.setScalar(0.95);
@@ -529,6 +525,12 @@ export class Street {
     }
   }
 
+  // Katzen an der Leine bleiben auf dem Gehweg, solange die Figur dort ist
+  leashClamp(p, wp) {
+    if (wp.z > CURB_NEAR) p.z = Math.max(p.z, CURB_NEAR + 0.7);
+    else if (wp.z < CURB_FAR) p.z = Math.min(p.z, CURB_FAR - 0.7);
+  }
+
   // Begleitung läuft auf dem Gehweg neben der Spielfigur, nie am Fahrbahnrand
   keepOnSidewalk(dt) {
     const k = clamp(dt * 8, 0, 1), Lz = this.party.leader.position.z;
@@ -596,6 +598,7 @@ export class Street {
   update(dt, time) {
     this.party.update(dt, time);
     this.keepOnSidewalk(dt);
+    for (const sp of this.hintSprites || []) sp.position.y = 3.95 + Math.sin(time * 3) * 0.12;
     for (const c of this.windowCats || []) {
       c.update(dt, time, () => new THREE.Vector3(rand(-3.8, 0.1), 0, 0.5));
       c.position.y = 0.7; c.position.z = 0.5;

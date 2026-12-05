@@ -51,6 +51,39 @@ function tone({ type = 'sine', f0 = 440, f1 = f0, dur = 0.15, vol = 0.3, delay =
   o.start(t0); o.stop(t0 + dur + 0.05);
 }
 
+// Musikraum: weiche Klaviertöne, Trommeln und Triangel, alles selbst erzeugt
+export function playNote(freq, dur = 0.9) {
+  if (!ctx || !enabled) return;
+  const t0 = ctx.currentTime;
+  for (const [type, mult, vol] of [['triangle', 1, 0.28], ['sine', 2, 0.08], ['sine', 3, 0.03]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq * mult;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+}
+
+function noise(dur, vol, hp) {
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
+  const g = ctx.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(master); src.start();
+}
+
+export function drum(kind) {
+  if (!ctx || !enabled) return;
+  if (kind === 'big') tone({ type: 'sine', f0: 150, f1: 45, dur: 0.45, vol: 0.7 });
+  else if (kind === 'snare') { noise(0.2, 0.35, 1200); tone({ type: 'triangle', f0: 220, f1: 160, dur: 0.12, vol: 0.2 }); }
+  else if (kind === 'cymbal') noise(0.7, 0.18, 6000);
+  else if (kind === 'triangle') { for (const [f, v] of [[2093, 0.12], [3136, 0.05], [4186, 0.03]]) tone({ type: 'sine', f0: f, dur: 1.4, vol: v }); }
+}
+
 export const sfx = {
   tap() { tone({ type: 'sine', f0: 660, f1: 880, dur: 0.08, vol: 0.15 }); },
   pop() { tone({ type: 'triangle', f0: 400, f1: 900, dur: 0.12, vol: 0.3 }); },

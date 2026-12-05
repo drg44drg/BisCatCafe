@@ -137,6 +137,7 @@ export class UI {
     ];
     const tr = this.app.profile?.treats || 0;
     if (tr > 0) acts.push({ id: 'treat', icon: '🐟', key: 'cat.treat', badge: tr });
+    acts.push(cat.leashed ? { id: 'walk', icon: '🏠', key: 'cat.unwalk' } : { id: 'walk', icon: '🐾', key: 'cat.walk' });
     const box = h('div', 'panel cat-menu');
     const head = h('div', 'cat-menu-head');
     head.appendChild(wordEl(cat.name, { isKey: false, cls: 'big' }));
