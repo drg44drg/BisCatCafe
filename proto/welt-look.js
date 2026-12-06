@@ -557,7 +557,7 @@ if (SCENE === 'street') cfg = sceneStreet();
 else if (SCENE === 'life') cfg = sceneLife();
 else if (SCENE === 'bus') cfg = sceneBus();
 else cfg = sceneTrain();
-const tag = document.getElementById('tag');
+const tag = document.getElementById('tag'); if (Q.has('notag')) tag.style.display = 'none';
 if (SCENE === 'street') tag.innerHTML = NAMES[V] + '<small>' + SUB[V] + '</small>';
 else if (SCENE === 'life') tag.innerHTML = 'Lebendige Details<small>Stil ' + NAMES[V] + '</small>';
 else tag.innerHTML = (SCENE === 'bus' ? 'Bus' : 'Zug') + '<small>Stil ' + NAMES[V] + '</small>';
@@ -567,7 +567,9 @@ function placeCamera() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h;
   const portrait = w < h;
-  if (cfg.cam) {
+  const VIEWS = { facade: [[-1.5, 7.5, 8.5], [-1.5, 6.2, -6]], ground: [[-2, 5.5, 9.5], [-2, 0, 1.2]], roof: [[1.5, 19.5, 3], [1.5, 15.8, -7.5]] };
+  if (VIEWS[Q.get('view')]) { const [c, l] = VIEWS[Q.get('view')]; camera.position.set(...c); camera.lookAt(...l); }
+  else if (cfg.cam) {
     const k = portrait ? 1.9 : 1;
     camera.position.set(cfg.cam[0], cfg.cam[1] + (portrait ? 4 : 0), cfg.cam[2] * k);
     camera.lookAt(...cfg.look);
