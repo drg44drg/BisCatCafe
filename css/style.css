@@ -383,7 +383,9 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
   .cs-item { width: 130px; } .cs-icon { font-size: 40px; }
 }
 .lang-row .seg-btn { padding: 4px 12px; }
-.lang-corner { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
+.lang-corner { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); display: flex; align-items: center; gap: 10px; }
+.lang-corner .lang-row { margin: 0; }
+.start-gear { font-size: 26px; flex: none; }
 #screen-profiles { position: fixed; }
 .rot-btns { position: fixed; right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); display: flex; gap: 10px; z-index: 5; }
 .round-btn.rot { font-size: 30px; font-weight: 900; color: var(--blue); }
@@ -1003,3 +1005,6 @@ body:has(.pg-bar) .help-btn { display: none; }
 .ride-drops { position: fixed; inset: 0; pointer-events: none; z-index: 3; transition: opacity 1.5s; }
 .ride-drop { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: rgba(120,170,230,.55); animation: dropfall linear infinite; }
 @keyframes dropfall { from { transform: translateY(0); } to { transform: translateY(105vh); } }
+/* Sprache steckt im Rad; oben rechts nur das Rad, damit der Titel frei bleibt */
+.lang-corner .lang-row { display: none; }
+@media (max-width: 600px) { #screen-profiles .title { margin-top: 64px; } }

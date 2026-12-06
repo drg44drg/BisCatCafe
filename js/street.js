@@ -15,7 +15,8 @@ import { openLineMap, stopAt, CITY_STOPS, FARM_DIRECT } from './linien.js';
 import { makeBus } from './fahrt.js';
 import { festNow, xmasTree, Snow, lightString, easterTree, eggGarland } from './feste.js';
 
-const ZEBRA_X = -5;
+const ZEBRAS = [-75, -5, 75];   // Zebrastreifen mit Ampel: ganz links, Mitte, ganz rechts (Lukas 6.12.)
+const nearZebra = (x) => ZEBRAS.some(z => Math.abs(x - z) < 3);
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
@@ -109,7 +110,7 @@ export class Street {
     s.add(ground);
     // Straße
     const road = rbox(190, 0.1, 6, '#5c6170', 0.04); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
-    for (let x = -92; x < 92; x += 4) { if (Math.abs(x - ZEBRA_X) < 3) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
+    for (let x = -92; x < 92; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
     // Gehwege mit Bordstein
     for (const [z, d] of [[CURB_NEAR + 4, 8], [CURB_FAR - 1.75, 3.5]]) {
       const w = rbox(190, 0.24, d, '#e6ddd0', 0.05); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
@@ -429,10 +430,12 @@ export class Street {
 
   buildCrossing() {
     const s = this.scene;
-    for (let z = -2.4; z <= 2.41; z += 0.8) { const st = rbox(3, 0.03, 0.45, '#ffffff', 0.02); at(st, ZEBRA_X, 0.06, z); s.add(st); }
     this.lightsMeshes = [];
+    this.zebraX = ZEBRAS[1];   // Überweg, an dem gerade jemand wartet oder geht
+    for (const ZX of ZEBRAS) {
+    for (let z = -2.4; z <= 2.41; z += 0.8) { const st = rbox(3, 0.03, 0.45, '#ffffff', 0.02); at(st, ZX, 0.06, z); s.add(st); }
     for (const side of [1, -1]) {
-      const px = ZEBRA_X + (side > 0 ? -2.1 : 2.1), pz = side > 0 ? CURB_NEAR + 0.4 : CURB_FAR - 0.4;
+      const px = ZX + (side > 0 ? -2.1 : 2.1), pz = side > 0 ? CURB_NEAR + 0.4 : CURB_FAR - 0.4;
       const pole = cyl(0.09, 0.09, 4, '#4a4f5c'); at(pole, px, 2, pz); s.add(pole);
       // Autoampel oben
       const box = rbox(0.5, 1.4, 0.4, '#2e3240', 0.1); at(box, px, 3.7, pz); s.add(box);
@@ -454,7 +457,8 @@ export class Street {
       });
       // Drückknopf
       const btn = rbox(0.2, 0.3, 0.15, '#ffd23f', 0.05); at(btn, px, 1.1, pz + 0.12 * side); s.add(btn);
-      this.lightsMeshes.push({ car, ped });
+      this.lightsMeshes.push({ car, ped, zx: ZX });
+    }
     }
     this.updateLights();
   }
@@ -462,12 +466,15 @@ export class Street {
   updateLights() {
     const on = { red: '#ff3b30', yellow: '#ffcc00', green: '#34c759' };
     for (const L of this.lightsMeshes) {
+      // Nur der Überweg, an dem man wartet, schaltet; die anderen bleiben grün für Autos
+      const here = L.zx === this.zebraX;
+      const carL = here ? this.carLight : 'green', pedL = here ? this.pedLight : 'red';
       for (const c of ['red', 'yellow', 'green']) {
-        const active = this.carLight === c;
+        const active = carL === c;
         L.car[c].color.set(active ? on[c] : '#3a3a3a'); L.car[c].emissive.set(active ? on[c] : '#000'); L.car[c].emissiveIntensity = active ? 0.8 : 0;
       }
       for (const c of ['red', 'green']) {
-        const active = this.pedLight === c;
+        const active = pedL === c;
         L.ped[c].color.set(active ? on[c] : '#3a3a3a'); L.ped[c].emissive.set(active ? on[c] : '#000'); L.ped[c].emissiveIntensity = active ? 0.8 : 0;
       }
     }
@@ -494,7 +501,7 @@ export class Street {
       if (bx !== 7.2) { const bike = this.makeBike(true); bike.group.position.set(bx + 0.3, 0.1, 6.8); bike.group.rotation.y = Math.PI / 2; s.add(bike.group); }
     }
     // Poller
-    for (let x = -57; x <= 35; x += 3) { if (Math.abs(x - ZEBRA_X) < 2.5) continue; const p = cyl(0.12, 0.14, 0.8, '#3e4a5e', 10); at(p, x, 0.5, CURB_NEAR + 0.6); s.add(p); const c = sphere(0.13, '#3e4a5e', 10, 6); at(c, x, 0.9, CURB_NEAR + 0.6); s.add(c); }
+    for (let x = -57; x <= 35; x += 3) { if (ZEBRAS.some(z => Math.abs(x - z) < 2.5)) continue; const p = cyl(0.12, 0.14, 0.8, '#3e4a5e', 10); at(p, x, 0.5, CURB_NEAR + 0.6); s.add(p); const c = sphere(0.13, '#3e4a5e', 10, 6); at(c, x, 0.9, CURB_NEAR + 0.6); s.add(c); }
     // Hängelampen über der Straße: Kabel vom Haus hinten zu einem schlanken Mast am vorderen Bordstein
     const wireM = new THREE.LineBasicMaterial({ color: '#555' });
     const MZ = CURB_NEAR + 0.45;
@@ -560,7 +567,7 @@ export class Street {
     if (this.spawnT <= 0) { this.spawnT = rand(4, 9); if (this.vehicles.length < 4) this.spawnVehicle(); }
     for (const v of this.vehicles) {
       const front = v.x + v.dir * v.len / 2;
-      const stopAt = ZEBRA_X - v.dir * 3.2;    // Haltelinie (mit Sicherheitsabstand)
+      const stopAt = this.zebraX - v.dir * 3.2;    // Haltelinie (mit Sicherheitsabstand)
       let target = v.speed;
       const before = (stopAt - front) * v.dir; // >0: noch vor der Linie
       if (this.carLight !== 'green' && before > -0.2) target = Math.min(target, Math.max(0, before - 0.1) * 1.6);
@@ -592,14 +599,14 @@ export class Street {
   }
 
   carsInZebra() {
-    return this.vehicles.some(v => Math.abs(v.x - ZEBRA_X) < v.len / 2 + 2.5);
+    return this.vehicles.some(v => Math.abs(v.x - this.zebraX) < v.len / 2 + 2.5);
   }
 
   // Fährt noch ein Fahrzeug auf den Zebrastreifen zu? (nah und noch nicht ganz stehend)
   carsApproaching() {
     return this.vehicles.some(v => {
       const front = v.x + v.dir * v.len / 2;
-      const before = (ZEBRA_X - front) * v.dir;
+      const before = (this.zebraX - front) * v.dir;
       return before > -1 && before < 12 && v.v > 0.3;
     });
   }
@@ -647,7 +654,7 @@ export class Street {
   refreshSigns() {
     for (const sp of this.hintSprites || []) sp.visible = !!this.app.profile?.[sp.userData.flag];
   }
-  spawnVehicleAtRandom() { this.spawnVehicle(); const v = this.vehicles[this.vehicles.length - 1]; v.x = rand(X_MIN, X_MAX); if (Math.abs(v.x - ZEBRA_X) < 6) v.x += 12; v.group.position.x = v.x; }
+  spawnVehicleAtRandom() { this.spawnVehicle(); const v = this.vehicles[this.vehicles.length - 1]; v.x = rand(X_MIN, X_MAX); if (ZEBRAS.some(z => Math.abs(v.x - z) < 6)) v.x += 12; v.group.position.x = v.x; }
 
   // Ein, zwei der Katzen, die heute im Café sind, laufen auf der Fensterbank hin und her
   addWindowCats() {
@@ -702,21 +709,25 @@ export class Street {
     const L = this.party.leader;
     const mySide = this.side(L.position.z), toSide = this.side(z);
     if (mySide === toSide) { L.walkTo([new THREE.Vector3(x, 0, z)], then); return; }
-    // zum Zebrastreifen
+    // zum nächstgelegenen Zebrastreifen (kürzester Weg insgesamt)
+    const lx = L.position.x;
+    const ZX = ZEBRAS.reduce((b, zx) => (Math.abs(lx - zx) + Math.abs(zx - x) < Math.abs(lx - b) + Math.abs(b - x) ? zx : b));
     const curbZ = mySide > 0 ? CURB_NEAR + 0.5 : CURB_FAR - 0.5;
     const otherZ = mySide > 0 ? CURB_FAR - 0.5 : CURB_NEAR + 0.5;
-    L.walkTo([new THREE.Vector3(ZEBRA_X, 0, curbZ)], () => this.startCrossing(otherZ, () => L.walkTo([new THREE.Vector3(x, 0, z)], then)));
+    L.walkTo([new THREE.Vector3(ZX, 0, curbZ)], () => this.startCrossing(ZX, otherZ, () => L.walkTo([new THREE.Vector3(x, 0, z)], then)));
   }
 
-  startCrossing(otherZ, then) {
+  startCrossing(ZX, otherZ, then) {
     const L = this.party.leader;
-    L.faceTowards(ZEBRA_X, otherZ);
+    // anderer Überweg als zuletzt: alte Ampel sofort wieder auf Grün für Autos
+    if (this.zebraX !== ZX) { clearInterval(this.releaseIv); this.carLight = 'green'; this.pedLight = 'red'; this.zebraX = ZX; this.updateLights(); }
+    L.faceTowards(ZX, otherZ);
     this.crossing = { phase: 'look', t: 0, otherZ, then, shown: 0 };
     // Countdown an der Ampel: zeigt, wann es grün wird
     const side = L.position.z > 0 ? 1 : -1;
     const el = document.createElement('div'); el.className = 'ped-timer';
     el.innerHTML = '<span class="pt-light red"></span><span class="pt-num">3</span>';
-    const anchor = new THREE.Vector3(ZEBRA_X + (side > 0 ? -2.1 : 2.1), 4.7, side > 0 ? CURB_NEAR + 0.4 : CURB_FAR - 0.4);
+    const anchor = new THREE.Vector3(ZX + (side > 0 ? -2.1 : 2.1), 4.7, side > 0 ? CURB_NEAR + 0.4 : CURB_FAR - 0.4);
     this.crossing.timer = this.app.labels.add(el, anchor, 0);
     this.crossing.timerEl = el;
     L.lookAround(2.4);
@@ -750,7 +761,7 @@ export class Street {
       this.app.ui.bubble(this.party.leader.group, '🟢', 'street.green', 2);
       chat(t('street.green'));
       setTimeout(() => {
-        this.party.leader.walkTo([new THREE.Vector3(ZEBRA_X, 0, c.otherZ)], () => {
+        this.party.leader.walkTo([new THREE.Vector3(this.zebraX, 0, c.otherZ)], () => {
           c.phase = 'done';
           this.pedLight = 'red'; this.updateLights();
           c.timer?.remove();

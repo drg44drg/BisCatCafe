@@ -618,8 +618,9 @@ export class UI {
     setTimeout(() => this.confetti(img, ['⭐', '💖', '✨', '🐾']), 200);
   }
 
-  settings() {
-    const app = this.app, p = app.profile;
+  settings(opt = {}) {
+    // opt.start: vom Startbildschirm, ohne gewählten Spielstand
+    const app = this.app, p = opt.start ? null : app.profile;
     const box = h('div', 'panel settings');
     // Inhalt scrollt im Fenster (iPhone quer/hochkant); das ✕ bleibt oben stehen.
     const body = h('div', 'set-scroll'); box.appendChild(body);
@@ -631,9 +632,10 @@ export class UI {
     };
     const group = (key, icon) => { const g = h('div', 'set-group'); const ti = h('div', 'set-gtitle', icon + ' '); ti.appendChild(wordEl(key, { cls: 'small' })); g.appendChild(ti); body.appendChild(g); return g; };
     // 1) Spielen: Münzen, Album, Tagebuch, Einleitung
-    const gPlay = group('set.play', '🎈');
+    // Ohne Spielstand (Startbildschirm "Wer spielt?") nur, was ohne Figur Sinn ergibt
+    const gPlay = p ? group('set.play', '🎈') : h('div');
     const top = h('div', 'set-top');
-    const coins = h('div', 'set-coins', `<span class="coin-ico">★</span> ${p.coins}`);
+    const coins = h('div', 'set-coins', `<span class="coin-ico">★</span> ${p?.coins ?? 0}`);
     const alb = h('button', 'seg-btn', '<span class="seg-icon">📒</span>'); alb.appendChild(wordEl('menu.album', { cls: 'small' }));
     onTap(alb, () => { sfx.tap(); this.closeModal(); this.album(); });
     const dia = h('button', 'seg-btn', '<span class="seg-icon">📔</span>'); dia.appendChild(wordEl('diary.title', { cls: 'small' }));
@@ -648,12 +650,12 @@ export class UI {
     const gSet = group('set.settings', '⚙️');
     const row = h('div', 'seg');
     for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
-      const b = h('button', 'seg-btn' + (p.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
+      const b = h('button', 'seg-btn' + (p?.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
       b.appendChild(wordEl(key, { cls: 'small' }));
       onTap(b, () => { p.level = id; app.saveProfile(); row.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
       row.appendChild(b);
     }
-    gSet.appendChild(row);
+    if (p) gSet.appendChild(row);
     const sndRow = h('div', 'seg');
     const snd = h('button', 'seg-btn' + (app.soundOn() ? ' on' : ''), `<span class="seg-icon">${app.soundOn() ? '🔊' : '🔈'}</span>`);
     snd.appendChild(wordEl('menu.sound', { cls: 'small' }));
@@ -663,10 +665,10 @@ export class UI {
     ch.appendChild(wordEl('menu.chatty', { cls: 'small' }));
     onTap(ch, () => { setChatty(!chatty()); ch.classList.toggle('on', chatty()); sfx.tap(); });
     sndRow.appendChild(ch);
-    sndRow.appendChild(pl0());
+    if (p) sndRow.appendChild(pl0());
     gSet.appendChild(sndRow);
     // Tiere im Café: Katzen, Hunde oder gemischt (Biscat und Eva sind immer da)
-    if (app.profile) {
+    if (p) {
       const prow = h('div', 'seg');
       for (const [id, icon] of [['cats', '🐱'], ['dogs', '🐶'], ['mixed', '🐱🐶']]) {
         const b = h('button', 'seg-btn' + ((app.profile.pets || 'cats') === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
@@ -681,7 +683,7 @@ export class UI {
       gSet.appendChild(prow);
     }
     // Feste (im Dezember weihnachtlich) an/aus
-    if (app.profile) {
+    if (p) {
       // Feste: automatisch (Dezember Weihnachten, um Ostern Ostern), immer Weihnachten, immer Ostern, aus
       const frow = h('div', 'seg');
       const cur = app.profile.festOff ? 'off' : (app.profile.fest || 'auto');
@@ -709,7 +711,7 @@ export class UI {
     const home = h('button', 'seg-btn', '<span class="seg-icon">🏠</span>');
     home.appendChild(wordEl('menu.home', { cls: 'small' }));
     onTap(home, () => { this.closeModal(); app.toProfiles(); });
-    prow2.appendChild(home);
+    if (p) prow2.appendChild(home);
     gPar.appendChild(prow2);
     gPar.appendChild(h('div', 'version', 'Version ' + APP_VERSION));
     box.appendChild(this.closeBtn());
@@ -749,7 +751,14 @@ export class UI {
     onTap(add, () => { sfx.pop(); onNew(); });
     grid.appendChild(add);
     scr.appendChild(grid);
-    const lr = this.langRow(); lr.classList.add('lang-corner'); scr.appendChild(lr);
+    // oben rechts: Sprache und Einstellungen (Update, Version, Ton, Eltern-Anleitung)
+    const corner = h('div', 'lang-corner');
+    corner.appendChild(this.langRow());
+    const gear = h('button', 'round-btn start-gear', '⚙️');
+    gear.setAttribute('aria-label', t('set.settings'));
+    onTap(gear, () => { sfx.tap(); this.settings({ start: true }); });
+    corner.appendChild(gear);
+    scr.appendChild(corner);
     scr.appendChild(h('div', 'version corner', 'Version ' + APP_VERSION));
     this.showScreen('profiles');
   }
@@ -871,7 +880,7 @@ export class UI {
     // Stufe
     const lvl = h('div', 'seg small-seg');
     for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
-      const b = h('button', 'seg-btn' + (p.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
+      const b = h('button', 'seg-btn' + (p?.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
       b.appendChild(wordEl(key, { cls: 'tiny' }));
       onTap(b, () => { p.level = id; lvl.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
       lvl.appendChild(b);
