@@ -1012,3 +1012,30 @@ body:has(.pg-bar) .help-btn { display: none; }
 .house-out .house-pic { font-size: 26px; }
 .house-out.off { opacity: .45; }
 .house-out.hop { animation: hop .4s; }
+/* Mama Stephanies Friseur */
+.salon-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(8px + var(--safe-b)); width: min(96vw, 760px); max-height: 52vh; overflow-y: auto; background: #fffaf5; border-radius: 22px; box-shadow: 0 6px 0 rgba(0,0,0,.12); padding: 8px 10px; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
+.salon-top { display: flex; align-items: center; gap: 8px; }
+.salon-top .pg-name { flex: 1; }
+.salon-done { padding: 6px 14px; }
+.salon-who { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #eee; font-size: 24px; }
+.salon-who.on { border-color: #e85aa8; }
+.salon-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.salon-row.two { gap: 18px; }
+.salon-row.two > .salon-row { gap: 6px; }
+.salon-chip { min-width: 44px; height: 44px; border-radius: 14px; background: #fff; border: 3px solid #f1e3ea; font-size: 24px; padding: 0 6px; }
+.salon-chip.big { min-width: 64px; height: 56px; font-size: 30px; }
+.salon-chip.swatch { width: 44px; }
+.salon-chip.on { border-color: #e85aa8; box-shadow: 0 0 0 3px #ffd1e6; }
+.salon-chip.next { border-color: #45b860; animation: pulse 1.2s infinite; }
+.salon-chip.done { opacity: .5; }
+.salon-chip.hop, .salon-chip:active { transform: translateY(2px); }
+.salon-cap { display: none; }
+.nail-panel { width: min(96vw, 780px); }
+.nail-wrap { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.nail-stage { width: min(62vw, 46vh, 420px); aspect-ratio: 1; }
+.nail-svg { width: 100%; height: 100%; }
+.nail-svg [data-nail] { cursor: pointer; }
+.nail-pal { display: grid; grid-template-columns: repeat(2, 48px); gap: 6px; }
+@media (max-width: 600px) { .nail-wrap { flex-direction: column; } .nail-pal { grid-template-columns: repeat(6, 44px); } .nail-stage { width: min(80vw, 40vh); } }
+@media (max-height: 460px) { .salon-chip { height: 36px; min-width: 36px; font-size: 19px; } .salon-chip.swatch { width: 36px; } .salon-chip.big { height: 44px; min-width: 50px; font-size: 24px; } .salon-bar { max-height: 60vh; padding: 6px; gap: 4px; } .nail-stage { width: min(50vw, 62vh); } }
+@media (max-height: 460px) { .salon-bar { left: auto; right: calc(8px + var(--safe-r)); transform: none; top: 64px; bottom: 6px; width: 54vw; max-height: none; } .salon-row.two { flex-direction: column; gap: 4px; } }
