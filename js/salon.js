@@ -102,17 +102,41 @@ export class Salon extends SportHall {
   // ---------- Haare ----------
   beginHair() {
     const g = this.game, L = this.party.leader;
-    g.foam = []; g.who = 0; g.wash = 0; g.k = 0;
-    // Figur setzt sich auf den Stuhl, mit Blick zur Kamera
-    L.stop(); L.setPose('sit'); L.sitHeight = 0.72;
-    L.position.set(CHAIR.x, 0, CHAIR.z); L.facing = L.targetFacing = 0; L.group.rotation.y = 0;
-    this.party.followers.forEach((f, i) => { f.stop?.(); f.position.set(CHAIR.x + 2.2 + i * 0.6, 0, CHAIR.z - 0.2); f.facing = f.targetFacing = -0.8; f.group.rotation.y = -0.8; });
+    // Nur die eigenen Figuren des Spielstands (Begleitung aus der Familie nicht, wie im Modeladen)
+    g.own = this.party.members.filter(m => !m.guest);
+    g.foam = []; g.who = Math.max(0, g.own.indexOf(L)); g.wash = 0; g.k = 0;
+    this.seat();
     this.closeUp = new THREE.Vector3(CHAIR.x, 1.4, CHAIR.z);
     this.hairPanel();
     sayQueue(t('sa.q.wash'));
   }
 
-  member() { return this.party.members[this.game.who] || this.party.leader; }
+  member() { return this.game.own?.[this.game.who] || this.party.leader; }
+
+  // Die gewählte Figur sitzt auf dem Stuhl (mit Blick zur Kamera), die anderen stehen daneben
+  seat() {
+    const L = this.party.leader;
+    L.stop(); L.setPose('sit'); L.sitHeight = 0.72;
+    L.position.set(CHAIR.x, 0, CHAIR.z); L.facing = L.targetFacing = 0; L.group.rotation.y = 0;
+    this.party.followers.forEach((f, i) => { f.stop?.(); f.setPose?.('stand'); f.position.set(CHAIR.x + 2.2 + i * 0.6, 0, CHAIR.z - 0.2); f.facing = f.targetFacing = -0.8; f.group.rotation.y = -0.8; });
+  }
+
+  // Bei Paaren: die gewählte Figur wird gesteuert und setzt sich auf den Stuhl
+  pickMember(i) {
+    const g = this.game, party = this.party, app = this.app;
+    g.who = i;
+    const m = g.own[i], idx = party.members.indexOf(m);
+    if (idx >= 0 && idx !== party.leaderIdx) {
+      const old = party.leader;
+      party.setLeader(idx);
+      app.profile.leader = idx; app.saveProfile();
+      if (app.profile.basket) { old.setBasket(false); m.setBasket(true); }
+      app.hudName?.();
+    }
+    this.seat();
+    g.foam?.forEach(f => f.parent?.remove(f)); g.foam = [];
+    m.wave?.(1);
+  }
 
   hairPanel() {
     const g = this.game;
@@ -121,10 +145,10 @@ export class Salon extends SportHall {
     const top = h('div', 'salon-top');
     const name = wordEl('sa.hair', { cls: 'small' }); name.classList.add('pg-name'); top.appendChild(name);
     // bei Paaren: wer bekommt die Frisur?
-    if (this.party.members.length > 1) {
-      this.party.members.forEach((m, i) => {
+    if (g.own.length > 1) {
+      g.own.forEach((m, i) => {
         const b = h('button', 'salon-who' + (g.who === i ? ' on' : ''), i ? '🧒' : '🙂');
-        onTap(b, () => { sfx.tap(); g.who = i; m.wave?.(1); this.hairPanel(); });
+        onTap(b, () => { sfx.tap(); if (g.who !== i) this.pickMember(i); this.hairPanel(); });
         top.appendChild(b);
       });
     }
