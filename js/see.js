@@ -10,7 +10,7 @@ import { staffPerson } from './familie.js';
 import { sfx, say, sayQueue, chat } from './audio.js';
 import { t, raw } from './i18n.js';
 import { SportHall } from './sport.js';
-import { openLineMap, CITY_STOPS, FARM_DIRECT } from './linien.js';
+import { leaveOutside } from './linien.js';
 
 const ease = (k) => k * k * (3 - 2 * k);
 export const LAKE = { x0: -18, x1: 18, z0: -10, z1: 10 };
@@ -368,17 +368,11 @@ export class See extends SportHall {
     super.start(type);
   }
 
-  // Ausgang = kleiner Bahnhof: mit dem Zug zurück in die Stadt (oder weiter zum Bauernhof)
+  // Ausgang = kleiner Bahnhof: mit dem Zug zurück in die Stadt (oder weiter zum Bauernhof, Freizeitpark)
   goExit() {
     if (this.game) this.endGame();
     sfx.tap();
-    this.walk(this.doorSpot.x + 0.6, this.doorSpot.z, () => openLineMap(this.app, 'lake', (to) => {
-      if (to === 'farm') { this.app.startRide('farm', 'trainonly'); return; }
-      const dest = CITY_STOPS.find(st => st.id === to);
-      if (!dest) return;
-      this.app.busStopX = dest.x;
-      this.app.startRide('street', FARM_DIRECT ? 'bus' : 'train');
-    }));
+    this.walk(this.doorSpot.x + 0.6, this.doorSpot.z, () => leaveOutside(this.app, 'lake'));
   }
 
   // ---------- Schwimmweste an, wenn es aufs Wasser geht ----------

@@ -6,7 +6,7 @@ import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { LOTS, lotDone, lotOpen } from './bauplatz.js';
 
 export const PLAN_TASKS = {
-  sport: '🤸', cook: '🍲', save: '🐷', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜', lake: '⛵', vet: '🩺',
+  sport: '🤸', cook: '🍲', save: '🐷', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜', lake: '⛵', fun: '🎡', fest: '🎪', vet: '🩺', swim: '🏊', football: '⚽',
 };
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -26,7 +26,9 @@ export function ensurePlan(app) {
     const building = Object.keys(LOTS).some(id => lotOpen(p, id) && !(lotDone(p, id) && app.scenes?.[id]));
     const vetOpen = lotDone(p, 'vet') && !!app.scenes?.vet;
     const cookOk = RECIPES.some(r => canCook(p, r));
-    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport' && (k !== 'site' || building) && (k !== 'vet' || vetOpen) && (k !== 'cook' || cookOk)).sort(() => Math.random() - 0.5);
+    const poolOpen = lotDone(p, 'pool') && !!app.scenes?.pool;
+    const fieldOpen = lotDone(p, 'football') && !!app.scenes?.football;
+    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport' && (k !== 'site' || building) && (k !== 'vet' || vetOpen) && (k !== 'cook' || cookOk) && (k !== 'swim' || poolOpen) && (k !== 'football' || fieldOpen)).sort(() => Math.random() - 0.5);
     const n = p.level === 'big' ? 3 : 2;
     p.plan = { day: today(), tasks: ['sport', ...others.slice(0, n)].map(id => ({ id, done: false })) };
     app.saveProfile();

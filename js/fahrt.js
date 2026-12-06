@@ -170,6 +170,13 @@ export class Fahrt {
       s.add(at(rbox(1.8, 0.4, 0.7, '#f4f1ea', 0.12), bx, 0.25, bz));
       const sail = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.6, 3), new THREE.MeshStandardMaterial({ color: c })); at(sail, bx, 1.8, bz); s.add(sail);
     }
+    // Riesenrad des Freizeitparks in der Ferne
+    const wheel = new THREE.Group(); at(wheel, LEN - 30, 9, -48); s.add(wheel);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(7, 0.25, 6, 32), new THREE.MeshStandardMaterial({ color: '#ffffff' })); wheel.add(rim);
+    for (let i = 0; i < 8; i++) { const sp = rbox(0.15, 14, 0.15, '#ffffff', 0.02); sp.rotation.z = i * Math.PI / 8; wheel.add(sp); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; wheel.add(at(rbox(1.2, 1.0, 1.0, ['#e8463c', '#3c8ce8', '#ffc93c', '#45b860'][i % 4], 0.2), Math.cos(a) * 7, Math.sin(a) * 7 - 0.6, 0)); }
+    for (const sx of [-1, 1]) { const leg = rbox(0.4, 11, 0.4, '#8a8f98', 0.05); leg.rotation.z = sx * 0.3; at(leg, sx * 1.6, -4.5, 0); wheel.add(leg); }
+    this.funWheel = wheel;
     // Storchennest auf einem Mast
     const SX = 160;
     s.add(at(cyl(0.15, 0.15, 6, '#8a8f98', 8), SX, 3, -7));
@@ -239,9 +246,9 @@ export class Fahrt {
     onTap(this.ff, () => { sfx.tap(); this.speed = this.speed > 1 ? 1 : 3; this.ff.classList.toggle('on', this.speed > 1); });
     document.body.appendChild(this.ff);
     const tag = h('div', 'ride-tag');
-    const tkey = r.to === 'lake' ? 'ride.tolake' : toFarm ? 'ride.tofarm' : 'ride.tocity';
+    const tkey = { lake: 'ride.tolake', fun: 'ride.tofun', fest: 'ride.tofest', farm: 'ride.tofarm' }[r.to] || 'ride.tocity';
     tag.appendChild(wordEl(tkey, { cls: 'small' }));
-    tag.insertAdjacentText('afterbegin', r.to === 'lake' ? '⛵ ' : toFarm ? '🚜 ' : '🏙️ ');
+    tag.insertAdjacentText('afterbegin', { lake: '⛵ ', fun: '🎡 ', fest: '🎪 ', farm: '🚜 ' }[r.to] || '🏙️ ');
     document.body.appendChild(tag); this.tag = tag;
     sfx.honk();
     chat(t(tkey));
@@ -366,6 +373,7 @@ export class Fahrt {
     (this.passengers || []).forEach(p => p.update(dt, time));
     if (this.phase !== 'wait') this.party.members.forEach(m => { m.position.y = 0.05; });
     if (this.stork) this.stork.rotation.y = Math.sin(time * 0.5) * 0.4;
+    if (this.funWheel) this.funWheel.rotation.z = time * 0.12;
     const fx = veh ? veh.position.x + 3 * dir : S - 2;
     this.camX += (fx - this.camX) * Math.min(1, dt * 3);
     const portrait = this.camera.aspect < 1;

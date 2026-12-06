@@ -989,7 +989,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 @media (max-height: 520px), (max-width: 520px) { .sign-label.compact { min-width: 36px; min-height: 36px; padding: 2px; } .sign-label.compact .sign-icon { font-size: 20px; } }
 /* Linienplan an der Haltestelle */
 .line-panel { padding: 16px 18px; background: #fffdf4; width: min(760px, 96vw); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; max-height: 100%; overflow-y: auto; touch-action: pan-y; }
-.line-map { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; width: 100%; overflow-x: auto; padding: 6px 0; }
+.line-map { display: flex; align-items: center; justify-content: safe center; flex-wrap: nowrap; width: 100%; overflow-x: auto; padding: 6px 0; }
 .line-stop { display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 3px solid #ffd23f; border-radius: 18px; padding: 6px 6px; min-width: 76px; }
 .line-stop.here { border-color: #e8463c; background: #fff0ee; }
 .line-stop.station { border-style: dashed; }
@@ -1000,6 +1000,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 .line-seg span { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); font-size: 18px; }
 .line-hint { font-size: 18px; }
 @media (max-width: 560px) { .line-map { flex-direction: column; } .line-seg { width: 10px; height: 18px; flex: 0 0 18px; } .line-seg span { left: 18px; top: -2px; transform: none; } .line-stop { flex-direction: row; gap: 8px; min-width: 200px; } .line-dot { font-size: 26px; } }
+@media (min-width: 561px) and (max-width: 900px) { .line-stop { min-width: 56px; padding: 4px 3px; } .line-dot { font-size: 26px; } .line-seg { min-width: 10px; } .line-stop .tiny { font-size: 12px; } }
 /* Fahrt: Einsteigen-Knopf, Regentropfen */
 .ride-board { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: 70px; z-index: 6; font-size: 24px; animation: pulse 1.2s infinite; }
 .ride-drops { position: fixed; inset: 0; pointer-events: none; z-index: 3; transition: opacity 1.5s; }
@@ -1121,3 +1122,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 /* Museum */
 .mu-swatch { display: inline-block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.15); vertical-align: middle; }
 .mu-code { font-size: 26px; letter-spacing: 4px; }
+/* Schwimmhalle: Seepferdchen-Abzeichen */
+.sh-badge { padding: 18px 22px; background: #f2fbff; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sh-badge-img { width: min(56vw, 240px); height: auto; }
+.sh-badge-name { font-size: 26px; font-weight: 800; color: #2f6fb8; }

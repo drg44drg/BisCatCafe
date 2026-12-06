@@ -16,7 +16,7 @@ import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
 import { t, wordEl } from './i18n.js';
-import { openLineMap, stopAt, CITY_STOPS, FARM_DIRECT } from './linien.js';
+import { openLineMap, stopAt, CITY_STOPS, FARM_DIRECT, isOutStop } from './linien.js';
 import { makeBus } from './fahrt.js';
 import { festNow, xmasTree, Snow, lightString, easterTree, eggGarland } from './feste.js';
 
@@ -25,7 +25,7 @@ const nearZebra = (x) => ZEBRAS.some(z => Math.abs(x - z) < 3);
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -88, X_MAX = 105;   // rechts bis zum Museum (x 100)
+const X_MIN = -88, X_MAX = 125;   // rechts bis zum Fußballplatz (x 120)
 
 const SHOPS = [
   { id: 'groom', x: -50, color: '#fbd3e3', awning: ['#d94f8a', '#ffffff'], sign: 'street.groom', icon: '🛁', open: true },
@@ -39,7 +39,7 @@ const SHOPS = [
   { id: 'school', x: 30, color: '#f2c9a0', awning: ['#3c8ce8', '#ffd23f'], sign: 'street.school', icon: '🏫', open: true },
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
-const PLAIN_HOUSES = [{ x: 110, color: '#dfe6ea', opt: { floors: 5, erker: 3.3 } }];
+const PLAIN_HOUSES = [{ x: 130, color: '#dfe6ea', opt: { floors: 5, erker: 3.3 } }];
 // fertige Orte auf den Bauplätzen (Häuser mit Laden)
 const LOT_SHOPS = {
   icecream: { id: 'icecream', color: '#fde2ec', awning: ['#ff8fb8', '#ffffff'], sign: 'street.icecream', icon: '🍦', opt: { floors: 5, erker: 0, base: '#fff0f6' } },
@@ -48,6 +48,8 @@ const LOT_SHOPS = {
   bakery: { id: 'bakery', color: '#f6e3c4', awning: ['#b8503c', '#ffffff'], sign: 'street.bakery', icon: '🥨', opt: { floors: 6, balcony: 0, base: '#fbf1e0' } },
   patisserie: { id: 'patisserie', color: '#f3e4f0', awning: ['#9a7ec8', '#ffffff'], sign: 'street.patisserie', icon: '🧁', opt: { floors: 5, erker: 3.3, base: '#faf0f8' } },
   salon: { id: 'salon', color: '#fde2ef', awning: ['#e85aa8', '#ffffff'], sign: 'street.salon', icon: '💇', opt: { floors: 6, balcony: -3.3, base: '#fff0f6' } },
+  football: { id: 'football', color: '#dff3d6', awning: ['#2f8f4a', '#ffffff'], sign: 'street.football', icon: '⚽', opt: { floors: 3, erker: 0, base: '#f2faee' } },
+  pool: { id: 'pool', color: '#d6f0fb', awning: ['#2f8fd8', '#ffffff'], sign: 'street.pool', icon: '🏊', opt: { floors: 4, erker: 0, base: '#eef8fc' } },
   museum: { id: 'museum', color: '#eee6d6', awning: ['#8a7a5a', '#ffffff'], sign: 'street.museum', icon: '🏛️', opt: { floors: 6, erker: 0, base: '#f6f0e4', stone: true } },
 };
 // solange ein Bauplatz noch zu ist, steht dort ein normales Haus
@@ -112,16 +114,16 @@ export class Street {
 
   buildGround() {
     const s = this.scene;
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), mat('#d9d0c3'));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(280, 200), mat('#d9d0c3'));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.ground = true;
     s.add(ground);
     // Straße
-    const road = tbox(232, 0.1, 6, 'asphalt', '#5c6170', 3, 0.04, 'xz'); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
-    for (let x = -92; x < 110; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
+    const road = tbox(262, 0.1, 6, 'asphalt', '#5c6170', 3, 0.04, 'xz'); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
+    for (let x = -92; x < 130; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
     // Gehwege mit Bordstein
     for (const [z, d] of [[CURB_NEAR + 4, 8], [CURB_FAR - 1.75, 3.5]]) {
-      const w = tbox(232, 0.24, d, 'cobble', '#e6ddd0', 3, 0.05, 'xz'); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
-      const curb = tbox(232, 0.28, 0.3, 'blocks', '#c9c0b4', 2, 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
+      const w = tbox(262, 0.24, d, 'cobble', '#e6ddd0', 3, 0.05, 'xz'); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
+      const curb = tbox(262, 0.28, 0.3, 'blocks', '#c9c0b4', 2, 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
     }
   }
 
@@ -281,7 +283,7 @@ export class Street {
       this.party.leader.faceTowards(x + 2.6, 0);
       const here = stopAt(x)?.id || 'center';
       openLineMap(this.app, here, (to) => {
-        if (to === 'farm' || to === 'lake') { this.app.busStopX = x; this.app.startRide(to, FARM_DIRECT ? 'bus' : 'train'); return; }
+        if (isOutStop(to)) { this.app.busStopX = x; this.app.startRide(to, FARM_DIRECT ? 'bus' : 'train'); return; }
         const dest = CITY_STOPS.find(s => s.id === to);
         if (dest) this.startCityBus(x, dest.x);
       });
@@ -868,7 +870,7 @@ export class Street {
     this.updateCityBus(dt);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -82, 82);
+    const px = clamp(this.party.leader.position.x, -82, X_MAX - 4);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;
