@@ -203,7 +203,15 @@ button { font-family: inherit; color: inherit; border: none; cursor: pointer; to
 .choice.right { background: var(--green); color: #fff; transform: scale(1.15); }
 .fly-coin { position: fixed; z-index: 60; width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff4b0, #ffd23f 45%, #e0a800); color: #b07800; font-size: 26px; font-weight: 900; text-align: center; line-height: 50px; transition: left .7s cubic-bezier(.5,-0.4,.6,1), top .7s cubic-bezier(.2,0,.4,1.4), opacity .7s; box-shadow: 0 4px 0 #b98a00; translate: -50% -50%; }
 
-.settings { display: flex; flex-direction: column; gap: 14px; align-items: center; min-width: 320px; }
+.settings { display: flex; flex-direction: column; padding: 14px 10px 14px 14px; width: min(720px, 100%); box-sizing: border-box; }
+.set-scroll { overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 8px 6px 0; }
+.set-group { flex-shrink: 0; background: #fff8ee; border-radius: 22px; padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.set-gtitle { font-weight: 900; text-align: center; font-size: 18px; }
+.settings .seg { flex-wrap: wrap; }
+.settings .seg-btn { font-size: 15px; padding: 4px 12px; border-width: 3px; }
+.settings .seg-icon { font-size: 21px; }
+.settings .set-top { margin-bottom: 0; }
+.settings .version { text-align: center; font-size: 12px; color: #999; }
 .set-title { font-size: 26px; }
 .confirm { display: flex; flex-direction: column; gap: 20px; align-items: center; }
 .confirm-row { display: flex; gap: 16px; }
@@ -906,3 +914,34 @@ body:has(.pg-bar) .help-btn { display: none; }
 .diary-stars { margin-top: 10px; font-size: 22px; letter-spacing: 2px; }
 .diary-nav { display: flex; justify-content: space-between; margin-top: 8px; }
 .diary-btn { font-size: 26px; width: 56px; height: 48px; border-radius: 14px; border: 3px solid #fff; background: #ffe7c2; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+/* Kochen im Café */
+.cook-panel { padding: 16px 20px; background: #fff6e6; border: 6px solid #ff8f3c; width: min(640px, 92vw); box-sizing: border-box; text-align: center; max-height: 100%; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.cook-title { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
+.cook-now { font-size: 20px; font-weight: 800; background: #fff0c4; border-radius: 12px; padding: 6px 10px; margin-bottom: 8px; }
+.cook-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.cook-card { border: 3px solid #ff8f3c; border-radius: 14px; background: #fff; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cook-card.missing { opacity: 0.55; border-style: dashed; }
+.cook-card.hop { animation: hop 0.4s; }
+.cook-dish { font-size: 46px; }
+.cook-ing { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font-size: 20px; }
+.cook-i { padding: 1px 4px; border-radius: 8px; background: #f1ece2; }
+.cook-i.got { background: #d8f3cf; }
+.cook-i small { font-size: 13px; margin-left: 2px; }
+.cook-hint { margin-top: 10px; font-size: 18px; }
+.cook-task { font-size: 20px; margin: 6px 0; }
+.cook-pot { font-size: 110px; line-height: 1.1; transition: transform 0.2s; }
+.cook-pot.hop { animation: hop 0.4s; }
+.cook-pot.done { animation: hop 1s 2; }
+.cook-row { display: flex; justify-content: center; gap: 10px; margin: 8px 0; }
+.cook-item { font-size: 44px; width: 74px; height: 74px; border-radius: 16px; border: 3px solid #ffc93c; background: #fff; }
+.cook-item.in { opacity: 0.2; transform: scale(0.6); transition: all 0.3s; }
+.cook-stir { margin: 8px auto; }
+.album-kit-head { grid-column: 1 / -1; font-size: 20px; font-weight: 800; margin: 12px 0 6px; text-align: center; }
+.swatch .dot.head-dot { background: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
+@media (max-height: 520px) {
+  .cook-panel { padding: 8px 12px; }
+  .cook-title { font-size: 20px; margin-bottom: 4px; }
+  .cook-dish { font-size: 32px; }
+  .cook-pot { font-size: 64px; }
+  .cook-task, .cook-now { font-size: 16px; margin: 2px 0; }
+}

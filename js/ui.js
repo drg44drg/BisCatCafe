@@ -1,11 +1,12 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
+import { coatName } from './katzenkinder.js';
 import * as THREE from './vendor/three.module.min.js';
 import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
 import { sfx, say, sayQueue, sayLines, stopSpeech, chat, chatQ, chatty, setChatty } from './audio.js';
 import { planButton } from './tagesplan.js';
 import { openParents } from './stadtplan.js';
 import { openDiary } from './tagebuch.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION, DOG_NAMES, petPool } from './data.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION, DOG_NAMES, petPool, WEAR, HEADS } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 import { listNote, listSentence } from './shops.js';
@@ -508,7 +509,7 @@ export class UI {
     const ageKey = getLang() === 'pl' && age >= 2 && age <= 4 ? 'pf.age234' : 'pf.age';
     const lines = [
       rawFill('pf.hello', { name: n }),
-      rawFill(ageKey, { n: age }),
+      ...(age ? [rawFill(ageKey, { n: age })] : []),   // Biscat: Alter unbekannt, darum ohne
       rawFill('pf.toy', { toy: raw('toy.' + toy) }),
       rawFill('pf.food', { food: raw('food.' + food) }),
       raw('trait.' + trait),
@@ -567,6 +568,17 @@ export class UI {
         }
         grid.appendChild(card);
       });
+      // groß gewordene Katzenkinder aus dem Café-Körbchen
+      if (p.grownKittens?.length) {
+        const kh = h('div', 'album-kit-head', '🍼 '); kh.appendChild(wordEl('kit.albumtitle', { cls: 'small' })); grid.appendChild(kh);
+        for (const k of p.grownKittens) {
+          const card = h('div', 'sticker got');
+          card.innerHTML = `<img src="${this.app.kittenPortrait(coatName(k))}" alt="">`;
+          card.appendChild(wordEl(k.name, { isKey: false, cls: 'tiny' }));
+          onTap(card, (e) => { if (e.target.closest('.word')) return; sfx.pop(); say(k.name); });
+          grid.appendChild(card);
+        }
+      }
     };
     render();
     box.appendChild(grid);
@@ -597,7 +609,17 @@ export class UI {
   settings() {
     const app = this.app, p = app.profile;
     const box = h('div', 'panel settings');
-    // oben: Münzen, Album, Einleitung, Anleitung für Eltern
+    // Inhalt scrollt im Fenster (iPhone quer/hochkant); das ✕ bleibt oben stehen.
+    const body = h('div', 'set-scroll'); box.appendChild(body);
+    const pl0 = () => {
+      const pl = h('button', 'seg-btn' + (p && !p.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
+      pl.appendChild(wordEl('plan.show', { cls: 'small' }));
+      onTap(pl, () => { if (!app.profile) return; app.profile.planOff = !app.profile.planOff; app.saveProfile(); pl.classList.toggle('on', !app.profile.planOff); planButton(app); });
+      return pl;
+    };
+    const group = (key, icon) => { const g = h('div', 'set-group'); const ti = h('div', 'set-gtitle', icon + ' '); ti.appendChild(wordEl(key, { cls: 'small' })); g.appendChild(ti); body.appendChild(g); return g; };
+    // 1) Spielen: Münzen, Album, Tagebuch, Einleitung
+    const gPlay = group('set.play', '🎈');
     const top = h('div', 'set-top');
     const coins = h('div', 'set-coins', `<span class="coin-ico">★</span> ${p.coins}`);
     const alb = h('button', 'seg-btn', '<span class="seg-icon">📒</span>'); alb.appendChild(wordEl('menu.album', { cls: 'small' }));
@@ -608,9 +630,10 @@ export class UI {
     onTap(intro, () => { sfx.tap(); app.openIntro(); });
     const par = h('button', 'seg-btn', '<span class="seg-icon">👪</span>'); par.appendChild(wordEl('par.title', { cls: 'small' }));
     onTap(par, () => { sfx.tap(); openParents(app); });
-    top.append(coins, alb, dia, intro, par);
-    box.appendChild(top);
-    const lvlTitle = h('div', 'set-title'); lvlTitle.appendChild(wordEl('menu.level')); box.appendChild(lvlTitle);
+    top.append(coins, alb, dia, intro);
+    gPlay.appendChild(top);
+    // 2) Einstellungen: Stufe, Ton, Tiere, Feste, Sprache, Tagesplan
+    const gSet = group('set.settings', '⚙️');
     const row = h('div', 'seg');
     for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
       const b = h('button', 'seg-btn' + (p.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
@@ -618,15 +641,18 @@ export class UI {
       onTap(b, () => { p.level = id; app.saveProfile(); row.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
       row.appendChild(b);
     }
-    box.appendChild(row);
-    const snd = h('button', 'seg-btn wide' + (app.soundOn() ? ' on' : ''), `<span class="seg-icon">${app.soundOn() ? '🔊' : '🔈'}</span>`);
+    gSet.appendChild(row);
+    const sndRow = h('div', 'seg');
+    const snd = h('button', 'seg-btn' + (app.soundOn() ? ' on' : ''), `<span class="seg-icon">${app.soundOn() ? '🔊' : '🔈'}</span>`);
     snd.appendChild(wordEl('menu.sound', { cls: 'small' }));
     onTap(snd, () => { app.setSound(!app.soundOn()); snd.classList.toggle('on', app.soundOn()); snd.querySelector('.seg-icon').textContent = app.soundOn() ? '🔊' : '🔈'; });
-    box.appendChild(snd);
-    const ch = h('button', 'seg-btn wide' + (chatty() ? ' on' : ''), '<span class="seg-icon">💬</span>');
+    sndRow.appendChild(snd);
+    const ch = h('button', 'seg-btn' + (chatty() ? ' on' : ''), '<span class="seg-icon">💬</span>');
     ch.appendChild(wordEl('menu.chatty', { cls: 'small' }));
     onTap(ch, () => { setChatty(!chatty()); ch.classList.toggle('on', chatty()); sfx.tap(); });
-    box.appendChild(ch);
+    sndRow.appendChild(ch);
+    sndRow.appendChild(pl0());
+    gSet.appendChild(sndRow);
     // Tiere im Café: Katzen, Hunde oder gemischt (Biscat und Eva sind immer da)
     if (app.profile) {
       const prow = h('div', 'seg');
@@ -640,29 +666,40 @@ export class UI {
         });
         prow.appendChild(b);
       }
-      box.appendChild(prow);
+      gSet.appendChild(prow);
     }
     // Feste (im Dezember weihnachtlich) an/aus
     if (app.profile) {
-      const fe = h('button', 'seg-btn wide' + (!app.profile.festOff ? ' on' : ''), '<span class="seg-icon">🎄</span>');
-      fe.appendChild(wordEl('fest.show', { cls: 'small' }));
-      onTap(fe, () => { const p = app.profile; p.festOff = !p.festOff; app.saveProfile(); fe.classList.toggle('on', !p.festOff); sfx.tap(); app.current?.refreshFest?.(); });
-      box.appendChild(fe);
+      // Feste: automatisch (Dezember Weihnachten, um Ostern Ostern), immer Weihnachten, immer Ostern, aus
+      const frow = h('div', 'seg');
+      const cur = app.profile.festOff ? 'off' : (app.profile.fest || 'auto');
+      for (const [id, icon] of [['auto', '📅'], ['xmas', '🎄'], ['easter', '🐣'], ['off', '🚫']]) {
+        const b = h('button', 'seg-btn' + (cur === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
+        b.appendChild(wordEl('fest.m.' + id, { cls: 'small' }));
+        onTap(b, () => {
+          const p = app.profile; p.fest = id; p.festOff = false; app.saveProfile();
+          frow.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop();
+          app.current?.refreshFest?.();
+        });
+        frow.appendChild(b);
+      }
+      gSet.appendChild(frow);
     }
-    box.appendChild(this.langRow(() => this.closeModal()));
-    const pl = h('button', 'seg-btn wide' + (app.profile && !app.profile.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
-    pl.appendChild(wordEl('plan.show', { cls: 'small' }));
-    onTap(pl, () => { if (!app.profile) return; app.profile.planOff = !app.profile.planOff; app.saveProfile(); pl.classList.toggle('on', !app.profile.planOff); planButton(app); });
-    box.appendChild(pl);
-    const home = h('button', 'big-btn', '🏠 ');
-    home.appendChild(wordEl('menu.home', { cls: 'small' }));
-    onTap(home, () => { this.closeModal(); app.toProfiles(); });
-    box.appendChild(home);
-    const upd = h('button', 'seg-btn wide update-btn', '<span class="seg-icon">🔄</span>');
+    gSet.appendChild(this.langRow(() => this.closeModal()));
+    // 3) Für Eltern: Anleitung, Update, zurück zum Start, Version
+    const gPar = group('par.title', '👪');
+    const prow2 = h('div', 'seg');
+    prow2.appendChild(par);
+    const upd = h('button', 'seg-btn update-btn', '<span class="seg-icon">🔄</span>');
     upd.appendChild(wordEl('menu.update', { cls: 'small' }));
     onTap(upd, () => { sfx.pop(); upd.disabled = true; app.checkUpdate?.(); });
-    box.appendChild(upd);
-    box.appendChild(h('div', 'version', 'Version ' + APP_VERSION));
+    prow2.appendChild(upd);
+    const home = h('button', 'seg-btn', '<span class="seg-icon">🏠</span>');
+    home.appendChild(wordEl('menu.home', { cls: 'small' }));
+    onTap(home, () => { this.closeModal(); app.toProfiles(); });
+    prow2.appendChild(home);
+    gPar.appendChild(prow2);
+    gPar.appendChild(h('div', 'version', 'Version ' + APP_VERSION));
     box.appendChild(this.closeBtn());
     this.openModal(box, 'center');
   }
@@ -797,6 +834,24 @@ export class UI {
         });
         row.appendChild(b);
       }
+      // Kopfbedeckung: Mütze, Hut, Haarreif, Katzenohren oder nichts (durchtippen)
+      {
+        p.wear = p.wear || {};
+        const cur = () => (p.wear[member] || []).find(x => HEADS.includes(x)) || null;
+        const b = h('button', 'swatch');
+        const ic = (id) => id ? WEAR.find(x => x.id === id).icon : '🙂';
+        const dot = h('span', 'dot head-dot', ic(cur()));
+        b.append(dot);
+        b.appendChild(wordEl('menu.head', { cls: 'tiny' }));
+        onTap(b, () => {
+          const next = HEADS[(HEADS.indexOf(cur()) + 1) % HEADS.length];
+          p.wear[member] = (p.wear[member] || []).filter(x => !HEADS.includes(x)).concat(next ? [next] : []);
+          dot.textContent = ic(next);
+          dot.classList.remove('spin'); void dot.offsetWidth; dot.classList.add('spin');
+          sfx.pop(); if (next) say(t('wear.' + next)); preview.set(p);
+        });
+        row.appendChild(b);
+      }
       colorBox.appendChild(row);
     };
     renderColors();
@@ -831,6 +886,9 @@ export class UI {
     play.appendChild(wordEl('menu.play', { cls: 'small' }));
     onTap(play, () => {
       if (!p.name.trim()) p.name = plain(raw('fig.' + p.figure));
+      // gewählte Kopfbedeckung gehört danach auch in den Kleiderschrank (Modeladen)
+      p.wardrobe = p.wardrobe || [];
+      Object.values(p.wear || {}).flat().forEach(x => { if (HEADS.includes(x) && !p.wardrobe.includes(x)) p.wardrobe.push(x); });
       sfx.chime(); onSave(p);
     });
     actions.appendChild(play);

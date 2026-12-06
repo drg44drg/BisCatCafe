@@ -1,6 +1,7 @@
 // Katzenkinder: im Café wohnen drei Kätzchen in einem Körbchen. Die Kinder suchen Namen aus
 // (drei Vorschläge) und kümmern sich jeden Tag: Fläschchen, Kuscheln, Spielen. Mit jeder Pflege
 // wachsen die Kätzchen ein Stück. Nichts kann schiefgehen; vergessene Tage sind egal.
+// Ist ein Kätzchen groß, kommt es ins Album (profile.grownKittens) und ein neues Kätzchen zieht ins Körbchen.
 import * as THREE from './vendor/three.module.min.js';
 import { cyl, at, pick } from './toy.js';
 import { Cat, coatFor } from './cats.js';
@@ -16,8 +17,14 @@ const ACTS = [{ id: 'bottle', icon: '🍼' }, { id: 'cuddle', icon: '🤗' }, { 
 export const GROWN = 9;
 const SPOT = { x: -6.6, z: 6.0 };
 
+const newKitten = () => ({ name: null, seed: Math.random(), care: 0, day: null, done: [] });
+export function coatName(k) { return CAT_NAMES[2 + Math.floor(k.seed * (CAT_NAMES.length - 2))]; }
+
 export function ensureKittens(p) {
-  if (!p.kittens) p.kittens = [0, 1, 2].map(() => ({ name: null, seed: Math.random(), care: 0, day: null, done: [] }));
+  if (!p.kittens) p.kittens = [0, 1, 2].map(newKitten);
+  p.grownKittens = p.grownKittens || [];
+  // schon große Kätzchen (aus älteren Spielständen) ins Album
+  p.kittens.forEach((k, i) => { if (k.care >= GROWN && k.name) { p.grownKittens.push({ name: k.name, seed: k.seed, day: today() }); p.kittens[i] = newKitten(); } });
   return p.kittens;
 }
 
@@ -35,7 +42,7 @@ export class Nursery {
     g.traverse(o => { if (o.isMesh) o.userData.kitten = -1; });   // Körbchen: das nächste Kätzchen, das noch etwas braucht
     this.kits = ks.map((k, i) => {
       // Fell wie eine der Café-Katzen (bunt gemischt), aber nie Biscat oder Eva
-      const c = new Cat(k.name || '?', coatFor(CAT_NAMES[2 + Math.floor(k.seed * (CAT_NAMES.length - 2))]), null);
+      const c = new Cat(k.name || '?', coatFor(coatName(k)), null);
       const a = i / 3 * Math.PI * 2 + 0.4;
       c.position.set(SPOT.x + Math.cos(a) * 0.45, 0.32, SPOT.z + Math.sin(a) * 0.4);
       c.facing = c.targetFacing = Math.PI + a * 0.3;
@@ -68,6 +75,30 @@ export class Nursery {
       c.update(dt, time, null);
       if (c.state !== 'anim') c.play(i === 1 ? 'sleep' : 'sit', 4 + i);
     });
+  }
+
+  // groß geworden: ins Album, ein neues Kätzchen kommt ins Körbchen
+  grownUp(i) {
+    const cafe = this.cafe, app = cafe.app, p = app.profile, ui = app.ui;
+    const k = p.kittens[i];
+    if (!k || k.care < GROWN) return;
+    p.grownKittens = p.grownKittens || [];
+    p.grownKittens.push({ name: k.name, seed: k.seed, day: today() });
+    p.kittens[i] = newKitten();
+    app.saveProfile();
+    if (app.current === cafe) this.build();
+    ui.closeModal();
+    const box = h('div', 'panel new-sticker');
+    box.appendChild(wordEl('kit.album', { cls: 'big' }));
+    const img = h('img', 'ns-img'); img.src = app.kittenPortrait(coatName(k)); box.appendChild(img);
+    box.appendChild(wordEl(k.name, { isKey: false, cls: 'big' }));
+    const ok = h('button', 'big-btn', '📒 '); ok.appendChild(wordEl('album.open', { cls: 'small' }));
+    onTap(ok, () => { sfx.tap(); ui.closeModal(); ui.album(); });
+    box.appendChild(ok);
+    box.appendChild(ui.closeBtn());
+    ui.openModal(box, 'center');
+    sfx.chime(); ui.confetti(img, ['⭐', '💖', '🍼']);
+    sayQueue(t('kit.grown').replace('{n}', k.name) + ' ' + t('kit.newone'));
   }
 
   // Kätzchen angetippt: erst Namen aussuchen, dann pflegen
@@ -111,7 +142,7 @@ export class Nursery {
         b.classList.add('done'); bar(); this.size(c, k);
         c.voice(); c.play(a.id === 'play' ? 'pounce' : 'sit', 1.2);
         sfx.chime(); ui.confetti(b, ['💖', '✨']);
-        if (k.care === GROWN) sayQueue(t('kit.grown').replace('{n}', k.name));
+        if (k.care === GROWN) setTimeout(() => this.grownUp(i), 1400);
       });
       row.appendChild(b);
     }

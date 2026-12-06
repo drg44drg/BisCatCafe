@@ -58,6 +58,12 @@ app.catPortrait = (name) => {
   if (!catPics.has(key)) catPics.set(key, preview.catSnapshot(name));
   return catPics.get(key);
 };
+// groß gewordene Kätzchen: Fell wie im Körbchen
+app.kittenPortrait = (coatName) => {
+  const key = 'kit:' + coatName;
+  if (!catPics.has(key)) catPics.set(key, preview.catSnapshot(coatName, 180, coatFor(coatName)));
+  return catPics.get(key);
+};
 window.__app = app; // für automatische Tests
 
 // Drehende 3D-Katze für den Steckbrief im Album (eigener kleiner Renderer, nur solange offen)
@@ -137,7 +143,7 @@ const preview = (() => {
       if (party) scene.remove(party.group);
       const fig = FIGURES.find(f => f.id === profile.figure);
       party = new Party(fig, profile.colors);
-      party.members.forEach((m, i) => { m.position.set(i ? 0.95 : (party.members.length > 1 ? -0.35 : 0), 0, 0); });
+      party.members.forEach((m, i) => { m.position.set(i ? 0.95 : (party.members.length > 1 ? -0.35 : 0), 0, 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); });
       scene.add(party.group);
       party.leader.wave(1.2);
     },
@@ -159,7 +165,7 @@ const preview = (() => {
     snapshot(profile, size = 160) {
       const fig = FIGURES.find(f => f.id === profile.figure);
       const p = new Party(fig, profile.colors);
-      p.members.forEach((m, i) => { m.position.set(i ? 0.8 : (p.members.length > 1 ? -0.3 : 0), 0, i ? -0.3 : 0); m.update(0.016, 0); });
+      p.members.forEach((m, i) => { m.position.set(i ? 0.8 : (p.members.length > 1 ? -0.3 : 0), 0, i ? -0.3 : 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); m.update(0.016, 0); });
       const s2 = new THREE.Scene();
       s2.add(new THREE.HemisphereLight('#ffffff', '#d8c8b0', 2.0));
       const dl = new THREE.DirectionalLight('#ffffff', 1.8); dl.position.set(3, 5, 6); s2.add(dl);
@@ -176,8 +182,8 @@ const preview = (() => {
       return url;
     },
     // Porträt einer Katze (für Stickeralbum)
-    catSnapshot(name, size = 180) {
-      const cat = new Cat(name, coatFor(name, (CAT_NAMES.indexOf(name) + 1) / 26), null);
+    catSnapshot(name, size = 180, coat = null) {
+      const cat = new Cat(name, coat || coatFor(name, (CAT_NAMES.indexOf(name) + 1) / 26), null);
       const col = app.profile?.collars?.[name]; if (col) cat.setCollar(col);
       cat.facing = cat.targetFacing = 0.45;
       cat.play('sit', 100); cat.update(0.5, 0, null);
@@ -417,7 +423,8 @@ canvas.addEventListener('pointerup', (e) => {
     let o = h.object, interesting = false;
     for (let p = o; p; p = p.parent) {
       const u = p.userData;
-      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.product || u.station || u.bucket || u.item || u.shelf || u.checkout || u.table !== undefined || (u.person && !u.person.isPlayer)) { interesting = true; break; }
+      if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.product || u.station || u.bucket || u.item || u.shelf || u.checkout || u.table !== undefined || (u.person && !u.person.isPlayer)
+        || u.stall || u.counter || u.open || u.advent || u.easterEgg !== undefined || u.kitten !== undefined) { interesting = true; break; }
     }
     if (interesting) { hit.object = o; break; }
     if (o.userData.ground || o.userData.floor) break;

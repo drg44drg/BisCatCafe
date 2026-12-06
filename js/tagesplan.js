@@ -1,11 +1,12 @@
 // Tagesplan mit Fleißbienchen: jeden Spieltag ein paar kleine Aufgaben quer durch die Welt.
 // Freiwillig, ohne Zeitdruck, nichts verfällt; "Sport machen" ist immer dabei (Wunsch der Familie).
+import { RECIPES, canCook } from './kochen.js';
 import { t, wordEl } from './i18n.js';
 import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { LOTS, lotDone, lotOpen } from './bauplatz.js';
 
 export const PLAN_TASKS = {
-  sport: '🤸', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜', vet: '🩺',
+  sport: '🤸', cook: '🍲', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜', vet: '🩺',
 };
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -24,7 +25,8 @@ export function ensurePlan(app) {
     // Baustellen-Aufgabe nur, solange es noch eine offene Baustelle gibt
     const building = Object.keys(LOTS).some(id => lotOpen(p, id) && !(lotDone(p, id) && app.scenes?.[id]));
     const vetOpen = lotDone(p, 'vet') && !!app.scenes?.vet;
-    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport' && (k !== 'site' || building) && (k !== 'vet' || vetOpen)).sort(() => Math.random() - 0.5);
+    const cookOk = RECIPES.some(r => canCook(p, r));
+    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport' && (k !== 'site' || building) && (k !== 'vet' || vetOpen) && (k !== 'cook' || cookOk)).sort(() => Math.random() - 0.5);
     const n = p.level === 'big' ? 3 : 2;
     p.plan = { day: today(), tasks: ['sport', ...others.slice(0, n)].map(id => ({ id, done: false })) };
     app.saveProfile();

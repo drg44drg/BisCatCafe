@@ -8,6 +8,7 @@ import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, wordEl, coinsText } from './i18n.js';
 import { ShopRoom } from './markt.js';
 import { planDone } from './tagesplan.js';
+import { festNow } from './feste.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -24,6 +25,9 @@ export const WARES = {
   tulip: { icon: '🌷', price: 1 }, sunflower: { icon: '🌻', price: 1 }, rose: { icon: '🌹', price: 1 }, bouquet: { icon: '💐', price: 3 },
   applecake: { icon: '🥧', price: 2 }, strawcake: { icon: '🍰', price: 2 }, choccake: { icon: '🎂', price: 3 },
   honey: { icon: '🍯', price: 2 }, candle: { icon: '🕯️', price: 2 },
+  // Jahreszeiten-Stand (nur zu Weihnachten bzw. Ostern)
+  cookies: { icon: '🍪', price: 1 }, almonds: { icon: '🥜', price: 2 }, punch: { icon: '🍵', price: 1 }, strawstar: { icon: '⭐', price: 1 }, gingerheart: { icon: '💝', price: 2 },
+  chocbunny: { icon: '🐰', price: 2 }, painted: { icon: '🥚', price: 1, bg: '#ffb3c6' }, lambcake: { icon: '🐑', price: 2 }, nest: { icon: '🪺', price: 2 },
   bread: { icon: '🍞', price: 2 }, pretzel: { icon: '🥨', price: 1 }, roll: { icon: '🥯', price: 1 }, gfbread: { icon: '🍞', price: 2, gf: true }, gfpretzel: { icon: '🥨', price: 1, gf: true },
 };
 
@@ -39,6 +43,11 @@ export const STALLS = [
   { id: 'bread', x: 9.5, z: 1.4, color: '#c98b4a', wares: ['bread', 'pretzel', 'roll', 'gfbread', 'gfpretzel'], deco: ['#c98b4a', '#a0603a', '#e0b070'] },
 ];
 const S = (id) => STALLS.find(s => s.id === id);
+// Jahreszeiten-Stand: steht nur, solange das Fest ist (Platz vorne zwischen Brunnen und Bank)
+const FEST_STALLS = {
+  xmas: { id: 'xmas', x: -0.4, z: 4.6, color: '#b8323c', wares: ['cookies', 'gingerheart', 'almonds', 'punch', 'strawstar'], deco: ['#e8463c', '#ffd23f', '#2f8f4a'] },
+  easter: { id: 'easter', x: -0.4, z: 4.6, color: '#e85aa8', wares: ['chocbunny', 'painted', 'lambcake', 'nest'], deco: ['#ffb3c6', '#ffe27a', '#a8dc9a'] },
+};
 
 function awningTex(color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 32;
@@ -104,8 +113,13 @@ export class Marktplatz extends ShopRoom {
   build() {
     const s = this.scene;
     this.sellers = {};
-    for (const st of STALLS) {
-      const g = new THREE.Group(); at(g, st.x, 0, st.z); s.add(g);
+    for (const st of STALLS) this.addStall(st);
+  }
+
+  addStall(st) {
+    const s = this.scene;
+    {
+      const g = new THREE.Group(); at(g, st.x, 0, st.z); s.add(g); st.group = g;
       g.add(at(rbox(3.0, 1.0, 1.1, '#c98b4a', 0.06), 0, 0.5, 0));
       g.add(at(rbox(3.1, 0.1, 1.2, '#e6c89a', 0.03), 0, 1.05, 0));
       for (const dx of [-1.45, 1.45]) for (const dz of [-0.9, 0.45]) g.add(at(cyl(0.06, 0.06, 2.8, '#8a5a3a', 6), dx, 1.4, dz));
@@ -127,8 +141,25 @@ export class Marktplatz extends ShopRoom {
     }
   }
 
+  // Weihnachts- oder Osterstand auf- bzw. abbauen
+  refreshFest() {
+    const f = festNow(this.app.profile);
+    if (this.festKind === f) return;
+    this.festKind = f;
+    const i = STALLS.findIndex(x => x.fest);
+    if (i >= 0) {
+      const old = STALLS[i]; STALLS.splice(i, 1);
+      this.scene.remove(old.group); this.scene.remove(this.sellers[old.id]?.group); delete this.sellers[old.id];
+    }
+    if (!f) return;
+    const st = { ...FEST_STALLS[f], fest: true };
+    STALLS.push(st);
+    this.addStall(st);
+  }
+
   enter() {
     this.enterRoom();
+    this.refreshFest();
     const p = this.app.profile;
     // jedes Mal andere Marktleute
     for (const st of STALLS) {
@@ -137,7 +168,13 @@ export class Marktplatz extends ShopRoom {
       np.group.traverse(o => { if (o.isMesh) o.userData.stall = st.id; });
       this.scene.remove(old.group); this.scene.add(np.group); this.sellers[st.id] = np;
     }
-    // Bilder-Einkaufszettel: drei Sachen von drei Ständen
+    // Bilder-Einkaufszettel: drei Sachen von drei Ständen. Gibt es eine Sache gerade nicht mehr
+    // (Fest-Stand ist abgebaut), kommt stattdessen etwas von einem anderen Stand auf den Zettel.
+    if (p.mlist) p.mlist.forEach(it => {
+      if (it.got || STALLS.some(st => st.wares.includes(it.id))) return;
+      const st = pick(STALLS.filter(x => !x.fest && !p.mlist.some(o => x.wares.includes(o.id))));
+      it.id = pick((st || STALLS[0]).wares);
+    });
     if (!p.mlist || p.mlist.every(x => x.got)) {
       const stalls = [...STALLS].sort(() => Math.random() - 0.5).slice(0, 3);
       p.mlist = stalls.map(st => ({ id: pick(st.wares.filter(w => !WARES[w].gf || Math.random() < 0.5)), got: false }));
