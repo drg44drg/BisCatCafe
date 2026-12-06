@@ -871,3 +871,13 @@ body:has(.pg-bar) .help-btn { display: none; }
 .advent-door.later { opacity: 0.55; }
 .advent-door.hop { animation: hop .5s; }
 @media (max-width: 600px) { .advent-door { width: 46px; height: 44px; font-size: 18px; } }
+
+/* ---------- Café einrichten ---------- */
+.deco-panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.deco-title { font-size: 26px; font-weight: 900; text-align: center; }
+.deco-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deco-lab { min-width: 140px; font-size: 20px; font-weight: 800; }
+.deco-btn { width: 54px; height: 54px; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.15); font-size: 28px; background: #fff6e6; }
+.deco-btn.on { border-color: #45b860; box-shadow: 0 0 0 4px #45b860; }
+.deco-btn.hop { animation: hop .5s; }
+.deco-price { font-weight: 900; color: #8a6a2a; margin-left: 4px; }
