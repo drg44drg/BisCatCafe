@@ -33,15 +33,22 @@ Reines HTML/JavaScript mit [three.js](https://threejs.org) (MIT-Lizenz, liegt in
 Katzen und Figuren in `js/data.js`. Bei jeder neuen Version `VERSION` in `sw.js` erhöhen.
 
 ## Vorlesestimme
-Wörter und Geschichten werden mit fertigen Aufnahmen freier KI-Stimmen vorgelesen
-(`audio/`, erzeugt mit Piper, Lizenzen in `QUELLEN.md`). Was es nicht als Aufnahme
-gibt (z. B. selbst getippte Namen), liest die Gerätestimme. Aussprache-Korrekturen
-stehen in `js/audio.js` (`AUSSPRACHE`).
-Nach Textänderungen fehlende Aufnahmen kostenlos nachträglich erzeugen
-(braucht `pip install piper-tts` und ffmpeg):
+Wörter und Geschichten werden mit fertigen Aufnahmen vorgelesen (`audio/`), erzeugt mit
+Google Cloud Text-to-Speech, Stimme **Chirp 3 HD „Achernar“** in Deutsch, Englisch und
+Polnisch (Tempo 0.9, 24 kbit/s). Aussprache: `Biscat` per Lautschrift in
+`tools/stimme/erzeugen.mjs` (IPA), für Englisch/Polnisch zusätzlich `AUSSPRACHE` in `js/audio.js`.
 
-    node tools/stimme/sammeln.mjs --json /tmp/phrasen.json
-    python3 tools/stimme/erzeugen_frei.py /tmp/phrasen.json --tempo 1.2 --satzpause 0.45 --warm
+**Neue oder geänderte Sätze nachvertonen** (immer gleich mit derselben Stimme, sonst
+mischen sich Stimmen; Unbekanntes in einem Satz wird beim Vorlesen weggelassen):
 
-Ohne neue Aufnahmen funktioniert alles trotzdem, neue Texte liest dann die Gerätestimme.
-(`tools/stimme/erzeugen.mjs` wäre die Variante mit Google-Stimmen, braucht ein Google-Konto.)
+    export GOOGLE_TTS_KEY=…   # Schlüssel von Lukas, NUR als Umgebungsvariable,
+                              # nie ins Repo, in Dateien oder Notizen schreiben
+    node tools/stimme/erzeugen.mjs --stimme Achernar --tempo 0.9
+
+Das Programm sammelt alle Texte (`tools/stimme/sammeln.mjs`), erzeugt nur, was fehlt,
+und räumt unbenutzte Dateien weg. Braucht ffmpeg. Kosten: Das ganze Spiel hat ca.
+95.000 Zeichen; Chirp 3 HD ist bis 1 Mio. Zeichen im Monat kostenlos.
+Hörproben: `--proben ORDNER --stimmen Achernar,Kore`.
+
+Reserve ohne Konto: freie Piper-Stimmen über `tools/stimme/erzeugen_frei.py`
+(siehe Kopf der Datei). Nicht mit Google-Aufnahmen mischen.

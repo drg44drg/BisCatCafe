@@ -4,10 +4,10 @@
 //   GOOGLE_TTS_KEY=... node tools/stimme/erzeugen.mjs --proben DIR (Stimmproben)
 // Optionen: --stimme Kore  --tempo 0.9  --nur de  --neu (alles neu erzeugen)
 // Braucht ffmpeg (Stille abschneiden, kleine MP3s).
-import { mkdirSync, existsSync, writeFileSync, readFileSync, rmSync, readdirSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync, readFileSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { collect } from './sammeln.mjs';
 
@@ -16,19 +16,21 @@ const AUDIO = join(ROOT, 'audio');
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const KEY = process.env.GOOGLE_TTS_KEY;
 if (!KEY) { console.error('GOOGLE_TTS_KEY fehlt'); process.exit(1); }
-const VOICE = arg('stimme', 'Kore');
+const VOICE = arg('stimme', 'Achernar');
 const RATE = Number(arg('tempo', 0.9));
+const KBIT = Number(arg('kbit', 24));
+const SETTING = `google-${VOICE}@${RATE}/${KBIT}k`;
 
 // Aussprache: Deutsch per Lautschrift (IPA), Englisch/Polnisch per Umschreibung aus audio.js
 const IPA = {
-  de: [['Biscat', 'ˈbɪskɛt'], ['BisCat', 'ˈbɪskɛt']],
+  de: [['Biscat', 'ˈbɪskɛt']], // Groß-/Kleinschreibung egal, jede Phrase nur einmal
 };
 globalThis.window = globalThis.window || {};
 const { _aussprache } = await import('../../js/audio.js');
 
 async function synth(text, lang, speechLang, voice = VOICE) {
   const input = { text: lang === 'de' ? text : _aussprache(text, speechLang) };
-  const pr = (IPA[lang] || []).filter(([w]) => text.includes(w));
+  const pr = (IPA[lang] || []).filter(([w]) => text.toLowerCase().includes(w.toLowerCase()));
   if (pr.length) input.customPronunciations = { pronunciations: pr.map(([phrase, p]) => ({ phrase, phoneticEncoding: 'PHONETIC_ENCODING_IPA', pronunciation: p })) };
   const body = { input, voice: { languageCode: speechLang, name: `${speechLang}-Chirp3-HD-${voice}` }, audioConfig: { audioEncoding: 'LINEAR16', speakingRate: RATE, sampleRateHertz: 24000 } };
   for (let tries = 0; ; tries++) {
@@ -44,12 +46,26 @@ async function synth(text, lang, speechLang, voice = VOICE) {
 }
 
 // WAV -> kurze MP3 ohne Stille am Anfang/Ende
-function toMp3(wav, out) {
+function toMp3(wav, out, noTrim = false) {
   const tmp = out + '.wav';
   writeFileSync(tmp, wav);
   const trim = 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02';
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-af', `${trim},areverse,${trim},areverse`, '-ac', '1', '-ar', '24000', '-b:a', '40k', out]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, ...(noTrim ? [] : ['-af', `${trim},areverse,${trim},areverse`]), '-ac', '1', '-ar', '24000', '-b:a', KBIT + 'k', out]);
   rmSync(tmp);
+}
+
+// Google liefert bei sehr kurzen Wörtern manchmal (fast) Stille: prüfen und neu versuchen,
+// zur Not ohne Stille-Schnitt. Nie eine leere MP3 behalten.
+const dur = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim()) || 0;
+const peak = (f) => { const m = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString(); return Number((m.match(/max_volume: (-?[\d.]+)/) || [])[1] ?? -99); };
+async function makeClip(text, lang, speechLang, out) {
+  for (let i = 0; i < 4; i++) {
+    const wav = await synth(text, lang, speechLang);
+    toMp3(wav, out, i >= 2);
+    if (statSync(out).size > 600 && dur(out) > 0.12 && peak(out) > -25) return;
+  }
+  rmSync(out, { force: true });
+  throw new Error('nur Stille erhalten');
 }
 
 const id = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
@@ -82,35 +98,34 @@ if (arg('proben')) {
 
 const only = arg('nur', null);
 const manPath = join(AUDIO, 'manifest.json');
-let man = existsSync(manPath) ? JSON.parse(readFileSync(manPath, 'utf8')) : { langs: {} };
-if (arg('neu') || man.voice !== VOICE || man.rate !== RATE) {
-  if (existsSync(AUDIO)) for (const d of readdirSync(AUDIO)) if (!only || d === only) rmSync(join(AUDIO, d), { recursive: true, force: true });
-  man = { langs: only ? (man.langs || {}) : {} };
-}
-man.voice = VOICE; man.rate = RATE; man.v = `${VOICE}-${RATE}`;
-man.hinweis = 'Erzeugt mit Google Cloud Text-to-Speech (Chirp 3 HD) über tools/stimme/erzeugen.mjs';
+const old = existsSync(manPath) ? JSON.parse(readFileSync(manPath, 'utf8')) : {};
+// gleiches Format wie erzeugen_frei.py: { langs, voices, v }
+const man = { langs: old.langs || {}, voices: old.voices || {}, hinweis: 'Erzeugt mit Google Cloud Text-to-Speech (Chirp 3 HD) über tools/stimme/erzeugen.mjs' };
 let chars = 0;
 for (const [lang, { speechLang, phrases }] of Object.entries(all)) {
   if (only && lang !== only) continue;
   const dir = join(AUDIO, lang);
+  // andere Stimme oder Einstellung: alles in dieser Sprache neu
+  if ((arg('neu') || man.voices[lang] !== SETTING) && existsSync(dir)) rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const map = {};
   const todo = [];
   for (const [k, text] of phrases) {
     const f = id(k);
     map[k] = f;
-    if (!existsSync(join(dir, f + '.mp3'))) todo.push({ f, text });
+    if (!existsSync(join(dir, f + '.mp3'))) todo.push({ k, f, text });
   }
   console.log(lang, phrases.size, 'Stücke,', todo.length, 'neu');
-  await pool(todo, 4, async ({ f, text }) => {
+  await pool(todo, 4, async ({ k, f, text }) => {
     chars += text.length;
-    try { toMp3(await synth(text, lang, speechLang), join(dir, f + '.mp3')); }
-    catch (e) { console.error('Fehler bei', JSON.stringify(text), e.message); delete map[Object.keys(map).find(k => map[k] === f)]; }
+    try { await makeClip(text, lang, speechLang, join(dir, f + '.mp3')); }
+    catch (e) { console.error('Fehler bei', JSON.stringify(text), e.message); delete map[k]; }
   });
-  // nicht mehr gebrauchte Dateien löschen
   const keep = new Set(Object.values(map));
   for (const fn of readdirSync(dir)) if (!keep.has(fn.replace('.mp3', ''))) rmSync(join(dir, fn));
   man.langs[lang] = map;
+  man.voices[lang] = SETTING;
 }
+man.v = createHash('sha1').update(JSON.stringify(Object.keys(man.voices).sort().map(k => [k, man.voices[k]]))).digest('hex').slice(0, 8);
 writeFileSync(manPath, JSON.stringify(man));
 console.log('Fertig.', chars, 'Zeichen an Google geschickt.');
