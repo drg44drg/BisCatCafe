@@ -281,7 +281,7 @@ export class Street {
       this.party.leader.faceTowards(x + 2.6, 0);
       const here = stopAt(x)?.id || 'center';
       openLineMap(this.app, here, (to) => {
-        if (to === 'farm') { this.app.busStopX = x; this.app.startRide('farm', FARM_DIRECT ? 'bus' : 'train'); return; }
+        if (to === 'farm' || to === 'lake') { this.app.busStopX = x; this.app.startRide(to, FARM_DIRECT ? 'bus' : 'train'); return; }
         const dest = CITY_STOPS.find(s => s.id === to);
         if (dest) this.startCityBus(x, dest.x);
       });
