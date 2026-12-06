@@ -609,7 +609,17 @@ export class UI {
   settings() {
     const app = this.app, p = app.profile;
     const box = h('div', 'panel settings');
-    // oben: Münzen, Album, Einleitung, Anleitung für Eltern
+    // Inhalt scrollt im Fenster (iPhone quer/hochkant); das ✕ bleibt oben stehen.
+    const body = h('div', 'set-scroll'); box.appendChild(body);
+    const pl0 = () => {
+      const pl = h('button', 'seg-btn' + (p && !p.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
+      pl.appendChild(wordEl('plan.show', { cls: 'small' }));
+      onTap(pl, () => { if (!app.profile) return; app.profile.planOff = !app.profile.planOff; app.saveProfile(); pl.classList.toggle('on', !app.profile.planOff); planButton(app); });
+      return pl;
+    };
+    const group = (key, icon) => { const g = h('div', 'set-group'); const ti = h('div', 'set-gtitle', icon + ' '); ti.appendChild(wordEl(key, { cls: 'small' })); g.appendChild(ti); body.appendChild(g); return g; };
+    // 1) Spielen: Münzen, Album, Tagebuch, Einleitung
+    const gPlay = group('set.play', '🎈');
     const top = h('div', 'set-top');
     const coins = h('div', 'set-coins', `<span class="coin-ico">★</span> ${p.coins}`);
     const alb = h('button', 'seg-btn', '<span class="seg-icon">📒</span>'); alb.appendChild(wordEl('menu.album', { cls: 'small' }));
@@ -620,9 +630,10 @@ export class UI {
     onTap(intro, () => { sfx.tap(); app.openIntro(); });
     const par = h('button', 'seg-btn', '<span class="seg-icon">👪</span>'); par.appendChild(wordEl('par.title', { cls: 'small' }));
     onTap(par, () => { sfx.tap(); openParents(app); });
-    top.append(coins, alb, dia, intro, par);
-    box.appendChild(top);
-    const lvlTitle = h('div', 'set-title'); lvlTitle.appendChild(wordEl('menu.level')); box.appendChild(lvlTitle);
+    top.append(coins, alb, dia, intro);
+    gPlay.appendChild(top);
+    // 2) Einstellungen: Stufe, Ton, Tiere, Feste, Sprache, Tagesplan
+    const gSet = group('set.settings', '⚙️');
     const row = h('div', 'seg');
     for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
       const b = h('button', 'seg-btn' + (p.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
@@ -630,15 +641,18 @@ export class UI {
       onTap(b, () => { p.level = id; app.saveProfile(); row.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
       row.appendChild(b);
     }
-    box.appendChild(row);
-    const snd = h('button', 'seg-btn wide' + (app.soundOn() ? ' on' : ''), `<span class="seg-icon">${app.soundOn() ? '🔊' : '🔈'}</span>`);
+    gSet.appendChild(row);
+    const sndRow = h('div', 'seg');
+    const snd = h('button', 'seg-btn' + (app.soundOn() ? ' on' : ''), `<span class="seg-icon">${app.soundOn() ? '🔊' : '🔈'}</span>`);
     snd.appendChild(wordEl('menu.sound', { cls: 'small' }));
     onTap(snd, () => { app.setSound(!app.soundOn()); snd.classList.toggle('on', app.soundOn()); snd.querySelector('.seg-icon').textContent = app.soundOn() ? '🔊' : '🔈'; });
-    box.appendChild(snd);
-    const ch = h('button', 'seg-btn wide' + (chatty() ? ' on' : ''), '<span class="seg-icon">💬</span>');
+    sndRow.appendChild(snd);
+    const ch = h('button', 'seg-btn' + (chatty() ? ' on' : ''), '<span class="seg-icon">💬</span>');
     ch.appendChild(wordEl('menu.chatty', { cls: 'small' }));
     onTap(ch, () => { setChatty(!chatty()); ch.classList.toggle('on', chatty()); sfx.tap(); });
-    box.appendChild(ch);
+    sndRow.appendChild(ch);
+    sndRow.appendChild(pl0());
+    gSet.appendChild(sndRow);
     // Tiere im Café: Katzen, Hunde oder gemischt (Biscat und Eva sind immer da)
     if (app.profile) {
       const prow = h('div', 'seg');
@@ -652,7 +666,7 @@ export class UI {
         });
         prow.appendChild(b);
       }
-      box.appendChild(prow);
+      gSet.appendChild(prow);
     }
     // Feste (im Dezember weihnachtlich) an/aus
     if (app.profile) {
@@ -669,22 +683,23 @@ export class UI {
         });
         frow.appendChild(b);
       }
-      box.appendChild(frow);
+      gSet.appendChild(frow);
     }
-    box.appendChild(this.langRow(() => this.closeModal()));
-    const pl = h('button', 'seg-btn wide' + (app.profile && !app.profile.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
-    pl.appendChild(wordEl('plan.show', { cls: 'small' }));
-    onTap(pl, () => { if (!app.profile) return; app.profile.planOff = !app.profile.planOff; app.saveProfile(); pl.classList.toggle('on', !app.profile.planOff); planButton(app); });
-    box.appendChild(pl);
-    const home = h('button', 'big-btn', '🏠 ');
-    home.appendChild(wordEl('menu.home', { cls: 'small' }));
-    onTap(home, () => { this.closeModal(); app.toProfiles(); });
-    box.appendChild(home);
-    const upd = h('button', 'seg-btn wide update-btn', '<span class="seg-icon">🔄</span>');
+    gSet.appendChild(this.langRow(() => this.closeModal()));
+    // 3) Für Eltern: Anleitung, Update, zurück zum Start, Version
+    const gPar = group('par.title', '👪');
+    const prow2 = h('div', 'seg');
+    prow2.appendChild(par);
+    const upd = h('button', 'seg-btn update-btn', '<span class="seg-icon">🔄</span>');
     upd.appendChild(wordEl('menu.update', { cls: 'small' }));
     onTap(upd, () => { sfx.pop(); upd.disabled = true; app.checkUpdate?.(); });
-    box.appendChild(upd);
-    box.appendChild(h('div', 'version', 'Version ' + APP_VERSION));
+    prow2.appendChild(upd);
+    const home = h('button', 'seg-btn', '<span class="seg-icon">🏠</span>');
+    home.appendChild(wordEl('menu.home', { cls: 'small' }));
+    onTap(home, () => { this.closeModal(); app.toProfiles(); });
+    prow2.appendChild(home);
+    gPar.appendChild(prow2);
+    gPar.appendChild(h('div', 'version', 'Version ' + APP_VERSION));
     box.appendChild(this.closeBtn());
     this.openModal(box, 'center');
   }
