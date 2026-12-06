@@ -175,6 +175,18 @@ export class Person {
       h.add(at(cyl(0.3, 0.33, 0.28, '#f2d16b', 22), 0, 0.82, 0));
       h.add(at(cyl(0.335, 0.335, 0.08, '#ff5d8f', 22), 0, 0.73, 0));
     }
+    if (w.has('beanie')) {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat('#3c8ce8'));
+      at(dome, 0, 0.5, 0); h.add(dome);
+      h.add(at(cyl(0.43, 0.43, 0.1, '#ffffff', 22), 0, 0.52, 0));
+      h.add(at(sphere(0.1, '#ffd23f'), 0, 0.93, 0));
+    }
+    if (w.has('hairband')) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 8, 24, Math.PI), mat('#ff5d8f'));
+      at(band, 0, 0.45, 0.04); h.add(band);
+      for (const s of [-1, 1]) { const loop = sphere(0.09, '#ff5d8f'); loop.scale.set(1.3, 0.8, 0.5); at(loop, 0.18 + s * 0.11, 0.8, 0.18); h.add(loop); }
+      h.add(at(sphere(0.05, '#ffd23f'), 0.18, 0.8, 0.2));
+    }
     if (w.has('crown')) {
       const gold = mat('#ffd23f', { metalness: 0.4, roughness: 0.3 });
       h.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.14, 20, 1, true), gold), 0, 0.8, 0));

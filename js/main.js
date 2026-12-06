@@ -143,7 +143,7 @@ const preview = (() => {
       if (party) scene.remove(party.group);
       const fig = FIGURES.find(f => f.id === profile.figure);
       party = new Party(fig, profile.colors);
-      party.members.forEach((m, i) => { m.position.set(i ? 0.95 : (party.members.length > 1 ? -0.35 : 0), 0, 0); });
+      party.members.forEach((m, i) => { m.position.set(i ? 0.95 : (party.members.length > 1 ? -0.35 : 0), 0, 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); });
       scene.add(party.group);
       party.leader.wave(1.2);
     },
@@ -165,7 +165,7 @@ const preview = (() => {
     snapshot(profile, size = 160) {
       const fig = FIGURES.find(f => f.id === profile.figure);
       const p = new Party(fig, profile.colors);
-      p.members.forEach((m, i) => { m.position.set(i ? 0.8 : (p.members.length > 1 ? -0.3 : 0), 0, i ? -0.3 : 0); m.update(0.016, 0); });
+      p.members.forEach((m, i) => { m.position.set(i ? 0.8 : (p.members.length > 1 ? -0.3 : 0), 0, i ? -0.3 : 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); m.update(0.016, 0); });
       const s2 = new THREE.Scene();
       s2.add(new THREE.HemisphereLight('#ffffff', '#d8c8b0', 2.0));
       const dl = new THREE.DirectionalLight('#ffffff', 1.8); dl.position.set(3, 5, 6); s2.add(dl);

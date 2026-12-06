@@ -16,6 +16,8 @@ const SPOTS = {
   hat: { x: -5.0, z: 1.4, ly: 2.2 },
   glasses: { x: -1.2, z: 1.4, ly: 3.0 },
   bracelet: { x: 2.6, z: 1.4, ly: 2.2 },
+  beanie: { x: -2.6, z: 4.6, ly: 2.6 },
+  hairband: { x: 1.6, z: 4.6, ly: 2.6 },
 };
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }

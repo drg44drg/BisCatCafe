@@ -6,7 +6,7 @@ import { sfx, say, sayQueue, sayLines, stopSpeech, chat, chatQ, chatty, setChatt
 import { planButton } from './tagesplan.js';
 import { openParents } from './stadtplan.js';
 import { openDiary } from './tagebuch.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION, DOG_NAMES, petPool } from './data.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION, DOG_NAMES, petPool, WEAR, HEADS } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 import { listNote, listSentence } from './shops.js';
@@ -819,6 +819,24 @@ export class UI {
         });
         row.appendChild(b);
       }
+      // Kopfbedeckung: Mütze, Hut, Haarreif, Katzenohren oder nichts (durchtippen)
+      {
+        p.wear = p.wear || {};
+        const cur = () => (p.wear[member] || []).find(x => HEADS.includes(x)) || null;
+        const b = h('button', 'swatch');
+        const ic = (id) => id ? WEAR.find(x => x.id === id).icon : '🙂';
+        const dot = h('span', 'dot head-dot', ic(cur()));
+        b.append(dot);
+        b.appendChild(wordEl('menu.head', { cls: 'tiny' }));
+        onTap(b, () => {
+          const next = HEADS[(HEADS.indexOf(cur()) + 1) % HEADS.length];
+          p.wear[member] = (p.wear[member] || []).filter(x => !HEADS.includes(x)).concat(next ? [next] : []);
+          dot.textContent = ic(next);
+          dot.classList.remove('spin'); void dot.offsetWidth; dot.classList.add('spin');
+          sfx.pop(); if (next) say(t('wear.' + next)); preview.set(p);
+        });
+        row.appendChild(b);
+      }
       colorBox.appendChild(row);
     };
     renderColors();
@@ -853,6 +871,9 @@ export class UI {
     play.appendChild(wordEl('menu.play', { cls: 'small' }));
     onTap(play, () => {
       if (!p.name.trim()) p.name = plain(raw('fig.' + p.figure));
+      // gewählte Kopfbedeckung gehört danach auch in den Kleiderschrank (Modeladen)
+      p.wardrobe = p.wardrobe || [];
+      Object.values(p.wear || {}).flat().forEach(x => { if (HEADS.includes(x) && !p.wardrobe.includes(x)) p.wardrobe.push(x); });
       sfx.chime(); onSave(p);
     });
     actions.appendChild(play);

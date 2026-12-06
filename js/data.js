@@ -41,8 +41,10 @@ export const GROCERY_CATS = ['fresh', 'cool', 'bake'];
 export const WEAR = [
   { id: 'catears', icon: '😺', price: 3 }, { id: 'necklace', icon: '📿', price: 3 }, { id: 'bracelet', icon: '💜', price: 2 },
   { id: 'dress', icon: '👗', price: 5 }, { id: 'hat', icon: '👒', price: 4 }, { id: 'glasses', icon: '🕶️', price: 2 },
-  { id: 'crown', icon: '👑', price: 6 },
+  { id: 'crown', icon: '👑', price: 6 }, { id: 'beanie', icon: '🧢', price: 2 }, { id: 'hairband', icon: '🎀', price: 2 },
 ];
+// Kopfbedeckung schon bei der Figurenwahl (kostenlos, danach auch im Modeladen an- und ausziehen)
+export const HEADS = [null, 'beanie', 'hat', 'hairband', 'catears'];
 
 // Katzenladen
 export const CATSHOP = [
