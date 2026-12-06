@@ -12,7 +12,9 @@ export const norm = (s) => (String(s).replace(/\|/g, '').match(WORD) || []).join
 
 async function loadTexts() {
   // TEXT ist in i18n.js nicht exportiert: Kopie mit Export laden
-  const src = readFileSync(join(ROOT, 'js/i18n.js'), 'utf8').replace(/^const TEXT\b/m, 'export const TEXT');
+  const src = readFileSync(join(ROOT, 'js/i18n.js'), 'utf8').replace(/^const TEXT\b/m, 'export const TEXT')
+  // eigene Importe (silben.js, Sprachdateien) auf die echten Dateien zeigen lassen
+    .replace(/from '\.\/([^']+)'/g, (m, f) => `from '${pathToFileURL(join(ROOT, 'js', f)).href}'`);
   const dir = mkdtempSync(join(tmpdir(), 'biscat-'));
   const f = join(dir, 'i18n.mjs');
   writeFileSync(f, src);
@@ -67,7 +69,7 @@ export async function collect() {
     for (let i = 21; i <= 100; i++) add(String(i));
     for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß') add(c);
     // Wörter aus Schule und Baustelle
-    const li = { de: 1, en: 2, pl: 3 }[lang];
+    const li = { de: 1, en: 2, pl: 3, es: 4, fr: 5 }[lang];
     for (const list of [lit('schule.js', 'WORDS_EASY'), lit('schule.js', 'WORDS_BIG')]) for (const w of list || []) addAll(w[li]);
     addAll('Eis');
     for (const a of (lit('schule.js', 'ANIMALS') || {})[lang] || []) { addAll(a[1]); addAll(a[2]); if (a[3]) addAll(a[3]); }
@@ -86,7 +88,10 @@ export async function collect() {
         add(q); add(T('cafe.and') + ' ' + q);
       }
       add(T('cafe.and') + ' ' + word);
+      // Mehrzahl mit eigener Form (Spanisch, Französisch): "dos zumos", "deux jus"
+      if (TEXT[lang]['plur.' + id]) for (const n of [2, 3]) { const q = T('num.' + n) + ' ' + T('plur.' + id); add(q); add(T('cafe.and') + ' ' + q); }
     }
+    for (const st of (lit('zuhause.js', 'STORIES') || {})[lang] || []) for (const line of st) addAll(line);
     if (lang === 'de') {
       for (const g of GESCHICHTEN) {
         addAll(g.t);

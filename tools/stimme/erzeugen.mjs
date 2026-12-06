@@ -60,7 +60,8 @@ const dur = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries
 const peak = (f) => { const m = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString(); return Number((m.match(/max_volume: (-?[\d.]+)/) || [])[1] ?? -99); };
 async function makeClip(text, lang, speechLang, out) {
   for (let i = 0; i < 4; i++) {
-    const wav = await synth(text, lang, speechLang);
+    // ab dem dritten Versuch mit Punkt: einzelne Kurzwörter ("un", "Oui") liefert Google dann meist hörbar
+    const wav = await synth(i >= 2 && !/[.!?]$/.test(text) ? text + '.' : text, lang, speechLang);
     toMp3(wav, out, i >= 2);
     if (statSync(out).size > 600 && dur(out) > 0.12 && peak(out) > -25) return;
   }
@@ -106,7 +107,7 @@ for (const [lang, { speechLang, phrases }] of Object.entries(all)) {
   if (only && lang !== only) continue;
   const dir = join(AUDIO, lang);
   // andere Stimme oder Einstellung: alles in dieser Sprache neu
-  if ((arg('neu') || man.voices[lang] !== SETTING) && existsSync(dir)) rmSync(dir, { recursive: true, force: true });
+  if ((arg('neu') || (man.voices[lang] && man.voices[lang] !== SETTING)) && existsSync(dir)) rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const map = {};
   const todo = [];

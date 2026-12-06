@@ -80,28 +80,42 @@ export function plan(text, lang) {
 
 const clipUrl = (l, id) => `./audio/${l}/${id}.mp3?v=${encodeURIComponent(manifest.v || '1')}`;
 
-// Für offline: alle Aufnahmen nach und nach in den Speicher laden (aktuelle Sprache zuerst).
-export async function warmCache(firstLang) {
+// Für offline: nur die Aufnahmen der gewählten Sprache auf dem Gerät speichern.
+// Wechselt die Sprache, werden die alten Aufnahmen weggeräumt und die neuen nachgeladen.
+let warming = null;
+export async function warmCache(lang) {
   await loadManifest();
   if (!manifest || !('caches' in window)) return;
-  const total = Object.values(manifest.langs).reduce((a, m) => a + Object.keys(m).length, 0);
-  const flag = 'biscat-audio-ok:' + manifest.v + ':' + total;
-  try { if (localStorage.getItem(flag)) return; } catch (e) {}
-  const cache = await caches.open('biscat-audio');
-  // Aufnahmen einer älteren Stimm-Version wegräumen, damit das Gerät nicht vollläuft
-  const cur = 'v=' + encodeURIComponent(manifest.v || '1');
-  try { for (const req of await cache.keys()) if (!req.url.includes(cur)) await cache.delete(req); } catch (e) {}
-  const langs = Object.keys(manifest.langs).sort((a, b) => (a === lang2(firstLang) ? -1 : b === lang2(firstLang) ? 1 : 0));
-  const urls = [];
-  for (const l of langs) for (const id of new Set(Object.values(manifest.langs[l]))) urls.push(new URL(clipUrl(l, id), location.href).href);
-  let i = 0, failed = 0;
-  await Promise.all([0, 1, 2].map(async () => {
-    while (i < urls.length) {
-      const u = urls[i++];
-      try { if (!(await cache.match(u))) { const r = await fetch(u); if (r.ok) await cache.put(u, r); else failed++; } } catch (e) { failed++; }
+  const l = lang2(lang);
+  const map = manifest.langs[l];
+  if (!map) return;
+  if (warming === l) return;
+  warming = l;
+  try {
+    const flag = 'biscat-audio-ok:' + manifest.v + ':' + l + ':' + Object.keys(map).length;
+    let done = false;
+    try { done = !!localStorage.getItem(flag); } catch (e) {}
+    const cache = await caches.open('biscat-audio');
+    // ältere Stimm-Versionen und andere Sprachen wegräumen, damit das Gerät nicht vollläuft
+    const cur = 'v=' + encodeURIComponent(manifest.v || '1');
+    const mine = '/audio/' + l + '/';
+    try { for (const req of await cache.keys()) if (!req.url.includes(cur) || !req.url.includes(mine)) await cache.delete(req); } catch (e) {}
+    if (done) return;
+    const urls = [...new Set(Object.values(map))].map(id => new URL(clipUrl(l, id), location.href).href);
+    let i = 0, failed = 0;
+    await Promise.all([0, 1, 2].map(async () => {
+      while (i < urls.length && warming === l) {
+        const u = urls[i++];
+        try { if (!(await cache.match(u))) { const r = await fetch(u); if (r.ok) await cache.put(u, r); else failed++; } } catch (e) { failed++; }
+      }
+    }));
+    if (!failed && warming === l) {
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith('biscat-audio-ok:')) localStorage.removeItem(k);
+        localStorage.setItem(flag, '1');
+      } catch (e) {}
     }
-  }));
-  if (!failed) try { localStorage.setItem(flag, '1'); } catch (e) {}
+  } finally { if (warming === l) warming = null; }
 }
 
 function getBuffer(ctx, l, id) {

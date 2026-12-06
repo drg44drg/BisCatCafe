@@ -58,7 +58,7 @@ export function openDiary(app) {
     const d = days[i], pg = p.diary[d];
     body.innerHTML = '';
     const date = new Date(d + 'T12:00:00');
-    body.appendChild(h('div', 'diary-date', date.toLocaleDateString({ de: 'de-DE', en: 'en-GB', pl: 'pl-PL' }[getLang()] || undefined, { weekday: 'long', day: 'numeric', month: 'long' })));
+    body.appendChild(h('div', 'diary-date', date.toLocaleDateString({ de: 'de-DE', en: 'en-GB', pl: 'pl-PL', es: 'es-ES', fr: 'fr-FR' }[getLang()] || undefined, { weekday: 'long', day: 'numeric', month: 'long' })));
     const lead = wordEl(!pg.places.length ? 'diary.empty' : d === today() ? 'diary.was' : 'diary.wasday', { cls: 'small' }); lead.classList.add('diary-lead'); body.appendChild(lead);
     const list = h('div', 'diary-places');
     for (const id of pg.places) {

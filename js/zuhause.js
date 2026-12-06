@@ -145,6 +145,20 @@ const STORIES = {
     ['Ewa liczy gwiazdy', 'Ewa siedzi na parapecie.', 'Liczy gwiazdy: jeden, dwa, trzy.', 'Przy czterech bardzo ziewa.', 'Przy pięciu oczy ma już zamknięte.'],
     ['Śpiąca owieczka', 'Na łące stoi mała owieczka.', 'Bawiła się cały dzień.', 'Teraz wtula się w miękką trawę.', 'Świerszcze śpiewają cichą piosenkę. Śpij dobrze, owieczko.'],
   ],
+  es: [
+    ['La luna y el gato', 'La luna mira por la ventana.', 'Biscat está en la alfombra y parpadea.', 'La luna dice bajito: buenas noches, gatito.', 'Biscat ronronea, se hace una bola y se duerme.'],
+    ['Eva cuenta estrellas', 'Eva está sentada en la ventana.', 'Cuenta las estrellas: una, dos, tres.', 'Con la cuarta bosteza muy grande.', 'Con la quinta ya tiene los ojos cerrados.'],
+    ['La oveja cansada', 'En el prado hay una ovejita.', 'Ha jugado todo el día.', 'Ahora se acurruca en la hierba blandita.', 'Los grillos cantan una canción suave. Que duermas bien, ovejita.'],
+    ['El osito vigila', 'El osito está sentado junto a la cama.', 'Vigila que todo esté tranquilo.', 'Fuera, el último coche vuelve a casa.', 'Todo está en silencio. El osito sonríe.'],
+    ['La nubecita', 'Una nubecita vuela sobre la ciudad.', 'Ve el café, el parque infantil y el cole.', 'Por todas partes se apagan las luces.', 'Entonces la nube se tumba en la montaña y se duerme.'],
+  ],
+  fr: [
+    ['La lune et le chat', 'La lune regarde par la fenêtre.', 'Biscat est couché sur le tapis et cligne des yeux.', 'La lune dit tout bas : bonne nuit, petit chat.', 'Biscat ronronne, se met en boule et s’endort.'],
+    ['Eva compte les étoiles', 'Eva est assise sur le rebord de la fenêtre.', 'Elle compte les étoiles : une, deux, trois.', 'À quatre, elle bâille très fort.', 'À cinq, ses yeux sont déjà fermés.'],
+    ['Le mouton fatigué', 'Dans le pré, il y a un petit mouton.', 'Il a joué toute la journée.', 'Maintenant, il se blottit dans l’herbe douce.', 'Les grillons chantent tout doucement. Dors bien, petit mouton.'],
+    ['Le nounours veille', 'Le nounours est assis près du lit.', 'Il veille à ce que tout soit calme.', 'Dehors, la dernière voiture rentre à la maison.', 'Tout est silencieux. Le nounours sourit.'],
+    ['Le petit nuage', 'Un petit nuage vole au-dessus de la ville.', 'Il voit le café, l’aire de jeux et l’école.', 'Partout, les lumières s’éteignent.', 'Alors le nuage se pose sur la montagne et s’endort.'],
+  ],
 };
 
 export function familyCount(app) {

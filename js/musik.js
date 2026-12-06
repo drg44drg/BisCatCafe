@@ -11,7 +11,8 @@ function onTap(el, fn) { el.addEventListener('pointerdown', (e) => { e.preventDe
 
 const FREQ = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88, 523.25];
 const KEY_COL = ['#e8463c', '#ff8f3c', '#ffd23f', '#45b860', '#3cc8c8', '#3c8ce8', '#9a7ec8', '#ff5d8f'];
-const NAMES = { de: ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'], en: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'], pl: ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'] };
+const NAMES = { de: ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'], en: ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'], pl: ['C', 'D', 'E', 'F', 'G', 'A', 'H', 'C'],
+  es: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si', 'Do'], fr: ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si', 'Do'] };
 
 // Lieder nach Noten: je Zeile ein Notenbogen. Buchstabe = Ton (c = hohes C), Zahl = Länge in Schlägen.
 // beat = Länge eines Schlags in Millisekunden beim Vorspielen.
