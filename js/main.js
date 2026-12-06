@@ -23,6 +23,7 @@ import { Hundeschule } from './hundeschule.js';
 import { Katzenarzt } from './katzenarzt.js';
 import { Baeckerei } from './baeckerei.js';
 import { Patisserie } from './patisserie.js';
+import { Salon } from './salon.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -143,7 +144,7 @@ const preview = (() => {
       if (party) scene.remove(party.group);
       const fig = FIGURES.find(f => f.id === profile.figure);
       party = new Party(fig, profile.colors);
-      party.members.forEach((m, i) => { m.position.set(i ? 0.95 : (party.members.length > 1 ? -0.35 : 0), 0, 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); });
+      party.members.forEach((m, i) => { m.position.set(i ? 0.95 : (party.members.length > 1 ? -0.35 : 0), 0, 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); if (profile.hairdo?.[i]) m.setHairdo(profile.hairdo[i]); });
       scene.add(party.group);
       party.leader.wave(1.2);
     },
@@ -165,7 +166,7 @@ const preview = (() => {
     snapshot(profile, size = 160) {
       const fig = FIGURES.find(f => f.id === profile.figure);
       const p = new Party(fig, profile.colors);
-      p.members.forEach((m, i) => { m.position.set(i ? 0.8 : (p.members.length > 1 ? -0.3 : 0), 0, i ? -0.3 : 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); m.update(0.016, 0); });
+      p.members.forEach((m, i) => { m.position.set(i ? 0.8 : (p.members.length > 1 ? -0.3 : 0), 0, i ? -0.3 : 0); const w = profile.wear?.[i]; if (w && w.length) m.setWear(w); if (profile.hairdo?.[i]) m.setHairdo(profile.hairdo[i]); m.update(0.016, 0); });
       const s2 = new THREE.Scene();
       s2.add(new THREE.HemisphereLight('#ffffff', '#d8c8b0', 2.0));
       const dl = new THREE.DirectionalLight('#ffffff', 1.8); dl.position.set(3, 5, 6); s2.add(dl);
@@ -241,7 +242,7 @@ function startGame(p) {
   app.profile = save.get(p.id) || p;
   const fig = FIGURES.find(f => f.id === app.profile.figure) || FIGURES[0];
   app.party = new Party(fig, app.profile.colors);
-  app.party.members.forEach((m, i) => { const w = app.profile.wear?.[i]; if (w && w.length) m.setWear(w); });
+  app.party.members.forEach((m, i) => { const w = app.profile.wear?.[i]; if (w && w.length) m.setWear(w); if (app.profile.hairdo?.[i]) m.setHairdo(app.profile.hairdo[i]); });
   app.ui.showScreen('none');
   app.ui.showHud(true);
   app.party.setLeader(app.profile.leader || 0);
@@ -274,7 +275,8 @@ function startGame(p) {
   if (!app.scenes.vet) app.scenes.vet = new Katzenarzt(app);
   if (!app.scenes.bakery) app.scenes.bakery = new Baeckerei(app);
   if (!app.scenes.patisserie) app.scenes.patisserie = new Patisserie(app);
-  for (const id of ['vet', 'bakery', 'patisserie']) if (!app.scenes['lot_' + id]) app.scenes['lot_' + id] = new Baustelle(app, id);
+  if (!app.scenes.salon) app.scenes.salon = new Salon(app);
+  for (const id of ['vet', 'bakery', 'patisserie', 'salon']) if (!app.scenes['lot_' + id]) app.scenes['lot_' + id] = new Baustelle(app, id);
   if (!app.scenes.lot_dogschool) app.scenes.lot_dogschool = new Baustelle(app, 'dogschool');
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);

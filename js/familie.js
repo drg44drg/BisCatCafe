@@ -14,7 +14,7 @@ export function familyPeople(app) {
     if (!fig) continue;
     fig.members.forEach((m, i) => out.push({
       look: m.look, age: m.age, colors: p.colors?.[i] || null, wear: p.wear?.[i] || [],
-      name: ((i ? p.name2 : p.name) || '').trim(), key: p.id + ':' + i,
+      name: ((i ? p.name2 : p.name) || '').trim(), key: p.id + ':' + i, hairdo: p.hairdo?.[i] || null,
     }));
   }
   return out;
@@ -23,6 +23,7 @@ export function familyPeople(app) {
 export function makePerson(fp) {
   const person = new Person({ look: fp.look, age: fp.age, colors: fp.colors });
   if (fp.wear && fp.wear.length) person.setWear(fp.wear);
+  if (fp.hairdo) person.setHairdo(fp.hairdo);
   person.family = fp;
   return person;
 }
