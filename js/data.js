@@ -65,9 +65,10 @@ export const CAT_NAMES = [
 ];
 
 // Steckbriefe: Alter, Lieblingsspielzeug, Lieblingsfutter, Eigenart (Texte in i18n: pf.*)
-// Biscat und Eva sind echte Familienkatzen. Eva: Angaben der Familie (5.12.); Biscat noch vorläufig.
+// Biscat und Eva sind echte Familienkatzen. Eva: Angaben der Familie (5.12.). Biscat: Vorlieben unbekannt (Lukas 6.12.),
+// darum nette erfundene Angaben ohne Alter: kuschelt gern, spielt am liebsten mit Kartons.
 export const CAT_INFO = {
-  Biscat: [4, 'rod', 'chicken', 'cuddle'], Eva: [7, 'rod', 'fish', 'evaplay'],
+  Biscat: [null, 'box', 'chicken', 'cuddle'], Eva: [7, 'rod', 'fish', 'evaplay'],
   Mimi: [2, 'wool', 'tuna', 'curious'], Luna: [6, 'feather', 'salmon', 'sun'], Felix: [8, 'ball', 'chicken', 'jump'],
   Minka: [3, 'box', 'fish', 'cuddle'], Momo: [5, 'tunnel', 'treats', 'sleepy'], 'Krümel': [2, 'paper', 'treats', 'play'],
   Flocke: [7, 'feather', 'salmon', 'shy'], Karamell: [4, 'ball', 'tuna', 'purr'], Nala: [3, 'mouse', 'chicken', 'climb'],

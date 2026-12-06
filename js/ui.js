@@ -509,7 +509,7 @@ export class UI {
     const ageKey = getLang() === 'pl' && age >= 2 && age <= 4 ? 'pf.age234' : 'pf.age';
     const lines = [
       rawFill('pf.hello', { name: n }),
-      rawFill(ageKey, { n: age }),
+      ...(age ? [rawFill(ageKey, { n: age })] : []),   // Biscat: Alter unbekannt, darum ohne
       rawFill('pf.toy', { toy: raw('toy.' + toy) }),
       rawFill('pf.food', { food: raw('food.' + food) }),
       raw('trait.' + trait),
