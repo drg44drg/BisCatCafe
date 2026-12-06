@@ -739,6 +739,7 @@ export class Zuhause extends SportHall {
       // neuer Tag: neuer Tagesplan, neue Katzen im Café
       const p = app.profile;
       p.plan = null; p.days = (p.days || 0) + 1;
+      p.house = null;   // neuer Spieltag: neues Haushaltsgeld, neuer Spar-Auftrag
       ensurePlan(app); planButton(app);
       app.todayCats = null;
       app.saveProfile();
