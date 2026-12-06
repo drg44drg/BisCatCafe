@@ -1117,3 +1117,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 @keyframes tourpulse { 50% { transform: scale(1.12); } }
 
 @media (max-width: 500px) { .intro-nav { flex-wrap: wrap; justify-content: center; } .intro-nav .big-btn { font-size: 24px; padding: 10px 22px; } }
+
+/* Museum */
+.mu-swatch { display: inline-block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.15); vertical-align: middle; }
+.mu-code { font-size: 26px; letter-spacing: 4px; }
