@@ -328,7 +328,7 @@ export class Person {
     const sw = walking ? Math.sin(this.walkT) : 0;
     const sitting = this.pose === 'sit';
     this.legs.forEach((l, i) => {
-      const target = sitting ? -Math.PI / 2 : this.pose === 'swim' ? Math.sin(time * 10) * 0.35 * (i ? 1 : -1) : sw * 0.6 * (i ? 1 : -1);
+      const target = sitting ? -Math.PI / 2 : this.pose === 'flamingo' ? (i ? 0 : 1.3) : this.pose === 'kick' ? (i ? -1.3 : 0.2) : this.pose === 'swim' ? Math.sin(time * 10) * 0.35 * (i ? 1 : -1) : sw * 0.6 * (i ? 1 : -1);
       l.rotation.x += (target - l.rotation.x) * clamp(dt * 14, 0, 1);
     });
     this.arms.forEach((a, i) => {
@@ -338,7 +338,7 @@ export class Person {
       if (sitting) tx = -0.5;
       if (this.pose === 'up') tx = -2.9;
       if (this.pose === 'swim') tx = -1.6 + Math.sin(time * 5 + (i ? Math.PI : 0)) * 1.5;   // Kraulen                      // Arme hoch (Klettern, Reck)
-      if (this.pose === 'wide') tz = i ? 1.35 : -1.35;        // Arme zur Seite (Balancieren)
+      if (this.pose === 'wide' || this.pose === 'flamingo' || this.pose === 'kick') tz = i ? 1.35 : -1.35;        // Arme zur Seite (Balancieren)
       if (this.waveTimer > 0 && i === 1) { tx = -2.8; tz = Math.sin(time * 14) * 0.4; }
       a.rotation.x += (tx - a.rotation.x) * clamp(dt * 12, 0, 1);
       a.rotation.z += (tz - a.rotation.z) * clamp(dt * 12, 0, 1);

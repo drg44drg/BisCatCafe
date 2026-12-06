@@ -29,6 +29,7 @@ import { Patisserie } from './patisserie.js';
 import { Salon } from './salon.js';
 import { Museum } from './museum.js';
 import { Schwimmhalle } from './schwimmhalle.js';
+import { Fussballplatz } from './fussball.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -288,7 +289,8 @@ function startGame(p) {
   if (!app.scenes.salon) app.scenes.salon = new Salon(app);
   if (!app.scenes.museum) app.scenes.museum = new Museum(app);
   if (!app.scenes.pool) app.scenes.pool = new Schwimmhalle(app);
-  for (const id of ['vet', 'bakery', 'patisserie', 'salon', 'museum', 'pool']) if (!app.scenes['lot_' + id]) app.scenes['lot_' + id] = new Baustelle(app, id);
+  if (!app.scenes.football) app.scenes.football = new Fussballplatz(app);
+  for (const id of ['vet', 'bakery', 'patisserie', 'salon', 'museum', 'pool', 'football']) if (!app.scenes['lot_' + id]) app.scenes['lot_' + id] = new Baustelle(app, id);
   if (!app.scenes.lot_dogschool) app.scenes.lot_dogschool = new Baustelle(app, 'dogschool');
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);

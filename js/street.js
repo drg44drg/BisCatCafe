@@ -25,7 +25,7 @@ const nearZebra = (x) => ZEBRAS.some(z => Math.abs(x - z) < 3);
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -88, X_MAX = 115;   // rechts bis zur Schwimmhalle (x 110)
+const X_MIN = -88, X_MAX = 125;   // rechts bis zum Fußballplatz (x 120)
 
 const SHOPS = [
   { id: 'groom', x: -50, color: '#fbd3e3', awning: ['#d94f8a', '#ffffff'], sign: 'street.groom', icon: '🛁', open: true },
@@ -39,7 +39,7 @@ const SHOPS = [
   { id: 'school', x: 30, color: '#f2c9a0', awning: ['#3c8ce8', '#ffd23f'], sign: 'street.school', icon: '🏫', open: true },
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
-const PLAIN_HOUSES = [{ x: 120, color: '#dfe6ea', opt: { floors: 5, erker: 3.3 } }];
+const PLAIN_HOUSES = [{ x: 130, color: '#dfe6ea', opt: { floors: 5, erker: 3.3 } }];
 // fertige Orte auf den Bauplätzen (Häuser mit Laden)
 const LOT_SHOPS = {
   icecream: { id: 'icecream', color: '#fde2ec', awning: ['#ff8fb8', '#ffffff'], sign: 'street.icecream', icon: '🍦', opt: { floors: 5, erker: 0, base: '#fff0f6' } },
@@ -48,6 +48,7 @@ const LOT_SHOPS = {
   bakery: { id: 'bakery', color: '#f6e3c4', awning: ['#b8503c', '#ffffff'], sign: 'street.bakery', icon: '🥨', opt: { floors: 6, balcony: 0, base: '#fbf1e0' } },
   patisserie: { id: 'patisserie', color: '#f3e4f0', awning: ['#9a7ec8', '#ffffff'], sign: 'street.patisserie', icon: '🧁', opt: { floors: 5, erker: 3.3, base: '#faf0f8' } },
   salon: { id: 'salon', color: '#fde2ef', awning: ['#e85aa8', '#ffffff'], sign: 'street.salon', icon: '💇', opt: { floors: 6, balcony: -3.3, base: '#fff0f6' } },
+  football: { id: 'football', color: '#dff3d6', awning: ['#2f8f4a', '#ffffff'], sign: 'street.football', icon: '⚽', opt: { floors: 3, erker: 0, base: '#f2faee' } },
   pool: { id: 'pool', color: '#d6f0fb', awning: ['#2f8fd8', '#ffffff'], sign: 'street.pool', icon: '🏊', opt: { floors: 4, erker: 0, base: '#eef8fc' } },
   museum: { id: 'museum', color: '#eee6d6', awning: ['#8a7a5a', '#ffffff'], sign: 'street.museum', icon: '🏛️', opt: { floors: 6, erker: 0, base: '#f6f0e4', stone: true } },
 };
@@ -118,7 +119,7 @@ export class Street {
     s.add(ground);
     // Straße
     const road = tbox(262, 0.1, 6, 'asphalt', '#5c6170', 3, 0.04, 'xz'); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
-    for (let x = -92; x < 120; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
+    for (let x = -92; x < 130; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
     // Gehwege mit Bordstein
     for (const [z, d] of [[CURB_NEAR + 4, 8], [CURB_FAR - 1.75, 3.5]]) {
       const w = tbox(262, 0.24, d, 'cobble', '#e6ddd0', 3, 0.05, 'xz'); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
