@@ -61,11 +61,23 @@ export class UI {
   }
 
   // ---------- Schilder & Blasen ----------
+  // Schilder über Orten/Stationen: nur ein runder Bild-Knopf. Beim Antippen klappt der Name
+  // kurz auf und wird vorgelesen, und es passiert sofort, was der Knopf tut (ein Tipp genügt).
+  // So verdecken die Schilder das Spiel nicht (Wunsch von Lukas 6.12.).
   signLabel(icon, key, fn) {
-    const el = h('div', 'sign-label');
+    const el = h('div', 'sign-label compact');
     el.innerHTML = `<span class="sign-icon">${icon}</span>`;
-    el.appendChild(wordEl(key));
-    onTap(el, () => { sfx.tap(); fn && fn(); });
+    const name = h('span', 'sign-name'); name.appendChild(wordEl(key)); el.appendChild(name);
+    let timer = 0;
+    onTap(el, () => {
+      sfx.tap();
+      if (el.classList.contains('compact')) {
+        el.classList.add('open'); clearTimeout(timer);
+        timer = setTimeout(() => el.classList.remove('open'), 2600);
+        say(t(key));
+      }
+      fn && fn();
+    });
     return el;
   }
 

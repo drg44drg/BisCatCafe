@@ -978,3 +978,10 @@ body:has(.pg-bar) .help-btn { display: none; }
 .house-count { font-size: 22px; font-weight: 900; color: #c94a7a; }
 .house-hint { opacity: .8; }
 .coin.house { color: #2f7a3a; background: radial-gradient(circle at 35% 30%, #eaffd8, #9fdc7a 50%, #5fae4a); box-shadow: 0 6px 0 #3f8a34; }
+/* Kompakte Orts-Schilder: nur das Bild, Name klappt beim Antippen auf */
+.sign-label.compact { padding: 4px; gap: 0; border-radius: 50%; min-width: 44px; min-height: 44px; justify-content: center; transition: border-radius .15s; z-index: 1; }
+.sign-label.compact .sign-icon { font-size: 26px; line-height: 1; }
+.sign-label.compact .sign-name { display: none; }
+.sign-label.compact.open { border-radius: 22px; padding: 4px 12px 4px 6px; gap: 6px; z-index: 5; }
+.sign-label.compact.open .sign-name { display: inline; }
+@media (max-height: 520px), (max-width: 520px) { .sign-label.compact { min-width: 36px; min-height: 36px; padding: 2px; } .sign-label.compact .sign-icon { font-size: 20px; } }
