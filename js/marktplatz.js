@@ -168,7 +168,13 @@ export class Marktplatz extends ShopRoom {
       np.group.traverse(o => { if (o.isMesh) o.userData.stall = st.id; });
       this.scene.remove(old.group); this.scene.add(np.group); this.sellers[st.id] = np;
     }
-    // Bilder-Einkaufszettel: drei Sachen von drei Ständen
+    // Bilder-Einkaufszettel: drei Sachen von drei Ständen. Gibt es eine Sache gerade nicht mehr
+    // (Fest-Stand ist abgebaut), kommt stattdessen etwas von einem anderen Stand auf den Zettel.
+    if (p.mlist) p.mlist.forEach(it => {
+      if (it.got || STALLS.some(st => st.wares.includes(it.id))) return;
+      const st = pick(STALLS.filter(x => !x.fest && !p.mlist.some(o => x.wares.includes(o.id))));
+      it.id = pick((st || STALLS[0]).wares);
+    });
     if (!p.mlist || p.mlist.every(x => x.got)) {
       const stalls = [...STALLS].sort(() => Math.random() - 0.5).slice(0, 3);
       p.mlist = stalls.map(st => ({ id: pick(st.wares.filter(w => !WARES[w].gf || Math.random() < 0.5)), got: false }));
