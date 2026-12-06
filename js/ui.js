@@ -1,4 +1,5 @@
 // Alles, was über dem 3D-Bild liegt: Menüs, Sprechblasen, Küche, Kasse.
+import { coatName } from './katzenkinder.js';
 import * as THREE from './vendor/three.module.min.js';
 import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang } from './i18n.js';
 import { sfx, say, sayQueue, sayLines, stopSpeech, chat, chatQ, chatty, setChatty } from './audio.js';
@@ -567,6 +568,17 @@ export class UI {
         }
         grid.appendChild(card);
       });
+      // groß gewordene Katzenkinder aus dem Café-Körbchen
+      if (p.grownKittens?.length) {
+        const kh = h('div', 'album-kit-head', '🍼 '); kh.appendChild(wordEl('kit.albumtitle', { cls: 'small' })); grid.appendChild(kh);
+        for (const k of p.grownKittens) {
+          const card = h('div', 'sticker got');
+          card.innerHTML = `<img src="${this.app.kittenPortrait(coatName(k))}" alt="">`;
+          card.appendChild(wordEl(k.name, { isKey: false, cls: 'tiny' }));
+          onTap(card, (e) => { if (e.target.closest('.word')) return; sfx.pop(); say(k.name); });
+          grid.appendChild(card);
+        }
+      }
     };
     render();
     box.appendChild(grid);

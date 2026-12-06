@@ -928,3 +928,4 @@ body:has(.pg-bar) .help-btn { display: none; }
 .cook-item { font-size: 44px; width: 74px; height: 74px; border-radius: 16px; border: 3px solid #ffc93c; background: #fff; }
 .cook-item.in { opacity: 0.2; transform: scale(0.6); transition: all 0.3s; }
 .cook-stir { margin: 8px auto; }
+.album-kit-head { grid-column: 1 / -1; font-size: 20px; font-weight: 800; margin: 12px 0 6px; text-align: center; }

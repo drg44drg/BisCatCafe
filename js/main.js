@@ -58,6 +58,12 @@ app.catPortrait = (name) => {
   if (!catPics.has(key)) catPics.set(key, preview.catSnapshot(name));
   return catPics.get(key);
 };
+// groß gewordene Kätzchen: Fell wie im Körbchen
+app.kittenPortrait = (coatName) => {
+  const key = 'kit:' + coatName;
+  if (!catPics.has(key)) catPics.set(key, preview.catSnapshot(coatName, 180, coatFor(coatName)));
+  return catPics.get(key);
+};
 window.__app = app; // für automatische Tests
 
 // Drehende 3D-Katze für den Steckbrief im Album (eigener kleiner Renderer, nur solange offen)
@@ -176,8 +182,8 @@ const preview = (() => {
       return url;
     },
     // Porträt einer Katze (für Stickeralbum)
-    catSnapshot(name, size = 180) {
-      const cat = new Cat(name, coatFor(name, (CAT_NAMES.indexOf(name) + 1) / 26), null);
+    catSnapshot(name, size = 180, coat = null) {
+      const cat = new Cat(name, coat || coatFor(name, (CAT_NAMES.indexOf(name) + 1) / 26), null);
       const col = app.profile?.collars?.[name]; if (col) cat.setCollar(col);
       cat.facing = cat.targetFacing = 0.45;
       cat.play('sit', 100); cat.update(0.5, 0, null);
