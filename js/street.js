@@ -3,6 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite } from './toy.js';
 import { tbox } from './texturen.js';
+import { Leben } from './leben.js';
 import { houseStyle, windowDeco, flowerBox, houseExtras, shopDisplay, mergeStatic, sbox, stbox } from './fassade.js';
 import { buildPark, makeDigger, makePile } from './baustelle.js';
 import { LOTS, lotDone, lotOpen, lotCount, buildLotPreview, miniStall, STRIPES } from './bauplatz.js';
@@ -147,6 +148,7 @@ export class Street {
     }
     // Fenster
     const cols = [-3.3, 0, 3.3];
+    const spots = [];   // Fenster für js/leben.js (gehen ab und zu auf)
     for (let f = 0; f < floors; f++) for (const wx of cols) {
       const y = 3.8 + f * FH + 1.35;
       const inErker = erkerX !== null && Math.abs(wx - erkerX) < 1 && f >= 1 && f <= 3;
@@ -163,8 +165,10 @@ export class Street {
         flowerBox(g, wx, y - 0.88, 0.75, style.r, 1.8);
         g.add(at(cyl(0.2, 0.15, 0.35, '#c56a3c', 10), wx - 0.75, y - 0.82, 0.3));
         g.add(at(sphere(0.32, '#4f9d3a', 10, 8), wx + 0.75 - 1.5, y - 0.42, 0.3));
-      } else if (!inErker && !(shop && f === 0) && style.r() < 0.3) { // nicht vor dem Ladenschild
-        flowerBox(g, wx, y - 0.8, 0.32, style.r);
+      } else {
+        const box = !inErker && !(shop && f === 0) && style.r() < 0.3; // nicht vor dem Ladenschild
+        if (box) flowerBox(g, wx, y - 0.8, 0.32, style.r);
+        spots.push({ wx, y, box, ok: !inErker && !(shop && f === 0 && wx === 0) });   // Mitte im 1. Stock verdeckt das Ladenschild
       }
     }
     houseExtras(g, { W, H, shop, x, trim });
@@ -196,6 +200,9 @@ export class Street {
     }
     mergeStatic(g);   // feste Teile zusammenfassen: viel weniger Arbeit für iPhone und iPad
     this.scene.add(g);
+    // Leben am Haus: Fenster gehen auf, Katzen, Windrädchen, Wäsche, Tauben
+    this.life ||= new Leben(this.scene);
+    this.life.addHouse(g, { W, FH, spots, balcony: opt.balcony, balY: 3.8 + FH + 1.35, erker: erkerX, shop });
     return g;
   }
 
@@ -847,6 +854,7 @@ export class Street {
     const all = this.allShops();
     for (const s of all) if (s.barrier) s.barrier.rotation.z += ((s.doorOpen ? 1.35 : 0) - s.barrier.rotation.z) * clamp(dt * 5, 0, 1);
     for (const s of all) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
+    this.life?.update(dt, time, this.camX || 0, this.camera.aspect < 1 ? 17 : 11);   // nur Fenster, die man auch sieht
     this.updateVehicles(dt, time);
     this.updateCityBus(dt);
     this.updateCrossing(dt);
