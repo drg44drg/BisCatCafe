@@ -5,6 +5,7 @@ import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite 
 import { tbox } from './texturen.js';
 import { Leben } from './leben.js';
 import { Antippen, findPoke } from './antippen.js';
+import { Passanten } from './passanten.js';
 import { houseStyle, windowDeco, flowerBox, houseExtras, shopDisplay, mergeStatic, sbox, stbox } from './fassade.js';
 import { buildPark, makeDigger, makePile } from './baustelle.js';
 import { LOTS, lotDone, lotOpen, lotCount, buildLotPreview, miniStall, STRIPES } from './bauplatz.js';
@@ -861,6 +862,7 @@ export class Street {
     for (const s of all) if (s.barrier) s.barrier.rotation.z += ((s.doorOpen ? 1.35 : 0) - s.barrier.rotation.z) * clamp(dt * 5, 0, 1);
     for (const s of all) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
     this.pokes?.update(dt, time, this.camX || 0);
+    (this.walkers ||= new Passanten(this)).update(dt, time, this.camX || 0);   // Spaziergänger
     this.life?.update(dt, time, this.camX || 0, this.camera.aspect < 1 ? 17 : 11);   // nur Fenster, die man auch sieht
     this.updateVehicles(dt, time);
     this.updateCityBus(dt);
