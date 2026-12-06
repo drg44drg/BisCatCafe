@@ -852,6 +852,8 @@ export class UI {
         b.appendChild(wordEl(key, { cls: 'tiny' }));
         onTap(b, () => {
           c[k] = (c[k] + 1) % PALETTE[k].length;
+          // eine Haarfarbe aus dem Friseur würde die neue Farbe sonst überdecken
+          if (k === 'hair' && p.hairdo?.[member]?.color) p.hairdo[member] = { ...p.hairdo[member], color: null };
           dot.style.background = PALETTE[k][c[k]];
           dot.classList.remove('spin'); void dot.offsetWidth; dot.classList.add('spin');
           sfx.pop(); preview.set(p);
