@@ -21,7 +21,7 @@ const nearZebra = (x) => ZEBRAS.some(z => Math.abs(x - z) < 3);
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -88, X_MAX = 88;
+const X_MIN = -88, X_MAX = 105;   // rechts bis zum Museum (x 100)
 
 const SHOPS = [
   { id: 'groom', x: -50, color: '#fbd3e3', awning: ['#d94f8a', '#ffffff'], sign: 'street.groom', icon: '🛁', open: true },
@@ -35,7 +35,7 @@ const SHOPS = [
   { id: 'school', x: 30, color: '#f2c9a0', awning: ['#3c8ce8', '#ffd23f'], sign: 'street.school', icon: '🏫', open: true },
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
-const PLAIN_HOUSES = [{ x: 90, color: '#e6d2b0', opt: { floors: 6, balcony: 0 } }, { x: 100, color: '#dfe6ea', opt: { floors: 5, erker: 3.3 } }];
+const PLAIN_HOUSES = [{ x: 110, color: '#dfe6ea', opt: { floors: 5, erker: 3.3 } }];
 // fertige Orte auf den Bauplätzen (Häuser mit Laden)
 const LOT_SHOPS = {
   icecream: { id: 'icecream', color: '#fde2ec', awning: ['#ff8fb8', '#ffffff'], sign: 'street.icecream', icon: '🍦', opt: { floors: 5, erker: 0, base: '#fff0f6' } },
@@ -43,6 +43,8 @@ const LOT_SHOPS = {
   vet: { id: 'vet', color: '#d6eee6', awning: ['#3cb4a0', '#ffffff'], sign: 'street.vet', icon: '🩺', opt: { floors: 5, erker: -3.3, base: '#eef8f4' } },
   bakery: { id: 'bakery', color: '#f6e3c4', awning: ['#b8503c', '#ffffff'], sign: 'street.bakery', icon: '🥨', opt: { floors: 6, balcony: 0, base: '#fbf1e0' } },
   patisserie: { id: 'patisserie', color: '#f3e4f0', awning: ['#9a7ec8', '#ffffff'], sign: 'street.patisserie', icon: '🧁', opt: { floors: 5, erker: 3.3, base: '#faf0f8' } },
+  salon: { id: 'salon', color: '#fde2ef', awning: ['#e85aa8', '#ffffff'], sign: 'street.salon', icon: '💇', opt: { floors: 6, balcony: -3.3, base: '#fff0f6' } },
+  museum: { id: 'museum', color: '#eee6d6', awning: ['#8a7a5a', '#ffffff'], sign: 'street.museum', icon: '🏛️', opt: { floors: 6, erker: 0, base: '#f6f0e4', stone: true } },
 };
 // solange ein Bauplatz noch zu ist, steht dort ein normales Haus
 const CLOSED_HOUSE = { dogschool: { color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } } };
@@ -110,12 +112,12 @@ export class Street {
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.ground = true;
     s.add(ground);
     // Straße
-    const road = tbox(190, 0.1, 6, 'asphalt', '#5c6170', 3, 0.04, 'xz'); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
-    for (let x = -92; x < 92; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
+    const road = tbox(232, 0.1, 6, 'asphalt', '#5c6170', 3, 0.04, 'xz'); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
+    for (let x = -92; x < 110; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
     // Gehwege mit Bordstein
     for (const [z, d] of [[CURB_NEAR + 4, 8], [CURB_FAR - 1.75, 3.5]]) {
-      const w = tbox(190, 0.24, d, 'cobble', '#e6ddd0', 3, 0.05, 'xz'); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
-      const curb = tbox(190, 0.28, 0.3, 'blocks', '#c9c0b4', 2, 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
+      const w = tbox(232, 0.24, d, 'cobble', '#e6ddd0', 3, 0.05, 'xz'); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
+      const curb = tbox(232, 0.28, 0.3, 'blocks', '#c9c0b4', 2, 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
     }
   }
 
@@ -123,7 +125,7 @@ export class Street {
     const g = new THREE.Group(); g.position.set(x, 0, -6.2);
     const W = 10, floors = opt.floors || 5, FH = 2.7, H = 3.8 + floors * FH;
     const trim = opt.trim || '#fffaf0';
-    const wall = opt.brick ? tbox(W, H, 3, 'brick', color, 2.2, 0.12) : tbox(W, H, 3, 'plaster', color, 4, 0.12); at(wall, 0, H / 2, -1.5); g.add(wall);
+    const wall = opt.brick ? tbox(W, H, 3, 'brick', color, 2.2, 0.12) : opt.stone ? tbox(W, H, 3, 'blocks', color, 3, 0.12) : tbox(W, H, 3, 'plaster', color, 4, 0.12); at(wall, 0, H / 2, -1.5); g.add(wall);
     // Sockel im Erdgeschoss
     const plinth = tbox(W, 3.8, 3.1, 'blocks', opt.base || trim, 3, 0.1); at(plinth, 0, 1.9, -1.5); g.add(plinth);
     // Gesimse

@@ -19,6 +19,18 @@ export function rboxGeo(w, h, d, r = 0.08) {
   return geoCache.get(key);
 }
 
+// Eigene (nicht zwischengespeicherte) Geometrien und Materialien eines Objekts freigeben,
+// z. B. von Figuren, die nur kurz gebraucht werden. Geteilte Teile aus mat()/rboxGeo() bleiben.
+export function disposeOwned(obj) {
+  const sharedG = new Set(geoCache.values()), sharedM = new Set(matCache.values());
+  const geos = new Set(), mats = new Set();
+  obj.traverse(o => {
+    if (o.geometry && !sharedG.has(o.geometry)) geos.add(o.geometry);
+    [].concat(o.material || []).forEach(m => { if (!sharedM.has(m)) mats.add(m); });
+  });
+  geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose());
+}
+
 export function rbox(w, h, d, color, r = 0.08, opts) {
   const m = new THREE.Mesh(rboxGeo(w, h, d, r), typeof color === 'string' || typeof color === 'number' ? mat(color, opts) : color);
   m.castShadow = true; m.receiveShadow = true;

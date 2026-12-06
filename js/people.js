@@ -91,7 +91,11 @@ export class Person {
     const smile = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.022, 8, 16, Math.PI), mat('#8a3b3b'));
     smile.rotation.z = Math.PI; at(smile, 0, 0.3, 0.35); h.add(smile);
     // Haare
-    this.addHair(h, L.hair, C.hair);
+    // Frisur aus Mama Stephanies Friseur (bleibt an der Figur wie Kleidung)
+    const hd = this.hairdo || {};
+    this.addHair(h, hd.style || L.hair, hd.color || C.hair);
+    if (hd.streaks) this.addStreaks(h, hd.style || L.hair, hd.streaks);
+    if (hd.clip) this.addClip(h, hd.clip);
     if (L.glasses) {
       const gm = mat('#4a4a5a');
       for (const s of [-1, 1]) {
@@ -135,6 +139,28 @@ export class Person {
       const band = sphere(0.07, '#ffd23f'); at(band, 0, 0.62, -0.38); h.add(band);
       const fr = rbox(0.56, 0.12, 0.16, color, 0.06); at(fr, -0.04, 0.68, 0.26); fr.rotation.z = 0.15; h.add(fr);
     }
+    if (style === 'braids') {
+      // zwei geflochtene Zöpfe: Kugelreihen nach unten
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 4; k++) { const b = sphere(0.1 - k * 0.008, color); at(b, s * 0.36, 0.3 - k * 0.15, -0.12); h.add(b); }
+        h.add(at(sphere(0.06, '#ff5d8f'), s * 0.36, -0.29, -0.12));
+      }
+      const fr = rbox(0.56, 0.12, 0.16, color, 0.06); at(fr, 0, 0.68, 0.26); h.add(fr);
+    }
+    if (style === 'sidetail') {
+      // Zopf oben an der Seite
+      const p = sphere(0.17, color); p.scale.set(0.9, 1.3, 0.9); at(p, 0.4, 0.78, -0.05); p.rotation.z = -0.6; h.add(p);
+      h.add(at(sphere(0.07, '#9a7ec8'), 0.3, 0.74, -0.03));
+      const fr = rbox(0.56, 0.12, 0.16, color, 0.06); at(fr, -0.04, 0.68, 0.26); fr.rotation.z = 0.12; h.add(fr);
+    }
+    if (style === 'curly') {
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; const c = sphere(0.14, color); at(c, Math.sin(a) * 0.36, 0.55 + Math.cos(a * 2) * 0.08, Math.cos(a) * 0.3 - 0.06); h.add(c); }
+      for (let k = 0; k < 5; k++) { const c = sphere(0.13, color); at(c, -0.3 + k * 0.15, 0.78, 0.05); h.add(c); }
+    }
+    if (style === 'bob') {
+      h.add(at(rbox(0.86, 0.42, 0.62, color, 0.16), 0, 0.42, -0.1));
+      const fr = rbox(0.62, 0.14, 0.16, color, 0.06); at(fr, 0, 0.66, 0.26); h.add(fr);
+    }
     if (style === 'bun') { const bun = sphere(0.2, color); at(bun, 0, 0.82, -0.18); h.add(bun); }
     if (style === 'sides') {
       for (const s of [-1, 1]) { const p = sphere(0.16, color); p.scale.set(0.6, 0.9, 1.2); at(p, s * 0.36, 0.42, -0.08); h.add(p); }
@@ -142,8 +168,30 @@ export class Person {
     }
   }
 
+  // Strähnchen: ein paar farbige Streifen über dem Haar
+  addStreaks(h, style, color) {
+    if (style === 'sides') return;
+    for (const x of [-0.2, 0, 0.2]) { const st = rbox(0.08, 0.05, 0.42, color, 0.02); at(st, x, 0.74, 0.05); st.rotation.x = -0.15; h.add(st); }
+    if (style === 'long' || style === 'bob') for (const x of [-0.25, 0.25]) h.add(at(rbox(0.07, 0.5, 0.05, color, 0.02), x, 0.24, -0.35));
+  }
+
+  // Haarspange: kleine Schleife über dem Ohr
+  addClip(h, color) {
+    for (const s of [-1, 1]) { const l = sphere(0.08, color); l.scale.set(1.3, 0.8, 0.5); at(l, -0.3 + s * 0.09, 0.7, 0.2); h.add(l); }
+    h.add(at(sphere(0.045, '#ffffff'), -0.3, 0.7, 0.24));
+  }
+
+  setHairdo(hd) { this.hairdo = hd || null; this.rebuild(); }
+  // Neu aufbauen (Frisur, Kleidung) und dabei einen getragenen Einkaufskorb mitnehmen
+  rebuild() {
+    const carry = !!this.basket?.visible;
+    this.basket = null;
+    this.build();
+    if (carry) this.setBasket(true);
+  }
+
   // Sachen aus dem Modeladen tragen (Liste von Ids, siehe WEAR in data.js)
-  setWear(list) { this.wear = list || []; this.build(); }
+  setWear(list) { this.wear = list || []; this.rebuild(); }
   applyWear() {
     const w = new Set(this.wear || []);
     if (!w.size) return;
@@ -200,7 +248,7 @@ export class Person {
     }
   }
 
-  setColors(idx) { this.colorIdx = { ...idx }; this.build(); }
+  setColors(idx) { this.colorIdx = { ...idx }; this.rebuild(); }
 
   get position() { return this.group.position; }
 

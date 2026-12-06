@@ -127,6 +127,14 @@ function storePaintings(app, list) {
   try { localStorage.setItem(key(app), JSON.stringify(list)); return true; } catch { return false; }
 }
 
+// Ein fertiges Bild von woanders (z. B. Nägel aus Mama Stephanies Friseur) ins Bilderalbum legen
+export function addPainting(app, img, page) {
+  const list = loadPaintings(app);
+  if (list.length >= MAX) return false;
+  list.unshift({ page, img, at: Date.now() });
+  return storePaintings(app, list);
+}
+
 async function saveToPhotos(dataUrl, name) {
   try {
     const blob = await (await fetch(dataUrl)).blob();

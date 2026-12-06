@@ -1008,3 +1008,116 @@ body:has(.pg-bar) .help-btn { display: none; }
 /* Sprache steckt im Rad; oben rechts nur das Rad, damit der Titel frei bleibt */
 .lang-corner .lang-row { display: none; }
 @media (max-width: 600px) { #screen-profiles .title { margin-top: 64px; } }
+.house-out { margin: 10px auto 0; display: flex; align-items: center; gap: 8px; border: 4px solid #ff9fb8; border-radius: 18px; background: #fff7fa; padding: 6px 16px; }
+.house-out .house-pic { font-size: 26px; }
+.house-out.off { opacity: .45; }
+.house-out.hop { animation: hop .4s; }
+/* Mama Stephanies Friseur */
+.salon-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(8px + var(--safe-b)); width: min(96vw, 760px); max-height: 52vh; overflow-y: auto; background: #fffaf5; border-radius: 22px; box-shadow: 0 6px 0 rgba(0,0,0,.12); padding: 8px 10px; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
+.salon-top { display: flex; align-items: center; gap: 8px; }
+.salon-top .pg-name { flex: 1; }
+.salon-done { padding: 6px 14px; }
+.salon-who { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #eee; font-size: 24px; }
+.salon-who.on { border-color: #e85aa8; }
+.salon-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.salon-row.two { gap: 18px; }
+.salon-row.two > .salon-row { gap: 6px; }
+.salon-chip { min-width: 44px; height: 44px; border-radius: 14px; background: #fff; border: 3px solid #f1e3ea; font-size: 24px; padding: 0 6px; }
+.salon-chip.big { min-width: 64px; height: 56px; font-size: 30px; }
+.salon-chip.swatch { width: 44px; }
+.salon-chip.on { border-color: #e85aa8; box-shadow: 0 0 0 3px #ffd1e6; }
+.salon-chip.next { border-color: #45b860; animation: pulse 1.2s infinite; }
+.salon-chip.done { opacity: .5; }
+.salon-chip.hop, .salon-chip:active { transform: translateY(2px); }
+.salon-cap { display: none; }
+.nail-panel { width: min(96vw, 780px); }
+.nail-wrap { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.nail-stage { width: min(62vw, 46vh, 420px); aspect-ratio: 1; }
+.nail-svg { width: 100%; height: 100%; }
+.nail-svg [data-nail] { cursor: pointer; }
+.nail-pal { display: grid; grid-template-columns: repeat(2, 48px); gap: 6px; }
+@media (max-width: 600px) { .nail-wrap { flex-direction: column; } .nail-pal { grid-template-columns: repeat(6, 44px); } .nail-stage { width: min(80vw, 40vh); } }
+@media (max-height: 460px) { .salon-chip { height: 36px; min-width: 36px; font-size: 19px; } .salon-chip.swatch { width: 36px; } .salon-chip.big { height: 44px; min-width: 50px; font-size: 24px; } .salon-bar { max-height: 60vh; padding: 6px; gap: 4px; } .nail-stage { width: min(50vw, 62vh); } }
+@media (max-height: 460px) { .salon-bar { left: auto; right: calc(8px + var(--safe-r)); transform: none; top: 64px; bottom: 6px; width: 54vw; max-height: none; } .salon-row.two { flex-direction: column; gap: 4px; } }
+
+/* Stufe beim Anlegen: zwei große Bildknöpfe */
+.level-pick { display: flex; gap: 12px; justify-content: center; margin: 8px 0; padding: 6px; border-radius: 22px; }
+.level-pick.ask { background: #fff6d6; box-shadow: 0 0 0 3px #ffd34d inset; }
+.level-btn { background: #fff; border-radius: 20px; padding: 8px 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 120px; box-shadow: 0 4px 0 rgba(0,0,0,.08); border: 4px solid transparent; }
+.level-btn.on { border-color: var(--green); background: #eefbe9; }
+.level-icon { font-size: 44px; line-height: 1.1; }
+.level-pick.wiggle { animation: lvwig .5s ease 2; }
+@keyframes lvwig { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (max-height: 500px) { .level-icon { font-size: 30px; } .level-btn { min-width: 96px; padding: 4px 10px; } }
+
+/* Backstube in der Bäckerei */
+.bakery { width: min(1100px, 100%); height: min(720px, 100%); padding: 16px; position: relative; }
+.bakery.pick { display: flex; flex-direction: column; align-items: center; gap: 14px; justify-content: center; }
+.bake-cards { display: grid; grid-template-columns: repeat(3, minmax(110px, 180px)); gap: 14px; }
+.bake-card { background: #fff7ee; border-radius: 22px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.08); border: 4px solid transparent; position: relative; }
+.bake-card.gf { border-color: #2fa84f; background: #effaf1; }
+.bake-card .gf-badge { position: absolute; top: 8px; right: 8px; }
+.bake-icon { font-size: 54px; line-height: 1.1; }
+.bakery.mix { display: grid; grid-template-columns: 210px 1fr 260px; gap: 14px; }
+.recipe-note { background: #fffde8; border-radius: 22px; padding: 10px; box-shadow: inset 0 0 0 3px #f0e3a0; display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+.recipe-note.wiggle { animation: wiggle .5s; }
+.recipe-head { font-size: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-content: center; }
+.recipe-head .word { font-size: 22px; }
+.recipe-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; background: #fff; border-radius: 14px; padding: 4px 8px; }
+.recipe-row.done { background: #eefbe9; }
+.recipe-row .ri { font-size: 28px; }
+.recipe-row .qty { font-weight: 800; color: #b8503c; }
+.recipe-row .dots { display: flex; gap: 3px; margin-left: auto; }
+.recipe-row .dot { width: 12px; height: 12px; border-radius: 50%; background: #e8dcc0; }
+.recipe-row .dot.on { background: #2fa84f; }
+.bowl-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.bowl { --dough: 0; width: min(300px, 90%); aspect-ratio: 1.4; border-radius: 0 0 50% 50% / 0 0 70% 70%; background: linear-gradient(#e8f2f8, #b9d3e2); box-shadow: inset 0 14px 0 rgba(255,255,255,.6), 0 10px 0 rgba(0,0,0,.08); position: relative; overflow: hidden; transition: box-shadow .2s; }
+.bowl.hover { box-shadow: 0 0 0 8px var(--yellow), 0 10px 0 rgba(0,0,0,.08); }
+.bowl.plop { animation: plop .3s; }
+.bowl.spin { animation: knead .35s; }
+.bowl-in { position: absolute; inset: 18% 10% 10%; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; font-size: 30px; transition: opacity .4s; }
+.bakery.knead .bowl-in { opacity: calc(1 - var(--dough)); }
+.bowl-dough { position: absolute; left: 22%; right: 22%; bottom: 12%; height: 42%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff8e6, #f0d9a8); transform: scale(var(--dough)); transition: transform .3s; }
+.bowl.ready .bowl-dough { background: none; display: flex; align-items: center; justify-content: center; height: 60%; bottom: 8%; }
+.bowl-dough .shape { font-size: 96px; line-height: 1; filter: saturate(.35) brightness(1.3); animation: plop .4s; }
+.bowl.salted .bowl-dough::after { content: ''; position: absolute; inset: 20%; background: radial-gradient(circle, #fff 2px, transparent 3px); background-size: 12px 12px; border-radius: 40%; }
+@media (max-width: 760px), (max-height: 500px) { .bowl-dough .shape { font-size: 56px; } }
+.bakery.knead .bowl:not(.ready) { cursor: pointer; box-shadow: 0 0 0 6px #ffd34d, 0 10px 0 rgba(0,0,0,.08); }
+.bowl-hint { min-height: 60px; display: flex; align-items: center; }
+.ingr-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; overflow: auto; background: #f6e3c4; border-radius: 22px; padding: 10px; touch-action: none; }
+.ingr { min-width: 0; background: #fff; border-radius: 16px; padding: 4px; display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.07); position: relative; touch-action: none; line-height: 1.05; }
+.ingr .ri { font-size: 34px; }
+.ingr .gf-badge { position: absolute; top: 2px; right: 2px; font-size: 10px; }
+@keyframes plop { 50% { transform: scale(1.06, .94); } }
+@keyframes knead { 25% { transform: rotate(-4deg) scale(1.03); } 75% { transform: rotate(4deg) scale(.97); } }
+@media (max-width: 760px), (max-height: 500px) {
+  .bakery.mix { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; padding: 10px; gap: 8px; height: 100%; }
+  .bakery.mix .bowl-wrap { grid-column: 1 / 3; grid-row: 1; flex-direction: row; }
+  .bowl { width: min(200px, 45%); }
+  .bake-cards { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .bake-icon { font-size: 38px; }
+  .ingr .ri { font-size: 26px; }
+  .recipe-row .ri { font-size: 22px; }
+  .recipe-head { font-size: 28px; }
+}
+
+@media (max-height: 500px) and (min-width: 700px) {
+  .bakery.mix { grid-template-columns: 190px 1fr 300px; grid-template-rows: 1fr; }
+  .bakery.mix .bowl-wrap { grid-column: auto; grid-row: auto; flex-direction: column; }
+  .bowl { width: min(220px, 90%); }
+  .ingr .word { font-size: 12px; }
+}
+@media (max-width: 500px) { .ingr .word { font-size: 11px; } .ingr-shelf { padding: 6px; gap: 5px; } }
+
+/* Erklär-Tour: Fortschrittsbalken wie bei einem Video, leuchtender Ring um den Knopf oben */
+.intro-bar { width: 80%; height: 8px; border-radius: 6px; background: #eee; overflow: hidden; }
+.intro-bar span { display: block; height: 100%; background: #ff8f3c; border-radius: 6px; transition: width .5s; }
+.tour-ring { position: fixed; z-index: 60; border-radius: 50%; border: 5px solid #ffd34d; box-shadow: 0 0 0 6px rgba(255,211,77,.35); pointer-events: none; animation: tourpulse 1s ease-in-out infinite; }
+.tour-ring.hidden { display: none; }
+@keyframes tourpulse { 50% { transform: scale(1.12); } }
+
+@media (max-width: 500px) { .intro-nav { flex-wrap: wrap; justify-content: center; } .intro-nav .big-btn { font-size: 24px; padding: 10px 22px; } }
+
+/* Museum */
+.mu-swatch { display: inline-block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.15); vertical-align: middle; }
+.mu-code { font-size: 26px; letter-spacing: 4px; }

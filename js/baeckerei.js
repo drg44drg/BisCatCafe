@@ -2,12 +2,13 @@
 // markiert sind. Stationen: Einkaufen (Zettel lesen, auf das GF-Schild achten, Münzen zählen),
 // Backstube (Teig kneten, Form wählen, in den Ofen; ohne Stimme) und Sortieren (glutenfrei oder nicht?).
 import * as THREE from './vendor/three.module.min.js';
-import { rbox, cyl, sphere, at, rand, pick, signTexture } from './toy.js';
+import { rbox, cyl, sphere, at, rand, pick, signTexture, iconSprite } from './toy.js';
 import { staffPerson } from './familie.js';
 import { sfx, say, sayQueue, chat } from './audio.js';
 import { t, raw } from './i18n.js';
 import { SportHall } from './sport.js';
 import { wallet, spend } from './haushalt.js';
+import { openBakery } from './backstube.js';
 
 const ease = (k) => k * k * (3 - 2 * k);
 export const BAKES = [
@@ -49,12 +50,12 @@ export class Baeckerei extends SportHall {
     const three = () => [0, 1, 2].map(i => ({ id: i, cls: 'sp-hold' }));
     this.stations = {
       buy: { spot: [COUNTER.x, COUNTER.z + 2.0], watch: [COUNTER.x + 1.2, COUNTER.z + 2.8], buttons: three },
-      bake: { spot: [OVEN.x - 1.8, OVEN.z + 2.0], watch: [OVEN.x - 0.6, OVEN.z + 2.8], buttons: () => [{ id: 'knead', html: '👐 ', key: 'bk.kneadbtn' }, { id: 'pretzel', html: '🥨' }, { id: 'roll', html: '🥯' }, { id: 'bread', html: '🍞' }] },
+      bake: { spot: [OVEN.x - 1.8, OVEN.z + 2.0], watch: [OVEN.x - 0.6, OVEN.z + 2.8], buttons: () => [{ id: 'recipe', html: '📖 ', key: 'bk.recipes' }] },
       sort: { spot: [SORT.x - 2.2, SORT.z + 0.4], watch: [SORT.x - 2.6, SORT.z + 1.6], buttons: () => [{ id: 'gf', html: '<span class="gf-badge">GF</span> ', key: 'bk.gfbtn' }, { id: 'normal', html: '🧺 ', key: 'bk.normalbtn' }] },
     };
   }
 
-  goal(type) { return type === 'buy' ? 3 : type === 'bake' ? 2 : 1; }
+  goal(type) { return type === 'buy' ? 3 : 1; }
   big() { return this.app.profile?.level === 'big'; }
 
   build() {
@@ -116,6 +117,7 @@ export class Baeckerei extends SportHall {
     if (this.baker) this.scene.remove(this.baker.group);
     this.baker = staffPerson(this.app); this.baker.position.set(COUNTER.x + 0.5, 0, COUNTER.z - 1.2); this.scene.add(this.baker.group);
     setTimeout(() => this.baker?.wave(), 700);
+    this.showOwn();
     this.addLabels([
       ['🛒', 'bk.buy', COUNTER.x - 1.2, 2.8, COUNTER.z, 'buy'],
       ['🔥', 'bk.bake', OVEN.x - 1.2, 3.4, OVEN.z, 'bake'],
@@ -126,7 +128,7 @@ export class Baeckerei extends SportHall {
   begin(type) {
     const L = this.party.leader;
     if (type === 'buy') { L.faceTowards(COUNTER.x, COUNTER.z); this.newBuy(); }
-    else if (type === 'bake') { L.faceTowards(OVEN.x - 2.6, OVEN.z); this.newDough(); }
+    else if (type === 'bake') { L.faceTowards(OVEN.x - 2.6, OVEN.z); this.setTask(''); this.openRecipes(); }
     else { L.faceTowards(SORT.x, SORT.z); this.sortN = 0; this.newSort(); }
   }
 
@@ -143,14 +145,17 @@ export class Baeckerei extends SportHall {
     const g = this.game;
     if (!g || g.busy) return;
     if (g.type === 'buy') return this.pickBuy(id, btn);
-    if (g.type === 'bake') return id === 'knead' ? this.knead() : this.shape(id, btn);
+    if (g.type === 'bake') return this.openRecipes();
     if (g.type === 'sort') return this.sortTo(id, btn);
   }
 
   // ---------- Einkaufen: Zettel lesen (glutenfrei oder nicht), richtig antippen, Münzen zählen ----------
   newBuy() {
     const g = this.game;
-    const want = pick(BAKES.slice(0, 4)), gf = Math.random() < 0.5;
+    // manchmal wird genau das gekauft, was man selbst gebacken hat
+    const stock = Object.entries(this.app.profile?.bakeStock || {}).filter(([, n]) => n > 0);
+    let want = pick(BAKES.slice(0, 4)), gf = Math.random() < 0.5;
+    if (stock.length && Math.random() < 0.6) { const [key] = pick(stock); const [id, f] = key.split('_'); want = BAKES.find(b => b.id === id) || want; gf = f === 'gf'; }
     g.want = { id: want.id, gf };
     // Auswahl: das Gesuchte, dasselbe in der anderen Sorte und etwas anderes
     const other = pick(BAKES.filter(b => b.id !== want.id).slice(0, 4));
@@ -173,12 +178,15 @@ export class Baeckerei extends SportHall {
     // bezahlen: Münzen zählen; fehlt etwas, schenkt die Bäckerin den Rest
     const pay = spend(app, Math.min(price, wallet(p)));
     p.pantry = p.pantry || {}; const key = g.want.id + (g.want.gf ? '_gf' : ''); p.pantry[key] = Math.min(9, (p.pantry[key] || 0) + 1);
+    const own = (p.bakeStock?.[key] || 0) > 0;
+    if (own) { p.bakeStock[key]--; this.showOwn(); }
     app.saveProfile();
     let k = 0;
     const tick = () => {
       if (this.game !== g) return;
       if (k < price) { k++; sfx.coin(k); say(String(k)); setTimeout(tick, 600); return; }
       if (pay < price) chat(t('bk.gift'));
+      if (own) chat(t('bk.ownbuy'));
       this.held?.parent?.remove(this.held);
       this.held = makeBake(g.want.id, g.want.gf); this.held.scale.setScalar(1.6);
       const L = this.party.leader; this.held.scale.setScalar(1.3); at(this.held, 0, -0.78, 0.12); L.arms[0].add(this.held);
@@ -188,42 +196,53 @@ export class Baeckerei extends SportHall {
     tick();
   }
 
-  // ---------- Backstube: kneten, Form wählen, ab in den Ofen (ohne Stimme) ----------
-  newDough() {
-    this.kneads = 0;
-    this.dough.scale.set(1, 0.6, 1);
-    this.btnEls.forEach((b, i) => { b.style.opacity = i === 0 ? '' : '0.4'; });
-    this.setTask('');
-  }
-
-  knead() {
-    if (this.kneads >= 5) return;
-    sfx.pop();
-    this.kneads++;
-    const d = this.dough; this.tween(0.25, (k) => { d.scale.set(1 + Math.sin(Math.PI * k) * 0.25, 0.6 - Math.sin(Math.PI * k) * 0.2, 1 + Math.sin(Math.PI * k) * 0.15); });
-    if (this.kneads >= 5) this.btnEls.forEach((b, i) => { b.style.opacity = i === 0 ? '0.4' : ''; });
-  }
-
-  shape(id, btn) {
+  // ---------- Backstube: Rezept, Zutaten in die Schüssel, kneten, ab in den Ofen ----------
+  openRecipes() {
     const g = this.game;
-    if (this.kneads < 5) { sfx.boing(); this.hop(btn); return; }
-    g.busy = true; sfx.pop();
-    this.dough.scale.set(0.01, 0.01, 0.01);
-    // roh in den Ofen, dann goldbraun aufs Blech
+    if (!g || g.busy || this.app.ui.isOpen()) return;
+    openBakery(this.app, (id, gf) => this.bakeInOven(id, gf));
+  }
+
+  bakeInOven(id, gf) {
+    const g = this.game;
+    if (!g || this.game?.type !== 'bake') return;
+    g.busy = true;
+    // Teig vom Tisch roh in den Ofen, dann goldbraun aufs Blech
+    const d = this.dough; this.tween(0.5, (k) => { const s = 1 + Math.sin(Math.PI * k) * 0.3; d.scale.set(s, 0.6 / s, s); });
     const raw0 = makeBake(id, false); raw0.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set('#f6e7c8'); } });
     raw0.scale.setScalar(2); const from = new THREE.Vector3(OVEN.x - 2.6, 1.1, OVEN.z + 0.2), to = new THREE.Vector3(OVEN.x, 1.2, OVEN.z + 0.8);
     this.scene.add(raw0); raw0.position.copy(from); this.baked.push(raw0);
     this.tween(0.8, (k) => { raw0.position.lerpVectors(from, to, ease(k)); raw0.position.y += Math.sin(Math.PI * k) * 0.6; }, () => {
       raw0.visible = false;
-      this.tween(1.6, (k) => { this.glow.material.emissiveIntensity = Math.sin(Math.PI * k) * 1.2; }, () => {
+      this.tween(2.0, (k) => { this.glow.material.emissiveIntensity = Math.sin(Math.PI * k) * 1.2; }, () => {
         sfx.chime();
-        const done = makeBake(id, false); done.scale.setScalar(2);
+        const done = makeBake(id, gf); done.scale.setScalar(2);
         const n = this.baked.filter(o => o.visible).length;
         at(done, OVEN.x - 0.9 + (n % 4) * 0.35, 0.95, OVEN.z + 1.5); this.scene.add(done); this.baked.push(done);
+        // kommt in die Theke und kann dort gekauft werden
+        const p = this.app.profile; p.bakeStock = p.bakeStock || {};
+        const key = id + (gf ? '_gf' : ''); p.bakeStock[key] = Math.min(4, (p.bakeStock[key] || 0) + 1);
+        this.app.saveProfile(); this.showOwn();
+        chat(t('bk.fresh'));
         this.count(); g.busy = false;
-        if (this.game === g) this.newDough();
       });
     });
+  }
+
+  // Selbst Gebackenes liegt vorne auf der Theke (mit Stern-Schildchen)
+  showOwn() {
+    this.own?.parent?.remove(this.own);
+    const p = this.app.profile, stock = p?.bakeStock || {};
+    const g = new THREE.Group(); at(g, COUNTER.x, 0, COUNTER.z); this.scene.add(g); this.own = g;
+    let i = 0;
+    for (const [key, n] of Object.entries(stock)) for (let k = 0; k < n && i < 8; k++, i++) {
+      const [id, gf] = key.split('_');
+      const m = makeBake(id, gf === 'gf'); m.scale.setScalar(1.5); at(m, -2.6 + i * 0.62, 1.18, 0.38); g.add(m);
+    }
+    if (i) {
+      const tag = iconSprite('⭐', 0.45); at(tag, -3.2, 1.7, 0.4); g.add(tag);
+    }
+    g.traverse(o => { if (o.isMesh) o.userData.station = 'buy'; });
   }
 
   // ---------- Sortieren: hat es das grüne GF-Schild? ----------

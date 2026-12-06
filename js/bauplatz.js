@@ -14,6 +14,8 @@ export const LOTS = {
   vet: { x: 60, max: 5, icon: '🩺', key: 'street.vet', color: '#d6eee6' },
   bakery: { x: 70, max: 5, icon: '🥨', key: 'street.bakery', color: '#f6e3c4' },
   patisserie: { x: 80, max: 5, icon: '🧁', key: 'street.patisserie', color: '#f3e4f0' },
+  salon: { x: 90, max: 5, icon: '💇', key: 'street.salon', color: '#fde2ef' },
+  museum: { x: 100, max: 6, icon: '🏛️', key: 'street.museum', color: '#eee6d6' },
 };
 
 export function lotCount(p, id) { return id === 'park' ? (p?.site || 0) : (p?.builds?.[id] || 0); }
@@ -109,7 +111,7 @@ export function buildLotPreview(id, n) {
   for (const dx of [-1.2, 1.2]) g.add(at(cyl(0.05, 0.05, 1.6, '#8a5a3a', 6), dx, 0.8, -2.35));
   for (let i = 0; i < L.max; i++) g.add(at(sphere(0.09, i < n ? '#45b860' : '#d8d2c4', 8, 6), -(L.max - 1) * 0.14 + i * 0.28, 1.3, -2.28));
   const steps = id === 'marketplace' ? marketSteps(g) : id === 'icecream' ? iceSteps(g) : id === 'dogschool' ? dogSteps(g)
-    : id === 'vet' ? houseSteps(g, '#d6eee6', '#3cb4a0', '🩺') : id === 'bakery' ? houseSteps(g, '#f6e3c4', '#b8503c', '🥨') : houseSteps(g, '#f3e4f0', '#9a7ec8', '🧁');
+    : id === 'vet' ? houseSteps(g, '#d6eee6', '#3cb4a0', '🩺') : id === 'bakery' ? houseSteps(g, '#f6e3c4', '#b8503c', '🥨') : id === 'salon' ? houseSteps(g, '#fde2ef', '#e85aa8', '💇') : id === 'museum' ? houseSteps(g, '#eee6d6', '#8a7a5a', '🏛️') : houseSteps(g, '#f3e4f0', '#9a7ec8', '🧁');
   for (let i = 0; i < n; i++) steps[i]?.();
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;

@@ -2,9 +2,11 @@
 // dort in den Zug umsteigen. Unterwegs: Bäume, Kühe, ein Fluss mit Brücke, ein Storch im Nest.
 // Man muss nichts tun, nur schauen (ca. 20 Sekunden). Mit ⏩ geht es schneller.
 import * as THREE from './vendor/three.module.min.js';
-import { rbox, cyl, sphere, at, rand, pick, signTexture } from './toy.js';
+import { rbox, cyl, sphere, at, rand, pick, signTexture, disposeOwned } from './toy.js';
 import { sfx, chat, say } from './audio.js';
 import { t, wordEl } from './i18n.js';
+import { Person } from './people.js';
+import { familyPeople, makePerson, randomColors } from './familie.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -12,9 +14,10 @@ function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation
 export function makeBus() {
   const g = new THREE.Group();
   // offener Aufbau (unten, Dach, Fensterstreben), damit man die Fahrgäste durch die Fenster sieht
-  g.add(at(rbox(6.0, 1.1, 2.3, '#ffc93c', 0.25), 0, 1.05, 0));
+  // Brüstung niedrig (bis 1.35), damit man Köpfe und Oberkörper der Fahrgäste sieht
+  g.add(at(rbox(6.0, 0.85, 2.3, '#ffc93c', 0.25), 0, 0.93, 0));
   g.add(at(rbox(6.0, 0.4, 2.3, '#ffc93c', 0.2), 0, 2.75, 0));
-  for (const x of [-2.9, -1.72, -0.67, 0.38, 1.43, 2.9]) g.add(at(rbox(0.2, 1.2, 2.3, '#ffc93c', 0.04), x, 2.1, 0));
+  for (const x of [-2.9, -1.72, -0.67, 0.38, 1.43, 2.9]) g.add(at(rbox(0.2, 1.2, 2.3, '#ffc93c', 0.04), x, 1.95, 0));
   g.add(at(rbox(6.05, 0.3, 2.35, '#3c8ce8', 0.1), 0, 0.75, 0));
   for (let i = 0; i < 5; i++) g.add(at(rbox(0.9, 0.8, 0.05, '#9fd3f0', 0.05, { transparent: true, opacity: 0.3 }), -2.2 + i * 1.05, 2.05, 1.16));
   g.add(at(rbox(0.05, 1.0, 1.9, '#9fd3f0', 0.05), 3.01, 2.0, 0));
@@ -33,12 +36,13 @@ export function makeTrain() {
     if (loco) g.add(at(rbox(L, 2.2, 2.2, col, 0.2), x, 1.6, 0));
     else {
       // Wagen offen gebaut: unten, Dach, Streben – die Fahrgäste schauen aus dem Fenster
-      g.add(at(rbox(L, 1.0, 2.2, col, 0.15), x, 1.0, 0));
+      // Brüstung niedrig (bis 1.2): durchs Fenster sieht man die Leute, nicht nur die Füße
+      g.add(at(rbox(L, 0.7, 2.2, col, 0.15), x, 0.85, 0));
       g.add(at(rbox(L, 0.4, 2.2, col, 0.15), x, 2.8, 0));
-      for (let i = 0; i <= 4; i++) g.add(at(rbox(0.2, 1.2, 2.2, col, 0.03), x - L / 2 + 0.1 + i * (L - 0.2) / 4, 2.1, 0));
+      for (let i = 0; i <= 4; i++) g.add(at(rbox(0.2, 1.4, 2.2, col, 0.03), x - L / 2 + 0.1 + i * (L - 0.2) / 4, 1.9, 0));
     }
     g.add(at(rbox(L, 0.2, 2.25, '#ffffff', 0.05), x, loco ? 2.3 : 2.65, 0));
-    if (!loco) for (let i = 0; i < 4; i++) g.add(at(rbox(0.8, 0.7, 0.05, '#9fd3f0', 0.04, { transparent: true, opacity: 0.3 }), x - 1.8 + i * 1.2, 1.9, 1.11));
+    if (!loco) for (let i = 0; i < 4; i++) g.add(at(rbox(0.8, 1.0, 0.05, '#9fd3f0', 0.04, { transparent: true, opacity: 0.25 }), x - 1.8 + i * 1.2, 1.85, 1.11));
     else { g.add(at(rbox(0.05, 0.9, 1.6, '#9fd3f0', 0.04), x + 2.11, 2.0, 0)); g.add(at(sphere(0.18, '#fff7cf', 8, 6), x + 2.12, 1.0, 0.6)); }
     for (const dx of [-1.5, 1.5]) for (const z of [-0.9, 0.9]) { const w = cyl(0.35, 0.35, 0.2, '#3b3b42', 12); w.rotation.x = Math.PI / 2; at(w, x + dx, 0.4, z); g.add(w); }
   };
@@ -162,6 +166,9 @@ export class Fahrt {
       this.bus.position.set(toFarm ? -6 : LEN - 4, 0, 2.0);
     }
     this.phase = 'go1';
+    this.clearPassengers();
+    this.addPassengers(this.first);
+    if (this.second) this.addPassengers(this.second);
     this.sit(this.first);
     this.app.ui.showHud(true);
     // ⏩ schneller
@@ -178,13 +185,45 @@ export class Fahrt {
     this.startWeather();
   }
 
+  // Andere Fahrgäste: bei jeder Fahrt zufällig andere Leute (manchmal jemand aus der Familie)
+  addPassengers(vehicle) {
+    const seats = vehicle === this.train
+      ? [[1.6, 0.3], [0.4, -0.45], [-5.2 - 1.8, 0.3], [-5.2 - 0.6, 0.3], [-5.2 + 0.6, 0.3], [-5.2 + 1.8, 0.3], [-5.2, -0.45]]
+      : [[-2.3, 0.3], [1.3, 0.3], [-0.5, -0.45], [0.7, -0.45]];
+    // Plätze der eigenen Figuren (auch Begleitung aus der Familie) bleiben frei
+    const base = vehicle === this.train ? -0.8 : -1.1;
+    const own = this.party.members.map((m, i) => base + i * 1.2);
+    const open = seats.filter(([x, z]) => !(Math.abs(z - 0.3) < 0.1 && own.some(ox => Math.abs(ox - x) < 0.9)));
+    const fam = familyPeople(this.app);
+    const n = Math.floor(rand(2, Math.min(5, open.length) + 0.99));
+    const free = [...open].sort(() => Math.random() - 0.5).slice(0, n);
+    for (const [x, z] of free) {
+      let person;
+      if (fam.length && Math.random() < 0.25) person = makePerson(pick(fam));
+      else {
+        const look = pick(['woman', 'man', 'grandma', 'grandpa', 'girl', 'boy', 'girl2', 'boy2']);
+        person = new Person({ look, age: ['girl', 'boy', 'girl2', 'boy2'].includes(look) ? 'child' : 'adult', colors: randomColors() });
+      }
+      person.setPose('sit'); person.sitHeight = vehicle === this.train ? 0.95 : 1.05;
+      person.group.position.set(x, 0.05, z);
+      person.group.rotation.y = Math.random() < 0.3 ? 0.5 : 0;
+      vehicle.add(person.group);
+      this.passengers.push(person);
+    }
+  }
+
+  clearPassengers() {
+    (this.passengers || []).forEach(p => { p.group.parent?.remove(p.group); disposeOwned(p.group); });
+    this.passengers = [];
+  }
+
   // Figuren sitzen am Fenster
   sit(vehicle) {
     const P = this.party;
     vehicle.add(P.group);
     P.members.forEach((m, i) => {
-      m.stop?.(); m.setPose('sit'); m.sitHeight = 1.1;
-      m.position.set((vehicle === this.train ? -0.8 : -1.1) + i * 1.2, 0, 0.3);
+      m.stop?.(); m.setPose('sit'); m.sitHeight = vehicle === this.train ? 0.95 : 1.05;
+      m.position.set((vehicle === this.train ? -0.8 : -1.1) + i * 1.2, 0, 0.3);   // gleiche Plätze wie in addPassengers
       m.facing = m.targetFacing = 0; m.group.rotation.y = 0;
     });
   }
@@ -221,6 +260,7 @@ export class Fahrt {
   exit() {
     this.ff?.remove(); this.tag?.remove(); this.boardBtn?.remove(); this.boardBtn = null;
     this.stopWeather();
+    this.clearPassengers();
     this.party.members.forEach(m => { m.sitHeight = undefined; m.setPose('stand'); });
     this.scene.remove(this.party.group);
     this.party.group.parent?.remove(this.party.group);
@@ -259,6 +299,7 @@ export class Fahrt {
     }
     const veh = this.phase === 'go2' ? this.second : this.phase === 'wait' ? null : this.first;
     this.party.update(dt, time);
+    (this.passengers || []).forEach(p => p.update(dt, time));
     if (this.phase !== 'wait') this.party.members.forEach(m => { m.position.y = 0.05; });
     if (this.stork) this.stork.rotation.y = Math.sin(time * 0.5) * 0.4;
     const fx = veh ? veh.position.x + 3 * dir : S - 2;
