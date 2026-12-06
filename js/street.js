@@ -307,7 +307,8 @@ export class Street {
       v.x = r.toX; v.v = 0; v.group.position.x = v.x;
       if (!r.arrived) {
         r.arrived = true; sfx.chime();
-        setTimeout(() => {
+        r.timer = setTimeout(() => {
+          if (this.cityRide !== r || this.app.current !== this) return;
           this.party.placeAt(r.toX + 2.6, 5.4, 0);
           this.setPartyHidden(false);
           this.app.busStopX = r.toX;
@@ -667,7 +668,7 @@ export class Street {
   removeWindowCats() { (this.windowCats || []).forEach(c => this.cafeHouse.remove(c.group)); this.windowCats = []; }
 
   exit() {
-    if (this.cityRide) { this.cityRide.v.isBus = false; this.cityRide = null; }
+    if (this.cityRide) { clearTimeout(this.cityRide.timer); this.cityRide.v.isBus = false; this.cityRide = null; }
     this.setPartyHidden(false);
     this.removeWindowCats();
     this.allShops().forEach(s => { s.doorOpen = false; if (s.doorPivot) s.doorPivot.rotation.y = 0; });

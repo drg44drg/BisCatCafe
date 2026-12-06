@@ -368,7 +368,16 @@ export class Fahrt {
   stopWeather() {
     const W = this.weather;
     if (!W) return;
-    W.objs.forEach(o => this.scene.remove(o));
+    // GPU-Speicher freigeben (geteilte Geometrien/Materialien nur einmal)
+    const geos = new Set(), mats = new Set();
+    W.objs.forEach(o => {
+      o.traverse(x => {
+        if (x.geometry) geos.add(x.geometry);
+        [].concat(x.material || []).forEach(m => mats.add(m));
+      });
+      this.scene.remove(o);
+    });
+    geos.forEach(g => g.dispose()); mats.forEach(m => { m.map?.dispose(); m.dispose(); });
     W.drops?.remove();
     this.weather = null;
   }
