@@ -7,6 +7,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, sphere, cyl, at, mat, rand, pick, clamp } from './toy.js';
 import { houseRandom, sbox } from './fassade.js';
+import { sfx } from './audio.js';
 
 const SKIN = ['#ffd9b8', '#f2c29b', '#d9a070', '#a86d45', '#7a4a2c'];
 const HAIR = ['#3b2a20', '#6b4423', '#d9a441', '#1e1a1a', '#b8502c', '#e8e4dc'];
@@ -98,7 +99,9 @@ function makePigeon() {
   for (const s of [-1, 1]) head.add(at(sphere(0.015, '#e85a2c', 4, 3), s * 0.05, 0.02, 0.04));
   const tail = sbox(0.12, 0.03, 0.14, '#6a7080'); g.add(at(tail, 0, 0.12, -0.22));
   for (const s of [-1, 1]) g.add(at(sbox(0.02, 0.08, 0.02, '#e86a6a'), s * 0.05, 0.02, 0));
-  g.userData.head = head;
+  // Flügel liegen an; beim Wegfliegen schlagen sie
+  const wings = [-1, 1].map(s => { const w = at(new THREE.Group(), s * 0.11, 0.2, 0); w.add(at(sbox(0.3, 0.03, 0.24, '#8a90a0'), s * 0.14, 0, -0.02)); w.rotation.z = s * -1.3; g.add(w); return w; });
+  g.userData.head = head; g.userData.wings = wings;
   return noShadow(g);
 }
 
@@ -129,7 +132,8 @@ export class Leben {
       const s = free[Math.floor(r() * free.length)]; s.ok = false;
       this.windows = this.windows.filter(w => !(w.house === house && w.wx === s.wx && w.y === s.y));
       const c = makeCat(r); at(c, s.wx + (r() - 0.5) * 0.6, s.y - 0.94, 0.28); c.rotation.y = (r() - 0.5) * 0.8;
-      c.userData.phase = r() * 10; g.add(c); house.cats.push(c);
+      c.userData.phase = r() * 10; c.userData.hop = 0; g.add(c); house.cats.push(c);
+      c.userData.poke = () => { sfx.meow(); c.userData.hop = 1; };
     }
     // Windrädchen in manchen Blumenkästen
     for (const s of spots) if (s.box && r() < 0.3) {
@@ -161,6 +165,8 @@ export class Leben {
         const [px, py] = places.splice(Math.floor(r() * places.length), 1)[0];
         const p = makePigeon(); at(p, px, py, 0.2);
         p.rotation.y = (r() - 0.5) * 1.6; p.userData = { ...p.userData, phase: r() * 10, base: px, turn: p.rotation.y };
+        p.userData.baseY = py; p.userData.fly = 0;
+        p.userData.poke = () => { if (p.userData.fly) return; sfx.coo(); setTimeout(() => sfx.flap(), 250); p.userData.fly = 0.001; };
         g.add(p); house.pigeons.push(p);
       }
     }
@@ -186,6 +192,7 @@ export class Leben {
       drops = [];
       for (let i = 0; i < 5; i++) { const d = sphere(0.035, '#8fd0ff', 5, 4); d.visible = false; o.add(d); drops.push({ d, k: i / 5 }); }
     }
+    bust.userData.poke = () => { const st = w.state; if (!st) return; sfx.pop(); st.dur = Math.max(st.dur, st.t + 3.5); st.hop = 1; };
     tagShop(o, g.userData.lifeShop);
     w.state = { o, L, R, bust, drops, t: 0, dur: drops ? rand(6, 7.5) : rand(4.5, 6.5) };
   }
@@ -209,6 +216,7 @@ export class Leben {
       const out = clamp(Math.min((s.t - 0.5) / 0.6, (s.dur - 0.6 - s.t) / 0.6), 0, 1);
       s.L.rotation.y = -1.35 * open; s.R.rotation.y = 1.35 * open;
       s.bust.position.z = -0.2 + (s.drops ? 0.35 : 0.55) * out;
+      if (s.hop) { s.hop = Math.max(0, s.hop - dt * 2.5); s.bust.position.y = -0.94 + Math.sin(s.hop * Math.PI) * 0.15; }
       const arm = s.bust.userData.arm, head = s.bust.userData.head;
       const waving = s.t > 1.1 && s.t < s.dur - 1.6;
       if (s.drops) {
@@ -236,10 +244,29 @@ export class Leben {
         const ph = time + c.userData.phase;
         c.userData.tail.rotation.y = 0.8 + Math.sin(ph * 1.7) * 0.5;
         c.userData.head.rotation.y = Math.sin(ph * 0.4) > 0.7 ? 0.7 : Math.sin(ph * 0.4) < -0.7 ? -0.6 : 0;
+        if (c.userData.hop > 0) {
+          c.userData.hop = Math.max(0, c.userData.hop - dt * 2);
+          c.children[0].scale.y = 1.15 + Math.sin(c.userData.hop * Math.PI * 2) * 0.1;
+          c.userData.head.rotation.z = Math.sin(c.userData.hop * Math.PI * 3) * 0.3;
+          c.userData.tail.rotation.y = 0.8 + Math.sin(time * 12) * 0.7;
+        }
       }
       for (const p of h.pinwheels) p.userData.rotor.rotation.z -= dt * (3 + Math.sin(time * 0.7) * 2);
       for (const cl of h.cloths) cl.rotation.x = -0.12 - Math.sin(time * 1.6 + cl.userData.phase) * 0.12;
       for (const p of h.pigeons) {
+        const u = p.userData;
+        if (u.fly) {
+          // wegfliegen nach oben, nach einer Weile wieder landen
+          u.fly += dt;
+          const t = u.fly, up = t < 3 ? t : t < 9 ? 3 : Math.max(0, 12 - t);
+          p.position.y = u.baseY + up * up * 1.2;
+          p.position.z = 0.2 + up * 1.2;
+          p.rotation.y = u.turn + (t < 9 ? 0.6 : -0.6);
+          const flap = up > 0.05 ? Math.sin(time * 28) * 0.9 : 0;
+          u.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (up > 0.05 ? flap : -1.3); });
+          if (t >= 12) { u.fly = 0; p.position.y = u.baseY; p.position.z = 0.2; u.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * -1.3; }); }
+          continue;
+        }
         const ph = time * 0.8 + p.userData.phase;
         // picken, Kopf nicken und ab und zu ein Stück trippeln
         p.userData.head.position.z = 0.13 + Math.max(0, Math.sin(ph * 6)) * 0.03;
