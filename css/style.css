@@ -1008,3 +1008,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 /* Sprache steckt im Rad; oben rechts nur das Rad, damit der Titel frei bleibt */
 .lang-corner .lang-row { display: none; }
 @media (max-width: 600px) { #screen-profiles .title { margin-top: 64px; } }
+.house-out { margin: 10px auto 0; display: flex; align-items: center; gap: 8px; border: 4px solid #ff9fb8; border-radius: 18px; background: #fff7fa; padding: 6px 16px; }
+.house-out .house-pic { font-size: 26px; }
+.house-out.off { opacity: .45; }
+.house-out.hop { animation: hop .4s; }
