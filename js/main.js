@@ -445,6 +445,8 @@ canvas.addEventListener('pointerup', (e) => {
     if (interesting) { hit.object = o; break; }
     if (o.userData.ground || o.userData.floor) break;
   }
+  // Antipp-Dinge (Vögel im Busch, Tauben, Schmetterlinge) auch auf Bauernhof, Park, Markt
+  if (app.current !== app.scenes.street && !app.ui.isOpen?.()) for (let p = hit.object; p; p = p.parent) if (p.userData.poke) { p.userData.poke(); return; }
   app.current.onTap(hit);
 });
 document.addEventListener('pointerdown', unlockAudio, { once: false, capture: true });

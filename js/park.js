@@ -7,6 +7,8 @@ import { sfx, say, sayQueue, chat } from './audio.js';
 import { t, raw } from './i18n.js';
 import { ROOM } from './markt.js';
 import { SportHall } from './sport.js';
+import { tbox, groundPlane } from './texturen.js';
+import { Antippen } from './antippen.js';
 
 const ease = (k) => k * k * (3 - 2 * k);
 const POND = { x: -4.2, z: -2.6, r: 2.3 };
@@ -33,23 +35,25 @@ export class Park extends SportHall {
   buildRoom() {
     const s = this.scene;
     s.background = new THREE.Color('#bfe6ff');
-    for (let i = 0; i < 18; i++) for (let j = 0; j < 12; j++) {
-      const tile = rbox(1, 0.2, 1, (i + j) % 2 ? '#9fd38a' : '#93ca7e', 0.02);
-      at(tile, ROOM.x0 + 0.5 + i, -0.1, ROOM.z0 + 0.5 + j); tile.userData.floor = true; s.add(tile);
-    }
+    // Wiese als eine Fläche mit gemaltem Gras (vorher 216 Kacheln)
+    const lawn = groundPlane(ROOM.x1 - ROOM.x0, ROOM.z1 - ROOM.z0, 'grass', '#9fd38a', 4);
+    at(lawn, (ROOM.x0 + ROOM.x1) / 2, 0, (ROOM.z0 + ROOM.z1) / 2); lawn.userData.floor = true; s.add(lawn);
     // Hecke ringsum, links vorne das Tor
     for (let x = ROOM.x0; x < ROOM.x1; x += 1.2) s.add(at(rbox(1.2, 0.9, 0.6, '#3f9a52', 0.25), x + 0.6, 0.45, ROOM.z0 - 0.3));
     for (let z = ROOM.z0; z < ROOM.z1; z += 1.2) { s.add(at(rbox(0.6, 0.9, 1.2, '#3f9a52', 0.25), ROOM.x1 + 0.3, 0.45, z + 0.6)); if (z < 2.8 || z > 4.8) s.add(at(rbox(0.6, 0.9, 1.2, '#3f9a52', 0.25), ROOM.x0 - 0.3, 0.45, z + 0.6)); }
     this.doorPivot = at(new THREE.Group(), ROOM.x0 + 0.15, 0, 4.6); s.add(this.doorPivot);
     const gate = rbox(0.14, 1.1, 1.6, '#2f6b4f', 0.06); at(gate, 0, 0.65, -0.8); gate.userData.exit = true; this.doorPivot.add(gate);
     // Kiesweg
-    for (let i = 0; i < 14; i++) { const p = rbox(1.2, 0.05, 1.2, '#e6ddd0', 0.04); at(p, ROOM.x0 + 1 + i * 1.0, 0.02, 3.9 - Math.sin(i * 0.4) * 0.4); if (i === 0) p.userData.exit = true; s.add(p); }
+    for (let i = 0; i < 14; i++) { const p = tbox(1.2, 0.05, 1.2, 'gravel', '#e6ddd0', 1.2, 0.04, 'xz'); at(p, ROOM.x0 + 1 + i * 1.0, 0.02, 3.9 - Math.sin(i * 0.4) * 0.4); if (i === 0) p.userData.exit = true; s.add(p); }
     // Bäume und Bänke
     for (const [x, z, sc] of [[-8, -5, 1.2], [8, -5.2, 1.0], [-1.2, -5.3, 0.9], [8.1, 4.8, 1.1], [-7.8, 0.8, 0.9]]) {
       s.add(at(cyl(0.25 * sc, 0.3 * sc, 2.0 * sc, '#8a5a3a', 10), x, sc, z));
       for (let i = 0; i < 4; i++) s.add(at(sphere(0.9 * sc, pick(['#45b860', '#3f9a52', '#5cc26e']), 14, 10), x + rand(-0.4, 0.4), 2.4 * sc + i * 0.35, z + rand(-0.3, 0.3)));
       this.grid.blockCircle(x, z, 0.6);
     }
+    // Büsche: antippen, ein Vogel fliegt heraus; Schmetterlinge (js/antippen.js)
+    this.pokes = new Antippen(s);
+    for (const [bx, bz] of [[4, -5.3], [-4.6, -5.3], [8.3, 1.6], [3, 5.6], [-8.2, -3]]) { this.pokes.addBush(bx, bz, { scale: 0.85, pot: false }); this.grid.blockCircle(bx, bz, 0.6); }
     for (const bx of [-0.4, 6.4]) {
       const b = new THREE.Group(); at(b, bx, 0, 5.4); s.add(b);
       b.add(at(rbox(2.2, 0.15, 0.6, '#c98b4a', 0.05), 0, 0.55, 0)); b.add(at(rbox(2.2, 0.5, 0.1, '#c98b4a', 0.05), 0, 0.9, 0.28));

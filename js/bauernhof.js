@@ -13,6 +13,8 @@ import { makeCow } from './fahrt.js';
 import { leaveOutside } from './linien.js';
 import { openFarmShop } from './hofladen.js';
 import { planDone } from './tagesplan.js';
+import { tbox, groundPlane } from './texturen.js';
+import { Antippen } from './antippen.js';
 
 const ease = (k) => k * k * (3 - 2 * k);
 export const FARM = { x0: -14, x1: 14, z0: -8, z1: 8 };
@@ -91,12 +93,9 @@ export class Bauernhof extends SportHall {
   buildRoom() {
     const s = this.scene, R = this.room;
     s.background = new THREE.Color('#bfe6ff');
-    // Wiese als eine große Fläche (schont das iPad)
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    x.fillStyle = '#9fd38a'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#93ca7e'; x.fillRect(0, 0, 32, 32); x.fillRect(32, 32, 32, 32);
-    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 8); tex.magFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.z1 - R.z0), new THREE.MeshStandardMaterial({ map: tex }));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.floor = true; s.add(ground);
+    // Wiese als eine große Fläche mit gemaltem Gras (schont das iPad)
+    const ground = groundPlane(R.x1 - R.x0, R.z1 - R.z0, 'grass', '#9fd38a', 4);
+    ground.userData.floor = true; s.add(ground);
     const far = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#a8d890' }));
     far.rotation.x = -Math.PI / 2; far.position.y = -0.05; s.add(far);
     // Holzzaun ringsum, Lücke links vorne für die Bushaltestelle
@@ -111,17 +110,27 @@ export class Bauernhof extends SportHall {
     const pole = cyl(0.07, 0.07, 2.6, '#8a8f98', 6); at(pole, R.x0 + 0.6, 1.3, this.doorZ + 1.2); pole.userData.exit = true; s.add(pole);
     const hs = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ map: signTexture('H', { bg: '#ffd23f', fg: '#2f8f4a', w: 128, h: 128 }) }));
     at(hs, R.x0 + 0.6, 2.7, this.doorZ + 1.26); hs.userData.exit = true; s.add(hs);
-    const path = rbox(2.4, 0.05, 2.0, '#e6ddd0', 0.03); at(path, R.x0 + 1.2, 0.03, this.doorZ); path.userData.exit = true; s.add(path);
+    const path = tbox(2.4, 0.05, 2.0, 'gravel', '#e6ddd0', 1.5, 0.03, 'xz'); at(path, R.x0 + 1.2, 0.03, this.doorZ); path.userData.exit = true; s.add(path);
     // Hofgebäude hinten: Wohnhaus, rote Scheune, Stall
-    const house = (hx, w, col, roof) => {
-      s.add(at(rbox(w, 4.0, 3.0, col, 0.1), hx, 2.0, R.z0 - 1.6));
-      const r = rbox(w + 0.6, 0.5, 3.8, roof, 0.1); r.rotation.x = 0.0; at(r, hx, 4.2, R.z0 - 1.6); s.add(r);
-      for (const dx of [-w / 4, w / 4]) s.add(at(rbox(1.0, 1.0, 0.1, '#9fd3f0', 0.04), hx + dx, 2.6, R.z0 - 0.06));
+    // Wände mit Putz oder Holzbrettern, Ziegeldach, Fenster mit Rahmen, Läden und Blumen
+    const house = (hx, w, col, roof, kind) => {
+      s.add(at(tbox(w, 4.0, 3.0, kind, col, kind === 'wood' ? 1.2 : 4, 0.1), hx, 2.0, R.z0 - 1.6));
+      const r = tbox(w + 0.6, 0.5, 3.8, 'tiles', roof, 1.6, 0.1); at(r, hx, 4.2, R.z0 - 1.6); s.add(r);
+      for (const dx of [-w / 4, w / 4]) {
+        s.add(at(rbox(1.25, 1.25, 0.12, '#ffffff', 0.04), hx + dx, 2.6, R.z0 - 0.08));
+        s.add(at(tbox(1.0, 1.0, 0.1, 'glass', '#9fd3f0', 1, 0.04), hx + dx, 2.6, R.z0 - 0.02));
+        for (const sd of [-1, 1]) s.add(at(tbox(0.45, 1.25, 0.08, 'wood', kind === 'wood' ? '#f4ead2' : '#7ec8a0', 0.5, 0.03), hx + dx + sd * 0.85, 2.6, R.z0 - 0.04));
+        s.add(at(tbox(1.2, 0.25, 0.35, 'wood', '#a0603a', 1, 0.03), hx + dx, 1.9, R.z0 + 0.1));
+        for (let k = 0; k < 4; k++) s.add(at(sphere(0.1, ['#ff5d8f', '#ffd23f', '#ffffff', '#e8463c'][k], 6, 4), hx + dx - 0.42 + k * 0.28, 2.1, R.z0 + 0.12));
+      }
     };
-    house(-9, 6, '#f4ead2', '#b8503c'); house(0, 7, '#c94a3a', '#6b4a3a'); house(9, 6, '#e6d2b0', '#6b4a3a');
+    house(-9, 6, '#f4ead2', '#b8503c', 'plaster'); house(0, 7, '#c94a3a', '#6b4a3a', 'wood'); house(9, 6, '#e6d2b0', '#6b4a3a', 'wood');
     s.add(at(rbox(2.0, 2.6, 0.12, '#ffffff', 0.04), 0, 1.3, R.z0 - 0.05));
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.9), new THREE.MeshStandardMaterial({ map: signTexture(t('fm.name'), { bg: '#ffffff', fg: '#c94a3a', icon: '🚜' }), transparent: true }));
     at(sign, 0, 4.9, R.z0 - 0.02); s.add(sign);
+    // Büsche am Zaun: antippen, ein Vogel fliegt heraus; Schmetterlinge (js/antippen.js)
+    this.pokes = new Antippen(s);
+    for (const [bx, bz] of [[-13, -6.6], [13, -6.8], [13, 6.6], [7, 6.9], [-3.4, 6.9]]) { this.pokes.addBush(bx, bz, { scale: 0.9, pot: false }); this.grid?.blockCircle(bx, bz, 0.6); }
     // Traktor und Heuballen, Bienenstöcke (Deko)
     const tr = new THREE.Group(); this.tractor = tr; at(tr, TRAC.x, 0, TRAC.z); tr.rotation.y = -0.4; s.add(tr);
     tr.add(at(rbox(2.0, 0.9, 1.1, '#45b860', 0.15), 0, 1.0, 0)); tr.add(at(rbox(0.9, 1.0, 1.0, '#45b860', 0.12), -0.4, 1.9, 0));
