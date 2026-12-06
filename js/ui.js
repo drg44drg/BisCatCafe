@@ -644,10 +644,20 @@ export class UI {
     }
     // Feste (im Dezember weihnachtlich) an/aus
     if (app.profile) {
-      const fe = h('button', 'seg-btn wide' + (!app.profile.festOff ? ' on' : ''), '<span class="seg-icon">🎄</span>');
-      fe.appendChild(wordEl('fest.show', { cls: 'small' }));
-      onTap(fe, () => { const p = app.profile; p.festOff = !p.festOff; app.saveProfile(); fe.classList.toggle('on', !p.festOff); sfx.tap(); app.current?.refreshFest?.(); });
-      box.appendChild(fe);
+      // Feste: automatisch (Dezember Weihnachten, um Ostern Ostern), immer Weihnachten, immer Ostern, aus
+      const frow = h('div', 'seg');
+      const cur = app.profile.festOff ? 'off' : (app.profile.fest || 'auto');
+      for (const [id, icon] of [['auto', '📅'], ['xmas', '🎄'], ['easter', '🐣'], ['off', '🚫']]) {
+        const b = h('button', 'seg-btn' + (cur === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
+        b.appendChild(wordEl('fest.m.' + id, { cls: 'small' }));
+        onTap(b, () => {
+          const p = app.profile; p.fest = id; p.festOff = false; app.saveProfile();
+          frow.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop();
+          app.current?.refreshFest?.();
+        });
+        frow.appendChild(b);
+      }
+      box.appendChild(frow);
     }
     box.appendChild(this.langRow(() => this.closeModal()));
     const pl = h('button', 'seg-btn wide' + (app.profile && !app.profile.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');

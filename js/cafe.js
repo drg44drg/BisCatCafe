@@ -11,7 +11,7 @@ import { MENU, PRICE, CAT_NAMES, GROCERY, petPool } from './data.js';
 import { sfx, say, chat } from './audio.js';
 import { t, has, fill, getLang } from './i18n.js';
 import { openReading } from './leseecke.js';
-import { festNow, xmasTree, adventBoard, openAdvent } from './feste.js';
+import { festNow, xmasTree, adventBoard, openAdvent, easterTree, easterEgg, EGG_SPOTS, eggHunt } from './feste.js';
 import { buildDeco, openDecor } from './einrichten.js';
 import { Nursery } from './katzenkinder.js';
 import { openCook, RECIPES } from './kochen.js';
@@ -405,6 +405,7 @@ export class Cafe {
     this.refreshSpecial();
     const deAnchor = new THREE.Object3D(); deAnchor.position.set(2.6, 2.0, 6.0); this.scene.add(deAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('🛋️', 'deco.title', () => this.goDecor()), deAnchor));
+    if (this.festKind === 'easter') { const eAnchor = new THREE.Object3D(); eAnchor.position.set(7.4, 3.2, -5.9); this.scene.add(eAnchor); this.labels.push(app.labels.add(app.ui.signLabel('🐣', 'fest.eggs', () => { sfx.tap(); say(t(eggHunt(app.profile).found.length >= EGG_SPOTS.length ? 'fest.eggsall' : 'fest.eggsq')); }), eAnchor)); }
     if (this.festKind === 'xmas') { const aAnchor = new THREE.Object3D(); aAnchor.position.set(2.8, 3.4, ROOM.z0 + 0.3); this.scene.add(aAnchor); this.labels.push(app.labels.add(app.ui.signLabel('🎄', 'fest.advent', () => this.goAdvent()), aAnchor)); }
     // hüpfender Pfeil als Wegweiser
     this.hintEl = document.createElement('div'); this.hintEl.className = 'hint-arrow'; this.hintEl.innerHTML = '<span class="hint-inner">👇</span>';
@@ -515,6 +516,7 @@ export class Cafe {
     const gt = ud.table !== undefined && this.guests.find(g => g.table === this.tables[ud.table]);
     if (gt) return this.tapGuest(gt);
     if (ud.advent) return this.goAdvent();
+    if (ud.easterEgg !== undefined) return this.walk(EGG_SPOTS[ud.easterEgg][0], EGG_SPOTS[ud.easterEgg][2] - 0.8, () => this.findEgg(ud.easterEgg));
     if (ud.kitchen) return this.goKitchen();
     if (ud.reading) return this.goRead();
     if (ud.exit) return this.goExit();
@@ -531,11 +533,45 @@ export class Cafe {
     if (this.festKind === f) return;
     this.festKind = f;
     if (this.festGroup) { this.scene.remove(this.festGroup); this.festGroup = null; }
-    if (f !== 'xmas') return;
+    if (!f) return;
     const g = new THREE.Group(); this.scene.add(g); this.festGroup = g;
+    if (f === 'easter') {
+      const tr = easterTree(1.0); at(tr, 7.4, 0, -5.9); g.add(tr);
+      if (!this.festBlocked) { this.grid.blockCircle(7.4, -5.9, 0.8); this.festBlocked = true; }
+      this.placeEggs();
+      return;
+    }
     const tr = xmasTree(0.9); at(tr, 7.4, 0, -5.9); g.add(tr);
     const board = adventBoard(); board.scale.setScalar(1.25); at(board, 2.8, 1.8, ROOM.z0 + 0.1); g.add(board);
     if (!this.festBlocked) { this.grid.blockCircle(7.4, -5.9, 0.8); this.festBlocked = true; }
+  }
+
+  // Ostereier suchen: die noch nicht gefundenen Eier liegen versteckt im Café
+  placeEggs() {
+    if (!this.festGroup) return;
+    const hunt = eggHunt(this.app.profile);
+    this.eggs?.forEach(e => e.parent?.remove(e));
+    this.eggs = EGG_SPOTS.map(([x, y, z], i) => {
+      if (hunt.found.includes(i)) return null;
+      const e = easterEgg(['#ffb3c6', '#ffe27a', '#a8dc9a', '#9fd3f0', '#d7b8f3'][i], 1.6); at(e, x, y, z);
+      e.traverse(o => { if (o.isMesh) o.userData.easterEgg = i; });
+      this.festGroup.add(e); return e;
+    });
+  }
+
+  findEgg(i) {
+    const p = this.app.profile, hunt = eggHunt(p);
+    if (hunt.found.includes(i)) return;
+    hunt.found.push(i);
+    const e = this.eggs?.[i]; if (e) { e.parent?.remove(e); this.eggs[i] = null; }
+    sfx.pop(); say(String(hunt.found.length));
+    const L = this.party.leader;
+    if (hunt.found.length === EGG_SPOTS.length) {
+      p.coins += 1; this.app.ui.setCoins(p.coins); this.app.ui.flyCoins?.(1);
+      this.app.ui.bubble(L.group, '🐣', 'fest.eggsall', 3); sfx.chime();
+      setTimeout(() => say(t('fest.eggsall')), 700);
+    } else this.app.ui.bubble(L.group, '🥚', 'fest.egg', 1.6);
+    this.app.saveProfile();
   }
 
   // selbst eingerichtete Sachen (Bild, Körbchen, Lichterkette)

@@ -11,7 +11,7 @@ import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
 import { t, wordEl } from './i18n.js';
-import { festNow, xmasTree, Snow, lightString } from './feste.js';
+import { festNow, xmasTree, Snow, lightString, easterTree, eggGarland } from './feste.js';
 
 const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
@@ -298,15 +298,20 @@ export class Street {
     }
   }
 
-  // Feste: im Dezember Lichterketten, Christbaum und Schnee
+  // Feste: im Dezember Lichterketten, Christbaum und Schnee; zu Ostern Eier-Girlande und Osterstrauch
   refreshFest() {
     const f = festNow(this.app.profile);
     if (this.festKind === f) return;
     this.festKind = f;
     if (this.festGroup) { this.scene.remove(this.festGroup); this.festGroup = null; }
     this.snow?.remove(); this.snow = null;
-    if (f !== 'xmas') return;
+    if (!f) return;
     const g = new THREE.Group(); this.scene.add(g); this.festGroup = g;
+    if (f === 'easter') {
+      g.add(eggGarland(X_MIN - 2, X_MAX + 2, 4.25, -5.75));
+      for (const x of [5, -45, 45]) { const tr = easterTree(1.3); at(tr, x, 0, -5.0); g.add(tr); }
+      return;
+    }
     g.add(lightString(X_MIN - 2, X_MAX + 2, 4.25, -5.75));
     for (const x of [5, -45, 45]) { const tr = xmasTree(1.25); at(tr, x, 0, -5.0); g.add(tr); }
     this.snow = new Snow(this.scene, 500, 30);

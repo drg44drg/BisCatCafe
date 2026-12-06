@@ -1,6 +1,7 @@
 // Feste: im Dezember wird es weihnachtlich. Auf der Straße Lichterketten, ein Christbaum und Schnee,
 // im Café ein kleiner Baum und ein Adventskalender mit 24 Türchen (jeden Tag eins, verpasste darf man
-// nachholen). Im ⚙ abschaltbar. Später kommen weitere Feste (Ostern ...) dazu.
+// nachholen). Zu Ostern (2 Wochen vorher bis 1 Woche danach) bunte Eier, Osterstrauch und Eiersuche im Café.
+// Im ⚙: automatisch, Weihnachten, Ostern oder aus.
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, signTexture } from './toy.js';
 import { sfx, sayQueue } from './audio.js';
@@ -9,11 +10,67 @@ import { t, wordEl } from './i18n.js';
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
 
-// welches Fest gerade ist ('xmas' oder null)
-export function festNow(p) {
-  if (p?.festOff) return null;
-  const d = new Date();
-  return d.getMonth() === 11 ? 'xmas' : null;
+// Ostersonntag (gregorianisch, Gauß/Meeus)
+export function easterDate(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h2 = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h2 - k) % 7, m = Math.floor((a + 11 * h2 + 22 * l) / 451);
+  const month = Math.floor((h2 + l - 7 * m + 114) / 31), day = ((h2 + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+
+// welches Fest gerade ist ('xmas', 'easter' oder null). Im ⚙ wählbar: automatisch, Weihnachten, Ostern, aus.
+export function festMode(p) { return p?.festOff ? 'off' : (p?.fest || 'auto'); }
+export function festNow(p, d = new Date()) {
+  const m = festMode(p);
+  if (m === 'off') return null;
+  if (m === 'xmas' || m === 'easter') return m;
+  if (d.getMonth() === 11) return 'xmas';
+  const e = easterDate(d.getFullYear()), days = (d - e) / 86400000;
+  return days >= -14 && days < 8 ? 'easter' : null;
+}
+
+const PASTEL = ['#ffb3c6', '#ffe27a', '#a8dc9a', '#9fd3f0', '#d7b8f3'];
+// Osterei (bunt, mit Streifen)
+export function easterEgg(c, scale = 1) {
+  const g = new THREE.Group();
+  const e = sphere(0.16, c, 12, 10); e.scale.set(1, 1.3, 1); at(e, 0, 0.2, 0); g.add(e);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.025, 6, 16), new THREE.MeshStandardMaterial({ color: '#ffffff' }));
+  band.rotation.x = Math.PI / 2; at(band, 0, 0.22, 0); g.add(band);
+  g.scale.setScalar(scale);
+  return g;
+}
+// Osterstrauch: Zweige mit bunten Eiern
+export function easterTree(scale = 1) {
+  const g = new THREE.Group();
+  g.add(at(cyl(0.35, 0.28, 0.5, '#c98b4a', 12), 0, 0.25, 0));
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9, br = cyl(0.03, 0.04, 1.8, '#8a5a3a', 5); br.rotation.z = Math.cos(a) * 0.4; br.rotation.x = Math.sin(a) * 0.4;
+    at(br, Math.sin(br.rotation.z) * -0.4, 1.3, Math.sin(br.rotation.x) * 0.4); g.add(br);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.1, r = 0.3 + (i % 3) * 0.12;
+    const egg = easterEgg(PASTEL[i % PASTEL.length], 0.8); at(egg, Math.cos(a) * r, 1.0 + (i % 4) * 0.35, Math.sin(a) * r); g.add(egg);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+export function eggGarland(x0, x1, y, z) {
+  const g = new THREE.Group();
+  const n = Math.round((x1 - x0) / 1.1);
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + (x1 - x0) * i / n, sag = Math.sin((i % 6) / 6 * Math.PI) * 0.25;
+    const egg = easterEgg(PASTEL[i % PASTEL.length], 0.7); at(egg, x, y - sag - 0.2, z); g.add(egg);
+  }
+  return g;
+}
+
+// Ostereier suchen im Café: fünf versteckte Eier, jeden Tag neu. Alle gefunden = 1 Münze.
+export const EGG_SPOTS = [[-8.6, 0, 5.6], [8.4, 0, -1.6], [-2.2, 0, 6.6], [5.2, 0, 6.4], [-8.4, 0, -1.2]];
+export function eggHunt(p) {
+  const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  if (!p.eggHunt || p.eggHunt.day !== day) p.eggHunt = { day, found: [] };
+  return p.eggHunt;
 }
 
 const BALLS = ['#e8463c', '#ffd23f', '#3c8ce8', '#ffffff', '#e85aa8'];
