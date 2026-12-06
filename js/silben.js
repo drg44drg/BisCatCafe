@@ -125,6 +125,7 @@ function sylLatin(word, lang) {
         if (sa && sb) break;               // Hiatus: zwei starke Vokale
       }
       else if ('éèêëï'.includes(low[j]) && !'éèêë'.includes(low[j - 1])) break;   // bou|ée, po|ème, na|ïf
+      else if (low[j - 2] === 'o' && low[j - 1] === 'u' && 'aeo'.includes(low[j]) && j + 1 < low.length) break;   // jou|er, chou|et|te, jou|ant
       j++;
     }
     nuclei.push([i, j]);
