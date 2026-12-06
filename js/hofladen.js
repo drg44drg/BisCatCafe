@@ -3,6 +3,7 @@
 // Bäuerin den Rest. Nichts kann schiefgehen.
 import { sfx, say, sayQueue } from './audio.js';
 import { t, wordEl } from './i18n.js';
+import { wallet, spend } from './haushalt.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -42,10 +43,10 @@ export function openFarmShop(app, onBought) {
   onTap(pay, () => {
     if (!bag.length) return;
     const sum = bag.reduce((a, w) => a + w.price, 0);
-    const paid = Math.min(sum, p.coins);
+    const paid = Math.min(sum, wallet(p));
     // Münzen mitzählen (Lernen: bleibt gesprochen)
     for (let i = 1; i <= paid; i++) sayQueue(String(i));
-    p.coins -= paid; ui.setCoins(p.coins);
+    spend(app, paid);
     p.pantry = p.pantry || {};
     bag.forEach(w => { p.pantry[w.id] = Math.min(9, (p.pantry[w.id] || 0) + 1); });
     app.saveProfile();

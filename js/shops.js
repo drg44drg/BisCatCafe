@@ -6,6 +6,7 @@ import { GROCERY, CATSHOP, COLLAR_COLORS, CAT_NAMES } from './data.js';
 import { t, wordEl, coinsText, fill, has } from './i18n.js';
 import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { pick, answerChoices } from './toy.js';
+import { wallet, houseCash, spend } from './haushalt.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -42,7 +43,7 @@ export function openCheckout(ui, app, list, onDone) {
   keeper.appendChild(keeperSay);
   const talk = (key, extra = '', quiet = false) => { keeperSay.innerHTML = ''; keeperSay.appendChild(wordEl(key, { cls: 'small' })); (quiet ? chatQ : sayQueue)(t(key) + extra); };
   const total = list.reduce((a, o) => a + o.qty, 0);
-  const own = p.coins;
+  const own = wallet(p);
   box.appendChild(keeper);
   // die Ware auf dem Band
   const belt = h('div', 'belt');
@@ -84,7 +85,7 @@ export function openCheckout(ui, app, list, onDone) {
     if (own === 0) { setTimeout(gift, 2500); return; }
     // alle eigenen Münzen liegen im Portemonnaie; das Kind tippt so viele an, wie es braucht
     for (let i = 0; i < Math.min(own, 20); i++) {
-      const c = h('button', 'coin', '★');
+      const c = h('button', i < houseCash(p) ? 'coin house' : 'coin', '★');
       onTap(c, () => {
         if (c.classList.contains('got') || finished) return;
         if (paid >= total) { sfx.boing(); talk('mk.coinsok', '', true); return; }
@@ -105,8 +106,7 @@ export function openCheckout(ui, app, list, onDone) {
     function finish() {
       if (finished) return;
       finished = true;
-      p.coins -= Math.min(paid, total);
-      ui.setCoins(p.coins);
+      spend(app, Math.min(paid, total));
       p.shopping = null;
       // Der Vorrat ist erst voll, wenn der Korb in der Café-Küche ausgepackt ist.
       p.basket = 1 + Math.floor(Math.random() * 3);

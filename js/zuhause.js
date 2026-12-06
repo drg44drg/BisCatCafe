@@ -16,6 +16,7 @@ import { openMusic } from './musik.js';
 import { openReading } from './leseecke.js';
 import { openTracing } from './nachfahren.js';
 import { ensurePlan, planButton, planDone, openPlan } from './tagesplan.js';
+import { openHouseMoney, openPiggy, houseToday } from './haushalt.js';
 import { FIGURES } from './data.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -181,6 +182,25 @@ export class Zuhause extends SportHall {
     pb.add(at(rbox(0.85, 0.7, 0.07, '#2f5f3a', 0.04), 0, 1.25, 0));
     const pbIcon = iconSprite('🐝', 0.45); at(pbIcon, 0, 1.28, 0.12); pb.add(pbIcon);
     pb.traverse(o => { if (o.isMesh || o.isSprite) o.userData.open = 'plan'; });
+    // Geldbeutel mit dem Haushaltsgeld hängt an der Garderobe
+    const purse = iconSprite('👛', 0.5); at(purse, HOME.x0 + 2.4, 1.0, -1.05); purse.userData.open = 'house'; s.add(purse);
+    // Kommode mit Sparschwein und Spendendose im Flur
+    const kom = new THREE.Group(); at(kom, HOME.x0 + 5.6, 0, -1.22); s.add(kom);
+    kom.add(at(rbox(1.1, 0.75, 0.4, '#e9d2b0', 0.05), 0, 0.375, 0));
+    const pig = new THREE.Group(); at(pig, -0.25, 0.75, 0); kom.add(pig);
+    pig.add(at(sphere(0.2, '#ff9fb8', 12, 10), 0, 0.18, 0)); pig.add(at(sphere(0.08, '#ff86a4', 8, 6), 0.2, 0.2, 0));
+    for (const [dx, dz] of [[-0.1, -0.08], [0.1, -0.08], [-0.1, 0.08], [0.1, 0.08]]) pig.add(at(cyl(0.035, 0.035, 0.1, '#ff86a4', 6), dx, 0.04, dz));
+    this.pig = pig;
+    kom.add(at(rbox(0.3, 0.3, 0.24, '#ffffff', 0.04), 0.3, 0.9, 0));
+    const heart = iconSprite('💝', 0.28); at(heart, 0.3, 0.92, 0.14); kom.add(heart);
+    kom.traverse(o => { if (o.isMesh || o.isSprite) o.userData.open = 'piggy'; });
+    this.grid.blockRect(HOME.x0 + 5.0, -1.5, HOME.x0 + 6.2, -1.0, 0.05);
+    this.growPig();
+  }
+
+  // Das Sparschwein wird mit jeder gesparten Münze ein bisschen dicker
+  growPig() {
+    if (this.pig) this.pig.scale.setScalar(1 + Math.min(0.8, (this.app.profile?.piggy || 0) * 0.03));
   }
 
   // alles, was fn() zur Szene hinzufügt, wird gemeinsam wie der Punkt (ax, az) verschoben
@@ -348,7 +368,7 @@ export class Zuhause extends SportHall {
     // wer mitgekommen ist, ist wieder zu Hause
     if (this.party.removeGuest()) { this.app.profile.companion = null; this.app.saveProfile(); this.app.hudName?.(); }
     this.makeHousehold();
-    this.homeLabels();
+    this.homeLabels(); this.growPig();
   }
 
   // Schilder über den Zimmern (Baby nur, wenn eins in der Familie ist)
@@ -360,7 +380,7 @@ export class Zuhause extends SportHall {
       ['🛁', 'ho.bath', TUB.x, 2.0, TUB.z, 'bath'], ['🥣', 'ho.kitchen', ...xyz(2.5, 1.6, -3.4), 'kitchen'],
       ['🌙', 'ho.bed', BED.x + 0.9, 2.3, BED.z - 0.4, 'bed'], ['🍽️', 'ho.table', TABLE.x, 2.0, TABLE.z, 'table'],
       ['🧱', 'ho.blocks', TOWER.x, 2.9, TOWER.z - 0.4, 'blocks'], ['🃏', 'ho.memory', ...xyz(8.0, 1.1, 5.7), 'memory'],
-      ['🐝', 'plan.show', HOME.x0 + 1.6, 2.2, 1.15, '@plan'], ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'], ['✏️', 'ho.trace', DESK.x - 1.3, 1.1, DESK.z + 0.6, '@trace'],
+      ['🐝', 'plan.show', HOME.x0 + 1.6, 2.2, 1.15, '@plan'], ['👛', 'hh.title', HOME.x0 + 2.6, 1.5, -1.2, '@house'], ['🐷', 'hh.piggy', HOME.x0 + 5.9, 1.0, -0.9, '@piggy'], ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'], ['✏️', 'ho.trace', DESK.x - 1.3, 1.1, DESK.z + 0.6, '@trace'],
     ];
     if (this.babies.length) list.push(['👶', 'ho.baby', CRIB.x, 2.0, CRIB.z, 'baby']);
     for (const [icon, key, x, y, z, what] of list) {
@@ -429,6 +449,13 @@ export class Zuhause extends SportHall {
   openThing(what) {
     if (this.game) this.endGame(true);
     sfx.tap();
+    if (what === 'house' || what === 'piggy') {
+      return this.walk(HOME.x0 + (what === 'house' ? 2.4 : 5.5), -0.4, () => {
+        this.party.leader.faceTowards(HOME.x0 + (what === 'house' ? 2.4 : 5.5), -1.3);
+        if (what === 'house') openHouseMoney(this.app);
+        else openPiggy(this.app, () => this.growPig());
+      });
+    }
     if (what === 'plan') {
       return this.walk(HOME.x0 + 2.0, 0.7, () => { this.party.leader.faceTowards(HOME.x0 + 0.9, 1.15); openPlan(this.app); });
     }
@@ -712,6 +739,7 @@ export class Zuhause extends SportHall {
       // neuer Tag: neuer Tagesplan, neue Katzen im Café
       const p = app.profile;
       p.plan = null; p.days = (p.days || 0) + 1;
+      p.house = null;   // neuer Spieltag: neues Haushaltsgeld, neuer Spar-Auftrag
       ensurePlan(app); planButton(app);
       app.todayCats = null;
       app.saveProfile();

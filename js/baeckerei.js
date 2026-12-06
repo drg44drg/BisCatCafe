@@ -7,6 +7,7 @@ import { staffPerson } from './familie.js';
 import { sfx, say, sayQueue, chat } from './audio.js';
 import { t, raw } from './i18n.js';
 import { SportHall } from './sport.js';
+import { wallet, spend } from './haushalt.js';
 
 const ease = (k) => k * k * (3 - 2 * k);
 export const BAKES = [
@@ -170,8 +171,7 @@ export class Baeckerei extends SportHall {
     const app = this.app, p = app.profile;
     const price = BAKES.find(b => b.id === g.want.id).price;
     // bezahlen: Münzen zählen; fehlt etwas, schenkt die Bäckerin den Rest
-    const pay = Math.min(price, p.coins);
-    p.coins -= pay; app.ui.setCoins(p.coins);
+    const pay = spend(app, Math.min(price, wallet(p)));
     p.pantry = p.pantry || {}; const key = g.want.id + (g.want.gf ? '_gf' : ''); p.pantry[key] = Math.min(9, (p.pantry[key] || 0) + 1);
     app.saveProfile();
     let k = 0;
