@@ -2,7 +2,7 @@
 // dort in den Zug umsteigen. Unterwegs: Bäume, Kühe, ein Fluss mit Brücke, ein Storch im Nest.
 // Man muss nichts tun, nur schauen (ca. 20 Sekunden). Mit ⏩ geht es schneller.
 import * as THREE from './vendor/three.module.min.js';
-import { rbox, cyl, sphere, at, rand, pick, signTexture, disposeOwned } from './toy.js';
+import { rbox, cyl, sphere, mat, at, rand, pick, signTexture, disposeOwned } from './toy.js';
 import { sfx, chat, say } from './audio.js';
 import { t, wordEl } from './i18n.js';
 import { Person } from './people.js';
@@ -11,43 +11,95 @@ import { familyPeople, makePerson, randomColors } from './familie.js';
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
 
-export function makeBus() {
+// Glasscheibe mit leichtem Glanzstreifen: man sieht hindurch auf die Fahrgäste
+const glassMat = new THREE.MeshStandardMaterial({ color: '#cfefff', transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false });
+const glareMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.32, depthWrite: false });
+function pane(g, x, y, z, w, hgt) {
+  g.add(at(new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), glassMat), x, y, z));
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(0.12, hgt * 0.95), glareMat); s.rotation.z = -0.4; at(s, x + w * 0.15, y, z + 0.01); g.add(s);
+}
+function wheel(g, x, z, r, w) {
+  const tire = cyl(r, r, w, '#2b2b33', 18); tire.rotation.x = Math.PI / 2; at(tire, x, r, z); g.add(tire);
+  const rim = cyl(r * 0.5, r * 0.5, w + 0.02, '#d0d5dc', 14); rim.rotation.x = Math.PI / 2; at(rim, x, r, z); g.add(rim);
+}
+function lamp(g, x, y, z) { g.add(at(sphere(0.16, mat('#fff7cf', { emissive: '#ffe9a0', emissiveIntensity: 0.5 }), 10, 8), x, y, z)); }
+
+// Bus (Überarbeitung Paket 3): Glasfenster, Sitze, Fahrerin, Zielanzeige mit Bild, Felgen.
+// Maße und Sitzplätze wie vorher (Fahrgäste sitzen bei z 0.3 und -0.45, Brüstung bis 1.35).
+export function makeBus(dest = '🚌') {
   const g = new THREE.Group();
-  // offener Aufbau (unten, Dach, Fensterstreben), damit man die Fahrgäste durch die Fenster sieht
-  // Brüstung niedrig (bis 1.35), damit man Köpfe und Oberkörper der Fahrgäste sieht
-  g.add(at(rbox(6.0, 0.85, 2.3, '#ffc93c', 0.25), 0, 0.93, 0));
-  g.add(at(rbox(6.0, 0.4, 2.3, '#ffc93c', 0.2), 0, 2.75, 0));
-  for (const x of [-2.9, -1.72, -0.67, 0.38, 1.43, 2.9]) g.add(at(rbox(0.2, 1.2, 2.3, '#ffc93c', 0.04), x, 1.95, 0));
-  g.add(at(rbox(6.05, 0.3, 2.35, '#3c8ce8', 0.1), 0, 0.75, 0));
-  for (let i = 0; i < 5; i++) g.add(at(rbox(0.9, 0.8, 0.05, '#9fd3f0', 0.05, { transparent: true, opacity: 0.3 }), -2.2 + i * 1.05, 2.05, 1.16));
-  g.add(at(rbox(0.05, 1.0, 1.9, '#9fd3f0', 0.05), 3.01, 2.0, 0));
-  g.add(at(rbox(0.7, 1.5, 0.05, '#6b7a8a', 0.03), 2.4, 1.35, 1.17));
-  for (const x of [-1.9, 1.9]) for (const z of [-1.1, 1.1]) { const w = cyl(0.45, 0.45, 0.3, '#2b2b33', 16); w.rotation.x = Math.PI / 2; at(w, x, 0.45, z); g.add(w); }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.4), new THREE.MeshBasicMaterial({ map: signTexture('🚌 1', { bg: '#2b2b33', fg: '#ffd23f' }), transparent: true }));
-  sign.rotation.y = Math.PI / 2; at(sign, 3.03, 2.5, 0); g.add(sign);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const Y = '#ffc93c';
+  g.add(at(rbox(6.0, 0.85, 2.3, Y, 0.25), 0, 0.93, 0));                 // unten
+  g.add(at(rbox(6.0, 0.4, 2.3, Y, 0.2), 0, 2.75, 0));                   // Dach
+  g.add(at(rbox(5.4, 0.22, 1.8, '#ffffff', 0.08), -0.2, 3.05, 0));      // Dachaufbau
+  g.add(at(rbox(6.05, 0.3, 2.35, '#3c8ce8', 0.1), 0, 0.75, 0));         // Streifen
+  g.add(at(rbox(5.8, 1.25, 0.05, '#fff3d6', 0.02), 0, 1.95, -1.1));    // Innenwand hinten
+  for (const x of [-2.3, -1.1, 0.1, 1.3]) g.add(at(rbox(0.75, 0.85, 0.16, '#3c8ce8', 0.08), x, 1.75, -0.85));   // Sitzlehnen
+  for (const x of [-2.9, -1.72, -0.67, 0.38, 1.43, 2.9]) g.add(at(rbox(0.16, 1.2, 2.3, Y, 0.04), x, 1.95, 0));
+  for (const [x, w] of [[-2.3, 1.0], [-1.2, 0.9], [-0.15, 0.9], [0.9, 0.9]]) pane(g, x, 1.95, 1.16, w, 1.1);
+  // Front: Windschutzscheibe, Scheinwerfer, Spiegel
+  g.add(at(rbox(0.05, 1.0, 1.9, '#cfefff', 0.05, { transparent: true, opacity: 0.4 }), 3.01, 2.0, 0));
+  for (const z of [-0.75, 0.75]) lamp(g, 3.02, 0.95, z);
+  g.add(at(rbox(0.08, 0.35, 0.08, '#2b2b33', 0.03), 3.15, 2.3, 1.25));
+  // Tür mit Glas vorne
+  g.add(at(rbox(0.8, 1.6, 0.05, '#5d6a78', 0.03), 2.15, 1.35, 1.17));
+  for (const dx of [-0.19, 0.19]) g.add(at(rbox(0.32, 1.3, 0.04, '#cfefff', 0.03, { transparent: true, opacity: 0.45 }), 2.15 + dx, 1.45, 1.2));
+  // Fahrerin mit Lenkrad
+  const drv = new Person({ look: pick(['woman', 'man']), age: 'adult', colors: randomColors() });
+  drv.setPose('sit'); drv.sitHeight = 1.05; drv.update?.(0.016, 0);
+  drv.group.position.set(2.45, 0.05, -0.45); drv.group.rotation.y = Math.PI / 2; g.add(drv.group);
+  const wh = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 6, 16), mat('#2b2b33')); wh.rotation.y = Math.PI / 2; wh.rotation.x = 0.5; at(wh, 2.8, 1.75, -0.45); g.add(wh);
+  // Zielanzeige mit Bild (vorne und an der Seite)
+  const disp = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.4), new THREE.MeshBasicMaterial({ map: signTexture(dest + ' 1', { bg: '#2b2b33', fg: '#ffb020' }), transparent: true }));
+  disp.rotation.y = Math.PI / 2; at(disp, 3.03, 2.6, 0); g.add(disp);
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.32), new THREE.MeshBasicMaterial({ map: signTexture(dest + ' 1', { bg: '#2b2b33', fg: '#ffb020' }), transparent: true }));
+  at(side, -0.6, 2.75, 1.16); g.add(side);
+  for (const x of [-1.9, 1.9]) for (const z of [-1.1, 1.1]) wheel(g, x, z, 0.45, 0.3);
+  g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+  g.userData.driver = drv;
   return g;
 }
 
+// Zug (Überarbeitung Paket 3): Lok mit Lokführer, Wagen mit Glas, Sitzlehnen, Gepäckablage und Koffern.
+// Wagen bei x 0 und x -5.2, Lok bei x 5; Fahrgäste sitzen wie vorher bei z 0.3 und -0.45.
 export function makeTrain() {
   const g = new THREE.Group();
-  const car = (x, col, loco) => {
-    const L = loco ? 4.2 : 5.0;
-    if (loco) g.add(at(rbox(L, 2.2, 2.2, col, 0.2), x, 1.6, 0));
-    else {
-      // Wagen offen gebaut: unten, Dach, Streben – die Fahrgäste schauen aus dem Fenster
-      // Brüstung niedrig (bis 1.2): durchs Fenster sieht man die Leute, nicht nur die Füße
-      g.add(at(rbox(L, 0.7, 2.2, col, 0.15), x, 0.85, 0));
-      g.add(at(rbox(L, 0.4, 2.2, col, 0.15), x, 2.8, 0));
-      for (let i = 0; i <= 4; i++) g.add(at(rbox(0.2, 1.4, 2.2, col, 0.03), x - L / 2 + 0.1 + i * (L - 0.2) / 4, 1.9, 0));
-    }
-    g.add(at(rbox(L, 0.2, 2.25, '#ffffff', 0.05), x, loco ? 2.3 : 2.65, 0));
-    if (!loco) for (let i = 0; i < 4; i++) g.add(at(rbox(0.8, 1.0, 0.05, '#9fd3f0', 0.04, { transparent: true, opacity: 0.25 }), x - 1.8 + i * 1.2, 1.85, 1.11));
-    else { g.add(at(rbox(0.05, 0.9, 1.6, '#9fd3f0', 0.04), x + 2.11, 2.0, 0)); g.add(at(sphere(0.18, '#fff7cf', 8, 6), x + 2.12, 1.0, 0.6)); }
-    for (const dx of [-1.5, 1.5]) for (const z of [-0.9, 0.9]) { const w = cyl(0.35, 0.35, 0.2, '#3b3b42', 12); w.rotation.x = Math.PI / 2; at(w, x + dx, 0.4, z); g.add(w); }
+  const col = '#e8463c';
+  // Lok: hinten Maschinenraum, vorne offenes Führerhaus mit Glas, damit man den Lokführer sieht
+  g.add(at(rbox(4.2, 1.2, 2.2, col, 0.25), 5.0, 1.1, 0));
+  g.add(at(rbox(2.4, 1.1, 2.2, col, 0.2), 4.1, 2.2, 0));
+  g.add(at(rbox(1.9, 0.25, 2.25, col, 0.1), 6.15, 2.75, 0));
+  for (const x of [5.3, 7.0]) g.add(at(rbox(0.14, 1.0, 2.2, col, 0.03), x, 2.2, 0));
+  g.add(at(rbox(4.25, 0.18, 2.25, '#ffffff', 0.05), 5.0, 1.55, 0));
+  g.add(at(rbox(0.05, 0.85, 1.9, '#cfefff', 0.04, { transparent: true, opacity: 0.35 }), 7.08, 2.2, 0));
+  pane(g, 6.15, 2.2, 1.11, 1.5, 0.85);
+  const drv = new Person({ look: pick(['man', 'woman']), age: 'adult', colors: randomColors() });
+  drv.setPose('sit'); drv.sitHeight = 1.25; drv.update?.(0.016, 0);
+  drv.group.position.set(6.2, 0.05, 0.1); drv.group.rotation.y = 0.9; g.add(drv.group);
+  g.add(at(rbox(1.6, 0.1, 0.06, '#2b2b33', 0.02), 4.1, 3.0, 0));
+  for (const dx of [-0.6, 0.6]) g.add(at(rbox(0.06, 0.3, 0.06, '#2b2b33', 0.02), 4.1 + dx, 2.85, 0));
+  for (const z of [-0.65, 0.65]) lamp(g, 7.12, 0.95, z);
+  for (const dx of [-1.3, 1.3]) for (const z of [-0.9, 0.9]) wheel(g, 5.0 + dx, z, 0.38, 0.2);
+  // Wagen
+  const car = (x) => {
+    const L = 5.0;
+    g.add(at(rbox(L, 0.7, 2.2, col, 0.15), x, 0.85, 0));
+    g.add(at(rbox(L, 0.4, 2.2, col, 0.15), x, 2.8, 0));
+    g.add(at(rbox(L, 0.16, 2.25, '#ffffff', 0.05), x, 1.25, 0));
+    g.add(at(rbox(L - 0.2, 1.4, 0.05, '#f1e6cf', 0.02), x, 1.9, -1.05));     // Innenwand
+    for (let i = 0; i < 4; i++) g.add(at(rbox(0.7, 0.8, 0.16, '#2f8f6a', 0.08), x - 1.8 + i * 1.2, 1.65, -0.8));   // Sitzlehnen
+    g.add(at(rbox(L - 0.4, 0.06, 0.45, '#9aa0a6', 0.02), x, 2.45, -0.8));   // Gepäckablage
+    g.add(at(rbox(0.55, 0.3, 0.38, pick(['#3c8ce8', '#e85a8a', '#ffd23f', '#45b860']), 0.06), x - 1.2, 2.63, -0.8));
+    g.add(at(rbox(0.45, 0.26, 0.38, pick(['#9a7ec8', '#ff8f3c', '#3c8ce8']), 0.06), x + 1.1, 2.61, -0.8));
+    for (let i = 0; i <= 4; i++) g.add(at(rbox(0.18, 1.4, 2.2, col, 0.03), x - L / 2 + 0.1 + i * (L - 0.2) / 4, 1.9, 0));
+    for (let i = 0; i < 4; i++) pane(g, x - 1.8 + i * 1.2, 1.9, 1.11, 0.95, 1.15);
+    g.add(at(rbox(L - 0.6, 0.22, 1.8, '#3b3b42', 0.04), x, 0.45, 0));
+    for (const dx of [-1.5, 1.5]) for (const z of [-0.9, 0.9]) wheel(g, x + dx, z, 0.35, 0.2);
   };
-  car(5.0, '#e8463c', true); car(0, '#e8463c'); car(-5.2, '#e8463c');
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  car(0); car(-5.2);
+  g.add(at(rbox(0.3, 0.2, 0.2, '#3b3b42', 0.04), 2.65, 0.6, 0));    // Kupplungen
+  g.add(at(rbox(0.3, 0.2, 0.2, '#3b3b42', 0.04), -2.6, 0.6, 0));
+  g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
   return g;
 }
 
