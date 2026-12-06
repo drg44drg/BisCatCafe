@@ -963,3 +963,18 @@ body:has(.pg-bar) .help-btn { display: none; }
   .cook-pot { font-size: 64px; }
   .cook-task, .cook-now { font-size: 16px; margin: 2px 0; }
 }
+/* Haushaltsgeld, Sparschwein, Spendendose */
+.house-panel { padding: 16px 18px; background: #fff6e6; border: 6px solid #ff9fb8; width: min(560px, 94vw); box-sizing: border-box; text-align: center; max-height: 100%; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.house-coins { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 44px; background: #f3e2c4; border-radius: 18px; padding: 8px 12px; }
+.house-coin { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; color: #2f7a3a; background: radial-gradient(circle at 35% 30%, #eaffd8, #9fdc7a 50%, #5fae4a); box-shadow: 0 3px 0 #3f8a34; }
+.house-coin.own { color: #b07800; background: radial-gradient(circle at 35% 30%, #fff4b0, #ffd23f 45%, #e0a800); box-shadow: 0 3px 0 #b98a00; }
+.house-coin.drop { animation: hop .5s; }
+.house-msg, .house-task { font-size: 20px; font-weight: 800; }
+.house-pots { display: flex; gap: 16px; justify-content: center; }
+.house-pot { border: 4px solid #ff9fb8; border-radius: 20px; background: #fff; padding: 10px 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 120px; }
+.house-pot.give { border-color: #e8463c; }
+.house-pot.hop { animation: hop .4s; }
+.house-pic { font-size: 56px; }
+.house-count { font-size: 22px; font-weight: 900; color: #c94a7a; }
+.house-hint { opacity: .8; }
+.coin.house { color: #2f7a3a; background: radial-gradient(circle at 35% 30%, #eaffd8, #9fdc7a 50%, #5fae4a); box-shadow: 0 6px 0 #3f8a34; }

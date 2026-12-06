@@ -9,6 +9,7 @@ import { t, wordEl, coinsText } from './i18n.js';
 import { ShopRoom } from './markt.js';
 import { planDone } from './tagesplan.js';
 import { festNow } from './feste.js';
+import { wallet, houseCash, spend } from './haushalt.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -275,7 +276,7 @@ export class Marktplatz extends ShopRoom {
     const app = this.app, ui = app.ui, p = app.profile;
     const prices = bag.map(id => WARES[id].price);
     const total = prices.reduce((a, b) => a + b, 0);
-    const own = p.coins;
+    const own = wallet(p);
     const box = h('div', 'panel shop checkout');
     const keeper = h('div', 'keeper', '<span class="keeper-face">🧑‍🌾</span>');
     const keeperSay = h('div', 'keeper-say'); keeper.appendChild(keeperSay);
@@ -292,7 +293,7 @@ export class Marktplatz extends ShopRoom {
       talk('shop.costs', ` ${coinsText(total)}. ${own > 0 ? t('mk.pick') : ''}`);
       if (own === 0) { setTimeout(gift, 2500); return; }
       for (let i = 0; i < Math.min(own, 20); i++) {
-        const c = h('button', 'coin', '★');
+        const c = h('button', i < houseCash(p) ? 'coin house' : 'coin', '★');
         onTap(c, () => {
           if (c.classList.contains('got') || finished) return;
           if (paid >= total) { sfx.boing(); talk('mk.coinsok', '', true); return; }
@@ -312,7 +313,7 @@ export class Marktplatz extends ShopRoom {
     const finish = () => {
       if (finished) return;
       finished = true;
-      p.coins -= Math.min(paid, total); ui.setCoins(p.coins);
+      spend(app, Math.min(paid, total));
       p.pantry = p.pantry || {};
       bag.forEach(id => { p.pantry[id] = Math.min(9, (p.pantry[id] || 0) + 1); });
       let ticked = false;
