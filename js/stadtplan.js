@@ -25,13 +25,16 @@ export const PLACES = [
   { id: 'school', icon: '🏫', key: 'street.school', color: '#f2c9a0' },
   { lot: 'park', icon: '🌳', key: 'street.park', color: '#cfeec0' },
   { lot: 'dogschool', icon: '🐕', key: 'street.dogschool', color: '#ffe7c2' },
+  { lot: 'vet', icon: '🩺', key: 'street.vet', color: '#d6eee6' },
+  { lot: 'bakery', icon: '🥨', key: 'street.bakery', color: '#f6e3c4' },
+  { lot: 'patisserie', icon: '🧁', key: 'street.patisserie', color: '#f3e4f0' },
   { id: 'farm', icon: '🚜', key: 'fm.name', color: '#e8f4c8' },
 ];
 
 // Wo man welche Tagesplan-Aufgabe erledigen kann (für das Bienchen auf dem Plan)
 const TASK_PLACES = {
   sport: ['gym', 'climb', 'playground'], walk: ['street', 'park'], music: ['school', 'home'], pet: ['cafe'], cuddle: ['cafe'], feed: ['cafe', 'home'],
-  serve: ['cafe'], shop: ['market', 'marketplace'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], farm: ['farm'], site: ['site', 'lot_marketplace', 'lot_icecream', 'lot_dogschool'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'], trace: ['home'],
+  serve: ['cafe'], shop: ['market', 'marketplace', 'bakery', 'patisserie'], school: ['school'], read: ['cafe', 'home'], paint: ['school'], farm: ['farm'], site: ['site', 'lot_marketplace', 'lot_icecream', 'lot_dogschool', 'lot_vet', 'lot_bakery', 'lot_patisserie'], vet: ['vet'], groom: ['groom'], bathe: ['home'], table: ['home'], play: ['home'], trace: ['home'],
 };
 
 export function markVisited(app, id) {

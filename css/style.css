@@ -852,3 +852,11 @@ body:has(.pg-bar) .help-btn { display: none; }
 .ds-lic-title { font-size: 30px; font-weight: 900; }
 .ds-lic-name { font-size: 26px; font-weight: 800; color: #e85a8a; }
 .ds-lic-date { color: #8a7a6a; }
+
+/* ---------- Bäckerei / Patisserie ---------- */
+.gf-badge { display: inline-block; background: #2fa84f; color: #fff; font-weight: 900; font-size: 13px; line-height: 1; padding: 3px 5px; border-radius: 6px; vertical-align: middle; margin-left: 2px; }
+.sp-btn.sp-hold .gf-badge { position: absolute; bottom: -4px; right: -6px; font-size: 12px; }
+.sp-btn.sp-hold { position: relative; }
+.pt-price { position: absolute; bottom: -4px; right: -4px; background: #ffd23f; border-radius: 50%; width: 22px; height: 22px; font-size: 13px; line-height: 22px; font-weight: 900; }
+.pt-dots { display: flex; gap: 5px; margin-top: 4px; }
+.pt-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px dashed #c4a8e8; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; color: #7a5ea8; }

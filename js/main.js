@@ -20,6 +20,9 @@ import { Park } from './park.js';
 import { Fahrt } from './fahrt.js';
 import { Bauernhof } from './bauernhof.js';
 import { Hundeschule } from './hundeschule.js';
+import { Katzenarzt } from './katzenarzt.js';
+import { Baeckerei } from './baeckerei.js';
+import { Patisserie } from './patisserie.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -263,6 +266,10 @@ function startGame(p) {
   if (!app.scenes.ride) app.scenes.ride = new Fahrt(app);
   if (!app.scenes.farm) app.scenes.farm = new Bauernhof(app);
   if (!app.scenes.dogschool) app.scenes.dogschool = new Hundeschule(app);
+  if (!app.scenes.vet) app.scenes.vet = new Katzenarzt(app);
+  if (!app.scenes.bakery) app.scenes.bakery = new Baeckerei(app);
+  if (!app.scenes.patisserie) app.scenes.patisserie = new Patisserie(app);
+  for (const id of ['vet', 'bakery', 'patisserie']) if (!app.scenes['lot_' + id]) app.scenes['lot_' + id] = new Baustelle(app, id);
   if (!app.scenes.lot_dogschool) app.scenes.lot_dogschool = new Baustelle(app, 'dogschool');
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);
@@ -294,7 +301,7 @@ function enterScene(name, from) {
   markVisited(app, name);
   helpButton(app);
   // Münzen nur dort zeigen, wo man sie braucht (Café, Läden); sonst stehen sie im Rädchen-Menü
-  document.getElementById('coins').classList.toggle('away', !['cafe', 'market', 'catshop', 'fashion', 'marketplace', 'icecream'].includes(name));
+  document.getElementById('coins').classList.toggle('away', !['cafe', 'market', 'catshop', 'fashion', 'marketplace', 'icecream', 'bakery', 'patisserie'].includes(name));
   // Katzen an der Leine kommen überallhin mit, nur im Café sind sie wieder frei
   if (name !== 'cafe' && name !== 'ride' && app.leash?.length) { app.leashObj = new Leash(app.current.scene, app); planDone(app, 'walk'); }
   resize();

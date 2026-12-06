@@ -11,6 +11,9 @@ export const LOTS = {
   icecream: { x: -60, max: 5, icon: '🍦', key: 'street.icecream', color: '#fde2ec' },
   park: { x: 40, max: 12, icon: '🌳', key: 'street.park', color: '#cfeec0' },
   dogschool: { x: 50, max: 6, icon: '🐕', key: 'street.dogschool', color: '#ffe7c2' },
+  vet: { x: 60, max: 5, icon: '🩺', key: 'street.vet', color: '#d6eee6' },
+  bakery: { x: 70, max: 5, icon: '🥨', key: 'street.bakery', color: '#f6e3c4' },
+  patisserie: { x: 80, max: 5, icon: '🧁', key: 'street.patisserie', color: '#f3e4f0' },
 };
 
 export function lotCount(p, id) { return id === 'park' ? (p?.site || 0) : (p?.builds?.[id] || 0); }
@@ -73,6 +76,17 @@ function marketSteps(g) {
   ];
 }
 
+// kleines Haus in fünf Schritten (Katzenarzt, Bäckerei, Patisserie): Boden, Wände, Fenster, Dach, Schild
+function houseSteps(g, wall, roofCol, icon) {
+  return [
+    () => g.add(at(rbox(3.4, 0.2, 2.6, '#e6ddd0', 0.04), 0, 0.1, -0.8)),
+    () => { g.add(at(rbox(3.2, 1.8, 0.15, wall, 0.04), 0, 1.1, -2.0)); for (const dx of [-1.55, 1.55]) g.add(at(rbox(0.15, 1.8, 2.4, wall, 0.04), dx, 1.1, -0.8)); },
+    () => { g.add(at(rbox(3.2, 1.8, 0.15, wall, 0.04), 0, 1.1, 0.4)); for (const dx of [-0.9, 0.9]) g.add(at(rbox(0.8, 0.8, 0.06, '#9fd3f0', 0.03), dx, 1.3, 0.5)); g.add(at(rbox(0.6, 1.2, 0.06, '#8a5a3a', 0.03), 0, 0.8, 0.5)); },
+    () => { const r = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.2, 4), new THREE.MeshStandardMaterial({ color: roofCol })); r.rotation.y = Math.PI / 4; r.scale.z = 0.75; at(r, 0, 2.6, -0.8); g.add(r); },
+    () => { const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshBasicMaterial({ map: signTexture(icon, { bg: '#ffffff', fg: '#333', w: 128, h: 128 }) })); at(sg, 0, 2.25, 0.5); g.add(sg); },
+  ];
+}
+
 function dogSteps(g) {
   const hurdle = (x, z) => { for (const dx of [-0.4, 0.4]) g.add(at(cyl(0.04, 0.04, 0.6, '#ffffff', 6), x + dx, 0.3, z)); g.add(at(rbox(0.8, 0.06, 0.06, '#e8463c', 0.02), x, 0.45, z)); };
   return [
@@ -94,7 +108,8 @@ export function buildLotPreview(id, n) {
   at(board, 0, 1.75, -2.3); g.add(board);
   for (const dx of [-1.2, 1.2]) g.add(at(cyl(0.05, 0.05, 1.6, '#8a5a3a', 6), dx, 0.8, -2.35));
   for (let i = 0; i < L.max; i++) g.add(at(sphere(0.09, i < n ? '#45b860' : '#d8d2c4', 8, 6), -(L.max - 1) * 0.14 + i * 0.28, 1.3, -2.28));
-  const steps = id === 'marketplace' ? marketSteps(g) : id === 'icecream' ? iceSteps(g) : dogSteps(g);
+  const steps = id === 'marketplace' ? marketSteps(g) : id === 'icecream' ? iceSteps(g) : id === 'dogschool' ? dogSteps(g)
+    : id === 'vet' ? houseSteps(g, '#d6eee6', '#3cb4a0', '🩺') : id === 'bakery' ? houseSteps(g, '#f6e3c4', '#b8503c', '🥨') : houseSteps(g, '#f3e4f0', '#9a7ec8', '🧁');
   for (let i = 0; i < n; i++) steps[i]?.();
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
