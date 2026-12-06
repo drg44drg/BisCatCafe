@@ -174,6 +174,13 @@ export class Zuhause extends SportHall {
     // Garderobe und Familienwand im Flur, gleich neben der Tür
     s.add(at(rbox(0.12, 1.7, 0.12, '#b98a5a', 0.03), HOME.x0 + 2.4, 0.85, -1.25));
     for (const [dx, c] of [[-0.25, '#e8463c'], [0.25, '#3c8ce8']]) s.add(at(sphere(0.22, c, 10, 8), HOME.x0 + 2.4 + dx, 1.4, -1.15));
+    // (erst nach dem Umrechnen der alten Maße, die Tafel steht schon in den neuen Maßen)
+    // Tagesplan-Tafel im Flur gleich neben der Wohnungstür (antippen = Tagesplan ansehen)
+    const pb = new THREE.Group(); at(pb, HOME.x0 + 0.9, 0, 1.15); pb.rotation.y = Math.PI / 2; s.add(pb);
+    pb.add(at(cyl(0.05, 0.05, 1.3, '#c98b5a'), -0.32, 0.65, 0)); pb.add(at(cyl(0.05, 0.05, 1.3, '#c98b5a'), 0.32, 0.65, 0));
+    pb.add(at(rbox(0.85, 0.7, 0.07, '#2f5f3a', 0.04), 0, 1.25, 0));
+    const pbIcon = iconSprite('🐝', 0.45); at(pbIcon, 0, 1.28, 0.12); pb.add(pbIcon);
+    pb.traverse(o => { if (o.isMesh || o.isSprite) o.userData.open = 'plan'; });
   }
 
   // alles, was fn() zur Szene hinzufügt, wird gemeinsam wie der Punkt (ax, az) verschoben
@@ -283,12 +290,6 @@ export class Zuhause extends SportHall {
     });
     this.grid.blockRect(7.85, 1.7, 8.75, 2.3, 0.1);
     this.towerBase = at(rbox(1.0, 0.04, 1.0, '#ffffff', 0.02), TOWER.x, 0.03, TOWER.z); this.towerBase.userData.station = 'blocks'; s.add(this.towerBase);
-    // Tagesplan-Tafel im Flur gleich neben der Wohnungstür (antippen = Tagesplan ansehen)
-    const pb = new THREE.Group(); at(pb, HOME.x0 + 0.9, 0, 1.15); pb.rotation.y = Math.PI / 2; s.add(pb);
-    pb.add(at(cyl(0.05, 0.05, 1.3, '#c98b5a'), -0.32, 0.65, 0)); pb.add(at(cyl(0.05, 0.05, 1.3, '#c98b5a'), 0.32, 0.65, 0));
-    pb.add(at(rbox(0.85, 0.7, 0.07, '#2f5f3a', 0.04), 0, 1.25, 0));
-    const pbIcon = iconSprite('🐝', 0.45); at(pbIcon, 0, 1.28, 0.12); pb.add(pbIcon);
-    pb.traverse(o => { if (o.isMesh || o.isSprite) o.userData.open = 'plan'; });
     // Familienwand (jetzt im großen Wohnzimmer)
     const fam = new THREE.Group(); at(fam, FAMWALL.x, 0, FAMWALL.z); fam.rotation.x = -0.35; s.add(fam);
     fam.add(at(rbox(1.5, 1.0, 0.1, '#c98b5a', 0.06), 0, 1.0, 0), at(rbox(1.3, 0.8, 0.12, '#fff8ee', 0.04), 0, 1.0, 0.01));
