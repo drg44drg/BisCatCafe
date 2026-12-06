@@ -246,9 +246,9 @@ export class Fahrt {
     onTap(this.ff, () => { sfx.tap(); this.speed = this.speed > 1 ? 1 : 3; this.ff.classList.toggle('on', this.speed > 1); });
     document.body.appendChild(this.ff);
     const tag = h('div', 'ride-tag');
-    const tkey = { lake: 'ride.tolake', fun: 'ride.tofun', farm: 'ride.tofarm' }[r.to] || 'ride.tocity';
+    const tkey = { lake: 'ride.tolake', fun: 'ride.tofun', fest: 'ride.tofest', farm: 'ride.tofarm' }[r.to] || 'ride.tocity';
     tag.appendChild(wordEl(tkey, { cls: 'small' }));
-    tag.insertAdjacentText('afterbegin', { lake: '⛵ ', fun: '🎡 ', farm: '🚜 ' }[r.to] || '🏙️ ');
+    tag.insertAdjacentText('afterbegin', { lake: '⛵ ', fun: '🎡 ', fest: '🎪 ', farm: '🚜 ' }[r.to] || '🏙️ ');
     document.body.appendChild(tag); this.tag = tag;
     sfx.honk();
     chat(t(tkey));

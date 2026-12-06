@@ -6,7 +6,7 @@ import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { LOTS, lotDone, lotOpen } from './bauplatz.js';
 
 export const PLAN_TASKS = {
-  sport: '🤸', cook: '🍲', save: '🐷', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜', lake: '⛵', fun: '🎡', vet: '🩺',
+  sport: '🤸', cook: '🍲', save: '🐷', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜', lake: '⛵', fun: '🎡', fest: '🎪', vet: '🩺',
 };
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }

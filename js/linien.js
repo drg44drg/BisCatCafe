@@ -18,6 +18,7 @@ export const OUT_STOPS = [
   { id: 'farm', icon: '🚜', key: 'stop.farm' },
   { id: 'lake', icon: '⛵', key: 'stop.lake' },
   { id: 'fun', icon: '🎡', key: 'stop.fun' },
+  { id: 'fest', icon: '🎪', key: 'stop.fest' },
 ];
 export const isOutStop = (id) => OUT_STOPS.some(s => s.id === id);
 
