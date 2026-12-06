@@ -10,6 +10,8 @@ import { sfx, say, sayQueue, chat } from './audio.js';
 import { t, raw } from './i18n.js';
 import { SportHall } from './sport.js';
 import { makeCow } from './fahrt.js';
+import { openFarmShop } from './hofladen.js';
+import { planDone } from './tagesplan.js';
 
 const ease = (k) => k * k * (3 - 2 * k);
 export const FARM = { x0: -14, x1: 14, z0: -8, z1: 8 };
@@ -22,6 +24,7 @@ const SHEEP = { x: 3.4, z: 3.4 };
 const SPUD = { x: -0.6, z: 3.6 };
 const TRAC = { x: 10.4, z: 3.6 };
 const HIVE = { x: 12.6, z: -0.5 };
+const SHOP = { x: -10.0, z: 0.4 };   // Hofladen links, nah an der Bushaltestelle
 const APPLES = [{ id: 'red', c: '#e8463c' }, { id: 'green', c: '#8fd06a' }, { id: 'yellow', c: '#ffd23f' }];
 const VEG = [{ id: 'carrot', icon: '🥕' }, { id: 'potato', icon: '🥔' }, { id: 'onion', icon: '🧅' }, { id: 'salad', icon: '🥬' }];
 
@@ -209,6 +212,29 @@ export class Bauernhof extends SportHall {
     this.jars = new THREE.Group(); at(this.jars, HIVE.x - 1.2, 0, HIVE.z + 1.6); s.add(this.jars);
     this.jars.add(at(rbox(1.4, 0.6, 0.5, '#c98b4a', 0.05), 0, 0.3, 0));
     this.flying = [];
+    // ----- Hofladen: kleine Holzhütte mit Markise und Kisten -----
+    const hs = new THREE.Group(); at(hs, SHOP.x, 0, SHOP.z); s.add(hs);
+    hs.add(at(rbox(2.6, 1.0, 1.0, '#c98b4a', 0.05), 0, 0.5, 0));
+    hs.add(at(rbox(2.8, 0.1, 1.1, '#e6c89a', 0.03), 0, 1.05, 0));
+    for (const dx of [-1.25, 1.25]) hs.add(at(cyl(0.06, 0.06, 2.6, '#8a5a3a', 6), dx, 1.3, -0.45));
+    const hroof = rbox(3.0, 0.12, 1.6, "#c94a3a", 0.04); hroof.rotation.x = 0.25; at(hroof, 0, 2.6, -0.1); hs.add(hroof);
+    ['#ffffff', '#e8463c', '#ff8f3c', '#c98b4a', '#45b860'].forEach((c, i) => hs.add(at(sphere(0.14, c, 8, 6), -1.0 + i * 0.5, 1.2, 0.1)));
+    const hsign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.5), new THREE.MeshStandardMaterial({ map: signTexture(t("hof.title"), { bg: '#fffdf4', fg: '#c94a3a', icon: '🧺' }), transparent: true }));
+    at(hsign, 0, 2.95, 0.2); hs.add(hsign);
+    hs.traverse(o => { if (o.isMesh) { o.userData.farmshop = true; o.castShadow = true; } });
+    this.grid.blockRect(SHOP.x - 1.5, SHOP.z - 0.7, SHOP.x + 1.5, SHOP.z + 0.7, 0.1);
+  }
+
+  onTap(hit) {
+    if (this.app.ui.isOpen()) return;
+    let o = hit.object;
+    for (; o; o = o.parent) if (o.userData.farmshop) { if (this.game) this.endGame(); return this.goShop(); }
+    super.onTap(hit);
+  }
+
+  goShop() {
+    sfx.tap();
+    this.walk(SHOP.x, SHOP.z + 1.6, () => { this.party.leader.faceTowards(SHOP.x, SHOP.z); openFarmShop(this.app, () => planDone(this.app, 'farm')); });
   }
 
   bee() {
@@ -235,6 +261,9 @@ export class Bauernhof extends SportHall {
       ['🚜', 'fm.hay', TRAC.x, 3.2, TRAC.z, 'hay'],
       ['🍯', 'fm.bees', HIVE.x, 2.2, HIVE.z, 'bees'],
     ]);
+    const a = new THREE.Object3D(); a.position.set(SHOP.x, 3.5, SHOP.z); this.scene.add(a);
+    const el = this.app.ui.signLabel('🧺', 'hof.title', () => { if (this.game) this.endGame(); this.goShop(); });
+    this.stationLabels.push(el); this.labels.push(this.app.labels.add(el, a));
   }
 
   // Ausgang = Bushaltestelle: mit dem Bus zurück in die Stadt

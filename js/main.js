@@ -424,7 +424,7 @@ canvas.addEventListener('pointerup', (e) => {
     for (let p = o; p; p = p.parent) {
       const u = p.userData;
       if (u.cat || u.shop || u.kitchen || u.reading || u.exit || u.product || u.station || u.bucket || u.item || u.shelf || u.checkout || u.table !== undefined || (u.person && !u.person.isPlayer)
-        || u.stall || u.counter || u.open || u.advent || u.easterEgg !== undefined || u.kitten !== undefined) { interesting = true; break; }
+        || u.stall || u.farmshop || u.counter || u.open || u.advent || u.easterEgg !== undefined || u.kitten !== undefined) { interesting = true; break; }
     }
     if (interesting) { hit.object = o; break; }
     if (o.userData.ground || o.userData.floor) break;

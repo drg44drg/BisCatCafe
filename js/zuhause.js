@@ -15,7 +15,7 @@ import { SportHall } from './sport.js';
 import { openMusic } from './musik.js';
 import { openReading } from './leseecke.js';
 import { openTracing } from './nachfahren.js';
-import { ensurePlan, planButton, planDone } from './tagesplan.js';
+import { ensurePlan, planButton, planDone, openPlan } from './tagesplan.js';
 import { FIGURES } from './data.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -133,7 +133,7 @@ export class Zuhause extends SportHall {
       bigbed: { spot: [O.BIGBED.x - 0.2, -2.4], watch: [5.6, -2.2], buttons: () => [{ id: 'teeth', key: 'ho.teeth', html: '🪥 ' }] },
       table: { spot: [O.TABLE.x, 1.9], watch: [0.8, 1.9], buttons: () => [{ id: 'plate', key: 'ho.plate', html: '🍽️ ' }] },
       blocks: { spot: [O.TOWER.x - 1.0, O.TOWER.z], watch: [5.4, 2.4], buttons: () => BLOCK_COLS.map(b => ({ id: b.id, html: b.icon, cls: 'sp-hold' })) },
-      memory: { spot: [8.0, 4.4], watch: [6.8, 5.2], buttons: () => [{ id: 'open', key: 'ho.memory', html: '🃏 ' }] },
+      memory: { spot: [8.0, 4.4], watch: [6.8, 5.2], buttons: () => [{ id: 'open', key: 'ho.memory', html: '🃏 ' }, { id: 'puzzle', key: 'ho.puzzle', html: '🧩 ' }] },
       baby: { spot: [O.CRIB.x + 0.3, -3.4], watch: [6.4, -2.4], buttons: () => [{ id: 'bottle', key: 'ho.bottle', html: '🍼 ' }] },
     };
     // Stellen in alten Maßen beschrieben: auf die große Wohnung umrechnen
@@ -174,6 +174,13 @@ export class Zuhause extends SportHall {
     // Garderobe und Familienwand im Flur, gleich neben der Tür
     s.add(at(rbox(0.12, 1.7, 0.12, '#b98a5a', 0.03), HOME.x0 + 2.4, 0.85, -1.25));
     for (const [dx, c] of [[-0.25, '#e8463c'], [0.25, '#3c8ce8']]) s.add(at(sphere(0.22, c, 10, 8), HOME.x0 + 2.4 + dx, 1.4, -1.15));
+    // (erst nach dem Umrechnen der alten Maße, die Tafel steht schon in den neuen Maßen)
+    // Tagesplan-Tafel im Flur gleich neben der Wohnungstür (antippen = Tagesplan ansehen)
+    const pb = new THREE.Group(); at(pb, HOME.x0 + 0.9, 0, 1.15); pb.rotation.y = Math.PI / 2; s.add(pb);
+    pb.add(at(cyl(0.05, 0.05, 1.3, '#c98b5a'), -0.32, 0.65, 0)); pb.add(at(cyl(0.05, 0.05, 1.3, '#c98b5a'), 0.32, 0.65, 0));
+    pb.add(at(rbox(0.85, 0.7, 0.07, '#2f5f3a', 0.04), 0, 1.25, 0));
+    const pbIcon = iconSprite('🐝', 0.45); at(pbIcon, 0, 1.28, 0.12); pb.add(pbIcon);
+    pb.traverse(o => { if (o.isMesh || o.isSprite) o.userData.open = 'plan'; });
   }
 
   // alles, was fn() zur Szene hinzufügt, wird gemeinsam wie der Punkt (ax, az) verschoben
@@ -353,7 +360,7 @@ export class Zuhause extends SportHall {
       ['🛁', 'ho.bath', TUB.x, 2.0, TUB.z, 'bath'], ['🥣', 'ho.kitchen', ...xyz(2.5, 1.6, -3.4), 'kitchen'],
       ['🌙', 'ho.bed', BED.x + 0.9, 2.3, BED.z - 0.4, 'bed'], ['🍽️', 'ho.table', TABLE.x, 2.0, TABLE.z, 'table'],
       ['🧱', 'ho.blocks', TOWER.x, 2.9, TOWER.z - 0.4, 'blocks'], ['🃏', 'ho.memory', ...xyz(8.0, 1.1, 5.7), 'memory'],
-      ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'], ['✏️', 'ho.trace', DESK.x - 1.3, 1.1, DESK.z + 0.6, '@trace'],
+      ['🐝', 'plan.show', HOME.x0 + 1.6, 2.2, 1.15, '@plan'], ['👪', 'ho.family', FAMWALL.x, 2.6, FAMWALL.z, '@family'], ['🎹', 'ho.piano', PIANO.x, 2.0, PIANO.z, '@music'], ['📖', 'ho.books', BOOKS.x, 2.0, BOOKS.z, '@read'], ['✏️', 'ho.trace', DESK.x - 1.3, 1.1, DESK.z + 0.6, '@trace'],
     ];
     if (this.babies.length) list.push(['👶', 'ho.baby', CRIB.x, 2.0, CRIB.z, 'baby']);
     for (const [icon, key, x, y, z, what] of list) {
@@ -422,6 +429,9 @@ export class Zuhause extends SportHall {
   openThing(what) {
     if (this.game) this.endGame(true);
     sfx.tap();
+    if (what === 'plan') {
+      return this.walk(HOME.x0 + 2.0, 0.7, () => { this.party.leader.faceTowards(HOME.x0 + 0.9, 1.15); openPlan(this.app); });
+    }
     const spot = { music: [PIANO.x - 1.0, PIANO.z], read: [BOOKS.x, BOOKS.z - 1.1], family: [FAMWALL.x, FAMWALL.z - 1.1], trace: [DESK.x - 0.9, DESK.z] }[what];
     chat(t({ music: 'ho.piano', read: 'ho.books', family: 'ho.family', trace: 'ho.trace' }[what]));
     this.walk(spot[0], spot[1], () => {
@@ -567,7 +577,7 @@ export class Zuhause extends SportHall {
     if (type === 'bed' || type === 'bigbed') return this.pressBed(id, btn);
     if (type === 'table') return this.pressTable(btn);
     if (type === 'blocks') return this.pressBlocks(id, btn);
-    if (type === 'memory') return this.memory();
+    if (type === 'memory') return id === 'puzzle' ? this.puzzle() : this.memory();
     if (type === 'baby') return this.pressBaby(id, btn);
   }
 
@@ -770,6 +780,7 @@ export class Zuhause extends SportHall {
   // Memory: Kärtchen paarweise aufdecken, nichts geht verloren
   memory() {
     const g = this.game, ui = this.app.ui, big = this.app.profile.level === 'big';
+    const board = g.board = {};
     const pairs = big ? 4 : 3;
     const icons = [...MEMO].sort(() => Math.random() - 0.5).slice(0, pairs);
     const cards = [...icons, ...icons].sort(() => Math.random() - 0.5);
@@ -786,9 +797,9 @@ export class Zuhause extends SportHall {
         const [[a, x], [b, y]] = open; open = [];
         if (x === y) {
           a.classList.add('found'); b.classList.add('found'); sfx.chime(); found++;
-          if (found === pairs) setTimeout(() => {
+          if (found === pairs) board.done = true, setTimeout(() => {
+            if (this.game !== g || g.board !== board) return;
             ui.closeModal();
-            if (this.game !== g) return;
             this.counterEl.textContent = '⭐';
             this.reward();
             setTimeout(() => { if (this.game === g) this.endGame(); }, 2200);
@@ -798,8 +809,74 @@ export class Zuhause extends SportHall {
       grid.appendChild(c);
     });
     box.appendChild(grid);
+    box.appendChild(this.swapBtn('🧩 ', 'ho.puzzle', () => this.puzzle()));
     box.appendChild(ui.closeBtn());
     ui.openModal(box, 'center');
+  }
+
+  // Knopf zum Wechseln zwischen Memory und Puzzle
+  swapBtn(icon, key, fn) {
+    const b = h('button', 'big-btn puz-swap', icon); b.appendChild(wordEl(key));
+    // nach dem Fertigwerden nicht mehr wechseln (der Stern kommt gleich)
+    onTap(b, () => { if (this.game?.board?.done) return; sfx.tap(); fn(); });
+    return b;
+  }
+
+  // Puzzle: ein Bild in Teile geschnitten; zwei Teile antippen = tauschen. Klein 2×2, groß 3×3.
+  puzzle() {
+    const g = this.game, ui = this.app.ui, big = this.app.profile.level === 'big';
+    const board = g.board = {};
+    const n = big ? 3 : 2, S = 300;
+    const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    const scenes = [['#bfe6ff', '#9fd38a', '🐱', '☀️', '🌷'], ['#ffe0ea', '#ffd9a0', '🐶', '🎈', '🦴'], ['#d6f0ff', '#8fd0ff', '🐟', '🫧', '🐚'], ['#fff3c4', '#a8dc9a', '🐰', '🥕', '🌼']];
+    const [sky, ground, hero, a1, a2] = pick(scenes);
+    x.fillStyle = sky; x.fillRect(0, 0, S, S); x.fillStyle = ground; x.fillRect(0, S * 0.62, S, S * 0.38);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '210px sans-serif'; x.fillText(hero, S / 2, S * 0.54);
+    x.font = '70px sans-serif'; x.fillText(a1, S * 0.16, S * 0.16); x.fillText(a2, S * 0.84, S * 0.86);
+    x.fillText(a2, S * 0.16, S * 0.86); x.fillText(a1, S * 0.84, S * 0.16);
+    x.lineWidth = 10; x.strokeStyle = '#ffffff'; x.strokeRect(0, 0, S, S);
+    const url = c.toDataURL();
+    const box = h('div', 'panel memo-panel puz-panel');
+    const tt = h('div', 'set-title', '🧩 '); tt.appendChild(wordEl('ho.puzzle')); box.appendChild(tt);
+    const small = h('img', 'puz-preview'); small.src = url; box.appendChild(small);
+    const grid = h('div', 'puz-grid'); grid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+    let order = [...Array(n * n).keys()];
+    do { order.sort(() => Math.random() - 0.5); } while (order.every((v, i) => v === i));
+    let sel = null, done = false;
+    const draw = () => {
+      grid.innerHTML = '';
+      order.forEach((piece, pos) => {
+        const tile = h('button', 'puz-tile' + (sel === pos ? ' sel' : '') + (piece === pos ? ' ok' : ''));
+        tile.style.backgroundImage = `url(${url})`;
+        tile.style.backgroundSize = `${n * 100}% ${n * 100}%`;
+        tile.style.backgroundPosition = `${(piece % n) / (n - 1) * 100}% ${Math.floor(piece / n) / (n - 1) * 100}%`;
+        onTap(tile, () => {
+          if (done) return;
+          if (sel === null) { sel = pos; sfx.tap(); return draw(); }
+          if (sel === pos) { sel = null; return draw(); }
+          [order[sel], order[pos]] = [order[pos], order[sel]]; sel = null; sfx.pop();
+          draw();
+          if (order.every((v, i) => v === i)) {
+            done = true; board.done = true; sfx.chime(); ui.confetti(grid, ['⭐', '🧩', '✨']);
+            setTimeout(() => {
+              if (this.game !== g || g.board !== board) return;
+              ui.closeModal();
+              this.counterEl.textContent = '⭐';
+              this.reward();
+              setTimeout(() => { if (this.game === g) this.endGame(); }, 2200);
+            }, 1200);
+          }
+        });
+        grid.appendChild(tile);
+      });
+    };
+    draw();
+    box.appendChild(grid);
+    box.appendChild(this.swapBtn('🃏 ', 'ho.memory', () => this.memory()));
+    box.appendChild(ui.closeBtn());
+    ui.openModal(box, 'center');
+    chat(t('ho.q.puzzle'));
   }
 
   pressBaby(id, btn) {

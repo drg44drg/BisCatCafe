@@ -938,6 +938,24 @@ body:has(.pg-bar) .help-btn { display: none; }
 .cook-stir { margin: 8px auto; }
 .album-kit-head { grid-column: 1 / -1; font-size: 20px; font-weight: 800; margin: 12px 0 6px; text-align: center; }
 .swatch .dot.head-dot { background: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
+/* Hofladen */
+.hof-panel { padding: 16px 18px; background: #fff6e6; border: 6px solid #c94a3a; width: min(620px, 94vw); box-sizing: border-box; text-align: center; overflow-y: auto; touch-action: pan-y; }
+.hof-title { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
+.hof-wares { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hof-ware { background: #fff; border-radius: 16px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+.hof-pic { font-size: 40px; }
+.hof-price { color: #e0a000; font-size: 14px; }
+.hof-foot { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.hof-bag { flex: 1; min-height: 50px; background: #f6e3c4; border-radius: 14px; display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 30px; }
+.hof-hint { margin-top: 8px; }
+@media (max-height: 520px) { .hof-pic { font-size: 30px; } .hof-wares { grid-template-columns: repeat(8, 1fr); } }
+/* Puzzle im Spielzimmer */
+.puz-preview { width: 90px; height: 90px; border-radius: 12px; box-shadow: 0 3px 0 rgba(0,0,0,.1); }
+.puz-grid { display: grid; gap: 4px; width: min(330px, 70vw, 60vh); aspect-ratio: 1; }
+.puz-tile { border-radius: 8px; border: 3px solid #fff; padding: 0; background-repeat: no-repeat; aspect-ratio: 1; }
+.puz-tile.sel { border-color: #ffd23f; transform: scale(0.94); }
+.puz-tile.ok { border-color: #c8f0c0; }
+.puz-swap { margin-top: 8px; font-size: 18px; padding: 8px 16px; }
 @media (max-height: 520px) {
   .cook-panel { padding: 8px 12px; }
   .cook-title { font-size: 20px; margin-bottom: 4px; }
