@@ -1,7 +1,7 @@
 // Stadtplan, Einleitung mit Biscat, Hilfe-Fragezeichen und die Anleitung für Eltern.
 // Stadtplan: Ort antippen und man ist sofort dort (kein Laufen, kein Fahren).
-import { t, raw, wordEl } from './i18n.js';
-import { sfx, say, sayQueue, stopSpeech, chat } from './audio.js';
+import { t, raw, wordEl, plain } from './i18n.js';
+import { sfx, say, sayQueue, sayLines, stopSpeech, chat } from './audio.js';
 import { ensurePlan } from './tagesplan.js';
 import { lotDone, lotOpen } from './bauplatz.js';
 import { logPlace } from './tagebuch.js';
@@ -106,32 +106,63 @@ export function helpButton(app) {
   b.classList.toggle('hidden', !app.profile);
 }
 
-// Einleitung beim ersten Start: Biscat erklärt in fünf kurzen Schritten
-const INTRO = [['👆', 'intro.1'], ['🚦', 'intro.2'], ['☕', 'intro.3'], ['🐈', 'intro.4'], ['🗺️', 'intro.5']];
+// Erklär-Tour beim ersten Start (wie ein kurzes Video, unter einer Minute): Biscat erklärt laufen,
+// Karte, Baustellen, Tagesplan mit Fleißbienchen, Münzen und Katzen. Läuft von selbst
+// weiter, sobald der Satz gesprochen ist; "Weiter" geht schneller, "Überspringen" beendet.
+// Wo es oben einen Knopf dazu gibt, leuchtet ein Ring um ihn. Im ⚙ "So geht das Spiel" wiederholbar.
+const TOUR = [
+  ['👆', 'intro.1'], ['🗺️', 'tour.map', '#btn-map'], ['🚧', 'tour.build'], ['🐝', 'tour.plan', '#btn-plan'],
+  ['🪙', 'tour.coins', '#coins'], ['🐈', 'intro.4'], ['⭐', 'tour.end'],
+];
 export function openIntro(app) {
-  let i = 0;
+  let i = 0, timer = null, token = 0;
   const box = h('div', 'panel intro-panel');
   const pic = h('div', 'intro-pic');
   const txt = h('div', 'intro-text');
-  const dots = h('div', 'intro-dots');
+  const bar = h('div', 'intro-bar', '<span></span>');
   const nav = h('div', 'intro-nav');
   const skip = h('button', 'seg-btn intro-skip'); skip.appendChild(wordEl('intro.skip', { cls: 'small' }));
   const next = h('button', 'big-btn play');
   nav.append(skip, next);
-  box.append(pic, txt, dots, nav);
-  const finish = () => { stopSpeech(); app.profile.introDone = true; app.saveProfile(); app.ui.closeModal(); sfx.chime(); };
+  box.append(pic, txt, bar, nav);
+  const ring = h('div', 'tour-ring hidden'); document.body.appendChild(ring);
+  const finish = () => {
+    token++; clearTimeout(timer); ring.remove(); stopSpeech(); point(null);
+    if (app.profile) { app.profile.introDone = true; app.saveProfile(); }
+    if (box.isConnected) app.ui.closeModal();
+    sfx.chime();
+  };
+  let shown = null;   // Münzen sind auf der Straße versteckt: für diesen Schritt kurz zeigen
+  const point = (sel) => {
+    if (shown) { shown.classList.add('away'); shown = null; }
+    const el = sel && document.querySelector(sel);
+    if (el && el.id === 'coins' && el.classList.contains('away')) { el.classList.remove('away'); shown = el; }
+    const r = el && !el.classList.contains('hidden') && !el.classList.contains('away') ? el.getBoundingClientRect() : null;
+    if (!r || !r.width) { ring.classList.add('hidden'); return; }
+    const pad = 8;
+    Object.assign(ring.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+    ring.classList.remove('hidden');
+  };
   const show = () => {
-    const [icon, key] = INTRO[i];
+    const my = ++token; clearTimeout(timer);
+    const [icon, key, sel] = TOUR[i];
     pic.innerHTML = `<span class="intro-biscat">🐱</span><span class="intro-icon">${icon}</span>`;
     txt.innerHTML = ''; txt.appendChild(wordEl(key, { cls: 'small' }));
-    dots.innerHTML = INTRO.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('');
-    next.innerHTML = ''; next.appendChild(wordEl(i === INTRO.length - 1 ? 'intro.go' : 'intro.next', { cls: 'small' }));
-    next.insertAdjacentText('afterbegin', i === INTRO.length - 1 ? '✔ ' : '▶ ');
-    stopSpeech(); sayQueue(t(key));
+    bar.firstChild.style.width = Math.round((i + 1) / TOUR.length * 100) + '%';
+    next.innerHTML = ''; next.appendChild(wordEl(i === TOUR.length - 1 ? 'intro.go' : 'intro.next', { cls: 'small' }));
+    next.insertAdjacentText('afterbegin', i === TOUR.length - 1 ? '✔ ' : '▶ ');
+    point(sel);
+    // von selbst weiter: wenn der Satz gesprochen ist und eine Mindestzeit vorbei ist (auch ohne Ton)
+    let spoken = false, waited = false;
+    const go = () => { if (my !== token || !spoken || !waited || i >= TOUR.length - 1) return; i++; show(); };
+    timer = setTimeout(() => { waited = true; go(); }, Math.max(3000, plain(raw(key)).length * 45));
+    sayLines([t(key)], { rate: 0.95, onDone: () => setTimeout(() => { spoken = true; go(); }, 350) });
   };
-  onTap(next, () => { sfx.pop(); if (i < INTRO.length - 1) { i++; show(); } else finish(); });
+  onTap(next, () => { sfx.pop(); if (i < TOUR.length - 1) { i++; show(); } else finish(); });
   onTap(skip, () => { sfx.tap(); finish(); });
   app.ui.openModal(box, 'center');
+  // Schließt jemand das Fenster anders (z. B. Wechsel der Szene), räumt der Beobachter auf
+  const watch = setInterval(() => { if (!box.isConnected) { clearInterval(watch); if (ring.isConnected) { token++; clearTimeout(timer); ring.remove(); stopSpeech(); point(null); } } }, 500);
   show();
 }
 

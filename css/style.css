@@ -1108,3 +1108,12 @@ body:has(.pg-bar) .help-btn { display: none; }
   .ingr .word { font-size: 12px; }
 }
 @media (max-width: 500px) { .ingr .word { font-size: 11px; } .ingr-shelf { padding: 6px; gap: 5px; } }
+
+/* Erklär-Tour: Fortschrittsbalken wie bei einem Video, leuchtender Ring um den Knopf oben */
+.intro-bar { width: 80%; height: 8px; border-radius: 6px; background: #eee; overflow: hidden; }
+.intro-bar span { display: block; height: 100%; background: #ff8f3c; border-radius: 6px; transition: width .5s; }
+.tour-ring { position: fixed; z-index: 60; border-radius: 50%; border: 5px solid #ffd34d; box-shadow: 0 0 0 6px rgba(255,211,77,.35); pointer-events: none; animation: tourpulse 1s ease-in-out infinite; }
+.tour-ring.hidden { display: none; }
+@keyframes tourpulse { 50% { transform: scale(1.12); } }
+
+@media (max-width: 500px) { .intro-nav { flex-wrap: wrap; justify-content: center; } .intro-nav .big-btn { font-size: 24px; padding: 10px 22px; } }
