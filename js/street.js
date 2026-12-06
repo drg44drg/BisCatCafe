@@ -2,6 +2,7 @@
 // ab und zu ein Auto oder Fahrrad. Fahrzeuge halten immer an.
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite } from './toy.js';
+import { tbox } from './texturen.js';
 import { buildPark, makeDigger, makePile } from './baustelle.js';
 import { LOTS, lotDone, lotOpen, lotCount, buildLotPreview, miniStall, STRIPES } from './bauplatz.js';
 import { familyPeople, makePerson, randomColors } from './familie.js';
@@ -43,11 +44,11 @@ const LOT_SHOPS = {
   bakery: { id: 'bakery', color: '#f6e3c4', awning: ['#b8503c', '#ffffff'], sign: 'street.bakery', icon: '🥨', opt: { floors: 6, balcony: 0, base: '#fbf1e0' } },
   patisserie: { id: 'patisserie', color: '#f3e4f0', awning: ['#9a7ec8', '#ffffff'], sign: 'street.patisserie', icon: '🧁', opt: { floors: 5, erker: 3.3, base: '#faf0f8' } },
   salon: { id: 'salon', color: '#fde2ef', awning: ['#e85aa8', '#ffffff'], sign: 'street.salon', icon: '💇', opt: { floors: 6, balcony: -3.3, base: '#fff0f6' } },
-  museum: { id: 'museum', color: '#eee6d6', awning: ['#8a7a5a', '#ffffff'], sign: 'street.museum', icon: '🏛️', opt: { floors: 6, erker: 0, base: '#f6f0e4' } },
+  museum: { id: 'museum', color: '#eee6d6', awning: ['#8a7a5a', '#ffffff'], sign: 'street.museum', icon: '🏛️', opt: { floors: 6, erker: 0, base: '#f6f0e4', stone: true } },
 };
 // solange ein Bauplatz noch zu ist, steht dort ein normales Haus
 const CLOSED_HOUSE = { dogschool: { color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } } };
-const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' }, school: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, climb: { floors: 5, erker: 3.3, base: '#fff1e0' }, gym: { floors: 5, balcony: 0, base: '#fde8f1' }, groom: { floors: 5, erker: -3.3, base: '#fff0f6' }, home: { floors: 6, balcony: 3.3, base: '#f4ecf8' } };
+const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' }, school: { floors: 5, balcony: -3.3, base: '#e6f0fb', brick: true }, climb: { floors: 5, erker: 3.3, base: '#fff1e0', brick: true }, gym: { floors: 5, balcony: 0, base: '#fde8f1' }, groom: { floors: 5, erker: -3.3, base: '#fff0f6' }, home: { floors: 6, balcony: 3.3, base: '#f4ecf8' } };
 
 // Ampelmännchen auf schwarzem Grund (weiß, wird über die Materialfarbe rot/grün)
 function pedTexture(walking) {
@@ -111,16 +112,12 @@ export class Street {
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.ground = true;
     s.add(ground);
     // Straße
-    const road = rbox(232, 0.1, 6, '#5c6170', 0.04); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
+    const road = tbox(232, 0.1, 6, 'asphalt', '#5c6170', 3, 0.04, 'xz'); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
     for (let x = -92; x < 110; x += 4) { if (nearZebra(x)) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
     // Gehwege mit Bordstein
     for (const [z, d] of [[CURB_NEAR + 4, 8], [CURB_FAR - 1.75, 3.5]]) {
-      const w = rbox(232, 0.24, d, '#e6ddd0', 0.05); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
-      const curb = rbox(232, 0.28, 0.3, '#c9c0b4', 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
-    }
-    // Pflasterfugen
-    for (let x = -86; x < 107; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
-      const l = rbox(0.04, 0.01, 3.4, '#d6ccbf', 0.005); at(l, x, 0.19, z); s.add(l);
+      const w = tbox(232, 0.24, d, 'cobble', '#e6ddd0', 3, 0.05, 'xz'); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
+      const curb = tbox(232, 0.28, 0.3, 'blocks', '#c9c0b4', 2, 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
     }
   }
 
@@ -128,21 +125,21 @@ export class Street {
     const g = new THREE.Group(); g.position.set(x, 0, -6.2);
     const W = 10, floors = opt.floors || 5, FH = 2.7, H = 3.8 + floors * FH;
     const trim = opt.trim || '#fffaf0';
-    const wall = rbox(W, H, 3, color, 0.12); at(wall, 0, H / 2, -1.5); g.add(wall);
+    const wall = opt.brick ? tbox(W, H, 3, 'brick', color, 2.2, 0.12) : opt.stone ? tbox(W, H, 3, 'blocks', color, 3, 0.12) : tbox(W, H, 3, 'plaster', color, 4, 0.12); at(wall, 0, H / 2, -1.5); g.add(wall);
     // Sockel im Erdgeschoss
-    const plinth = rbox(W, 3.8, 3.1, opt.base || trim, 0.1); at(plinth, 0, 1.9, -1.5); g.add(plinth);
+    const plinth = tbox(W, 3.8, 3.1, 'blocks', opt.base || trim, 3, 0.1); at(plinth, 0, 1.9, -1.5); g.add(plinth);
     // Gesimse
     for (let f = 0; f <= floors; f++) { const c = rbox(W + 0.1, f === 0 ? 0.35 : 0.2, 0.45, trim, 0.06); at(c, 0, 3.8 + f * FH, 0.05); g.add(c); }
     const top = rbox(W + 0.4, 0.7, 1.0, trim, 0.15); at(top, 0, H + 0.2, 0); g.add(top);
     // Mansarddach mit Gauben und Kamin
-    const roof = rbox(W - 0.2, 2.2, 2.4, opt.roof || '#6f6a72', 0.2); at(roof, 0, H + 1.4, -1.3); roof.rotation.x = -0.45; g.add(roof);
-    for (const dx of [-2.6, 2.6]) { const dorm = rbox(1.2, 1.2, 1.0, trim, 0.1); at(dorm, dx, H + 1.4, -0.6); g.add(dorm); const dg = rbox(0.8, 0.8, 0.1, '#8fd0ff', 0.05); at(dg, dx, H + 1.35, -0.07); g.add(dg); }
-    const chim = rbox(0.6, 1.4, 0.6, '#b8a89a', 0.08); at(chim, W * 0.3, H + 2.4, -2); g.add(chim);
+    const roof = tbox(W - 0.2, 2.2, 2.4, 'tiles', opt.roof || '#7d7680', 1.6, 0.2); at(roof, 0, H + 1.4, -1.3); roof.rotation.x = -0.45; g.add(roof);
+    for (const dx of [-2.6, 2.6]) { const dorm = rbox(1.2, 1.2, 1.0, trim, 0.1); at(dorm, dx, H + 1.4, -0.6); g.add(dorm); const dg = tbox(0.8, 0.8, 0.1, 'glass', '#8fd0ff', 1, 0.05); at(dg, dx, H + 1.35, -0.07); g.add(dg); }
+    const chim = tbox(0.6, 1.4, 0.6, 'brick', '#b8705a', 0.8, 0.08); at(chim, W * 0.3, H + 2.4, -2); g.add(chim);
     // Erker (Ausbuchtung über mehrere Stockwerke)
     const erkerX = opt.erker ?? null;
     if (erkerX !== null) {
       const eh = FH * Math.min(3, floors - 1);
-      const er = rbox(3.4, eh, 1.0, color, 0.15); at(er, erkerX, 3.8 + FH + eh / 2, 0.45); g.add(er);
+      const er = opt.brick ? tbox(3.4, eh, 1.0, 'brick', color, 2.2, 0.15) : tbox(3.4, eh, 1.0, 'plaster', color, 4, 0.15); at(er, erkerX, 3.8 + FH + eh / 2, 0.45); g.add(er);
       const ecap = rbox(3.7, 0.3, 1.3, trim, 0.1); at(ecap, erkerX, 3.8 + FH + eh, 0.5); g.add(ecap);
       const ebase = rbox(3.7, 0.3, 1.3, trim, 0.1); at(ebase, erkerX, 3.8 + FH, 0.5); g.add(ebase);
     }
@@ -153,7 +150,7 @@ export class Street {
       const inErker = erkerX !== null && Math.abs(wx - erkerX) < 1 && f >= 1 && f <= 3;
       const z = inErker ? 0.98 : 0;
       const fr = rbox(1.4, 1.9, 0.3, '#ffffff', 0.1); at(fr, wx, y, z); g.add(fr);
-      const gl = rbox(1.1, 1.6, 0.2, '#9fd3f0', 0.06); at(gl, wx, y, z + 0.08); g.add(gl);
+      const gl = tbox(1.1, 1.6, 0.2, 'glass', '#9fd3f0', 1.2, 0.06); at(gl, wx, y, z + 0.08); g.add(gl);
       const bar = rbox(0.07, 1.6, 0.22, '#ffffff', 0.02); at(bar, wx, y, z + 0.1); g.add(bar);
       const ped = rbox(1.7, 0.22, 0.4, trim, 0.06); at(ped, wx, y + 1.12, z + 0.1); g.add(ped);
       if (opt.balcony && f === 1 && wx === opt.balcony) {
@@ -169,13 +166,13 @@ export class Street {
     // Erdgeschoss
     if (shop) {
       const win = rbox(4.8, 2.4, 0.3, '#ffffff', 0.12); at(win, -1.9, 1.6, 0); g.add(win);
-      const gl = rbox(4.4, 2.1, 0.2, '#a9dcff', 0.08); at(gl, -1.9, 1.6, 0.08); g.add(gl);
+      const gl = tbox(4.4, 2.1, 0.2, 'glass', '#a9dcff', 2.2, 0.08); at(gl, -1.9, 1.6, 0.08); g.add(gl);
       this.shopWindow(g, shop);
       const doorFrame = rbox(1.9, 3.0, 0.3, '#ffffff', 0.12); at(doorFrame, 2.6, 1.6, 0); g.add(doorFrame);
       // Tür an einem Scharnier links: geht nach außen auf, wenn jemand rein- oder rausgeht
       const doorway = rbox(1.5, 2.7, 0.1, '#4a3a34', 0.04); at(doorway, 2.6, 1.45, 0.06); g.add(doorway);
       const pivot = at(new THREE.Group(), 2.6 - 0.75, 0, 0.14); g.add(pivot);
-      const door = rbox(1.5, 2.7, 0.16, shop.awning[0], 0.1); at(door, 0.75, 1.45, 0); pivot.add(door);
+      const door = tbox(1.5, 2.7, 0.16, 'wood', shop.awning[0], 0.5, 0.1); at(door, 0.75, 1.45, 0); pivot.add(door);
       const knob = sphere(0.09, '#ffd23f'); at(knob, 1.2, 1.4, 0.12); pivot.add(knob);
       shop.doorMesh = door; shop.doorPivot = pivot; shop.doorOpen = false;
       const aw = this.awning(shop.awning);
@@ -187,9 +184,9 @@ export class Street {
     } else {
       // Hauseingang mit Bogen und ein kleiner Laden mit Markise
       const arch = rbox(2.0, 3.0, 0.3, trim, 0.4); at(arch, 3, 1.6, 0); g.add(arch);
-      const d = rbox(1.5, 2.6, 0.25, '#6b4a3a', 0.3); at(d, 3, 1.4, 0.1); g.add(d);
+      const d = tbox(1.5, 2.6, 0.25, 'wood', '#6b4a3a', 0.5, 0.3); at(d, 3, 1.4, 0.1); g.add(d);
       const win = rbox(4.6, 2.2, 0.3, '#ffffff', 0.1); at(win, -1.8, 1.5, 0); g.add(win);
-      const gl = rbox(4.2, 1.9, 0.2, '#a9dcff', 0.06); at(gl, -1.8, 1.5, 0.08); g.add(gl);
+      const gl = tbox(4.2, 1.9, 0.2, 'glass', '#a9dcff', 2, 0.06); at(gl, -1.8, 1.5, 0.08); g.add(gl);
       if (opt.awning) { const aw = this.awning([opt.awning, opt.awning]); aw.scale.x = 0.6; at(aw, -1.8, 3.1, 0.75); g.add(aw); }
     }
     this.scene.add(g);
