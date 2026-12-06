@@ -915,7 +915,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 .diary-nav { display: flex; justify-content: space-between; margin-top: 8px; }
 .diary-btn { font-size: 26px; width: 56px; height: 48px; border-radius: 14px; border: 3px solid #fff; background: #ffe7c2; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
 /* Kochen im Café */
-.cook-panel { padding: 16px 20px; background: #fff6e6; border: 6px solid #ff8f3c; width: min(640px, 92vw); box-sizing: border-box; text-align: center; }
+.cook-panel { padding: 16px 20px; background: #fff6e6; border: 6px solid #ff8f3c; width: min(640px, 92vw); box-sizing: border-box; text-align: center; max-height: 100%; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .cook-title { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
 .cook-now { font-size: 20px; font-weight: 800; background: #fff0c4; border-radius: 12px; padding: 6px 10px; margin-bottom: 8px; }
 .cook-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -938,3 +938,10 @@ body:has(.pg-bar) .help-btn { display: none; }
 .cook-stir { margin: 8px auto; }
 .album-kit-head { grid-column: 1 / -1; font-size: 20px; font-weight: 800; margin: 12px 0 6px; text-align: center; }
 .swatch .dot.head-dot { background: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; }
+@media (max-height: 520px) {
+  .cook-panel { padding: 8px 12px; }
+  .cook-title { font-size: 20px; margin-bottom: 4px; }
+  .cook-dish { font-size: 32px; }
+  .cook-pot { font-size: 64px; }
+  .cook-task, .cook-now { font-size: 16px; margin: 2px 0; }
+}
