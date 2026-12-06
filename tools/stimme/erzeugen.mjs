@@ -4,10 +4,10 @@
 //   GOOGLE_TTS_KEY=... node tools/stimme/erzeugen.mjs --proben DIR (Stimmproben)
 // Optionen: --stimme Kore  --tempo 0.9  --nur de  --neu (alles neu erzeugen)
 // Braucht ffmpeg (Stille abschneiden, kleine MP3s).
-import { mkdirSync, existsSync, writeFileSync, readFileSync, rmSync, readdirSync } from 'node:fs';
+import { mkdirSync, existsSync, writeFileSync, readFileSync, rmSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { collect } from './sammeln.mjs';
 
@@ -46,12 +46,26 @@ async function synth(text, lang, speechLang, voice = VOICE) {
 }
 
 // WAV -> kurze MP3 ohne Stille am Anfang/Ende
-function toMp3(wav, out) {
+function toMp3(wav, out, noTrim = false) {
   const tmp = out + '.wav';
   writeFileSync(tmp, wav);
   const trim = 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02';
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-af', `${trim},areverse,${trim},areverse`, '-ac', '1', '-ar', '24000', '-b:a', KBIT + 'k', out]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, ...(noTrim ? [] : ['-af', `${trim},areverse,${trim},areverse`]), '-ac', '1', '-ar', '24000', '-b:a', KBIT + 'k', out]);
   rmSync(tmp);
+}
+
+// Google liefert bei sehr kurzen Wörtern manchmal (fast) Stille: prüfen und neu versuchen,
+// zur Not ohne Stille-Schnitt. Nie eine leere MP3 behalten.
+const dur = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim()) || 0;
+const peak = (f) => { const m = spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-af', 'volumedetect', '-f', 'null', '-']).stderr.toString(); return Number((m.match(/max_volume: (-?[\d.]+)/) || [])[1] ?? -99); };
+async function makeClip(text, lang, speechLang, out) {
+  for (let i = 0; i < 4; i++) {
+    const wav = await synth(text, lang, speechLang);
+    toMp3(wav, out, i >= 2);
+    if (statSync(out).size > 600 && dur(out) > 0.12 && peak(out) > -25) return;
+  }
+  rmSync(out, { force: true });
+  throw new Error('nur Stille erhalten');
 }
 
 const id = (s) => createHash('sha1').update(s).digest('hex').slice(0, 10);
@@ -104,7 +118,7 @@ for (const [lang, { speechLang, phrases }] of Object.entries(all)) {
   console.log(lang, phrases.size, 'Stücke,', todo.length, 'neu');
   await pool(todo, 4, async ({ k, f, text }) => {
     chars += text.length;
-    try { toMp3(await synth(text, lang, speechLang), join(dir, f + '.mp3')); }
+    try { await makeClip(text, lang, speechLang, join(dir, f + '.mp3')); }
     catch (e) { console.error('Fehler bei', JSON.stringify(text), e.message); delete map[k]; }
   });
   const keep = new Set(Object.values(map));
