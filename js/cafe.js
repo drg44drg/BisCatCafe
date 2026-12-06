@@ -393,7 +393,7 @@ export class Cafe {
     // Schild über der Küche, solange eingekauft werden muss
     const sAnchor = new THREE.Object3D(); sAnchor.position.set(-6, 4.6, -5.6); this.scene.add(sAnchor);
     this.shopSign = app.ui.signLabel('🛒', 'shop.please', () => say(t('shop.please') + ' ' + t('shop.goto')));
-    this.shopSign.classList.add('shop-please');
+    this.shopSign.classList.add('shop-please'); this.shopSign.classList.remove('compact');
     this.labels.push(app.labels.add(this.shopSign, sAnchor));
     this.remindT = 45;
     const dAnchor = new THREE.Object3D(); dAnchor.position.set(ROOM.x0 + 0.3, 3.6, 4.2); this.scene.add(dAnchor);
