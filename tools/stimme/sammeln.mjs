@@ -40,7 +40,7 @@ function lit(file, name) {
 
 export async function collect() {
   const TEXT = await loadTexts();
-  const { CAT_NAMES } = await import(pathToFileURL(join(ROOT, 'js/data.js')));
+  const { CAT_NAMES, DOG_NAMES, KITTEN_NAMES } = await import(pathToFileURL(join(ROOT, 'js/data.js')));
   const { GESCHICHTEN } = await import(pathToFileURL(join(ROOT, 'js/geschichten.js')));
   const out = {};
   for (const lang of Object.keys(TEXT)) {
@@ -61,7 +61,7 @@ export async function collect() {
       }
     };
     for (const [k, v] of Object.entries(TEXT[lang])) { if (k !== 'speechLang' && typeof v === 'string') addAll(v); }
-    for (const n of CAT_NAMES) add(n);
+    for (const n of [...CAT_NAMES, ...DOG_NAMES, ...KITTEN_NAMES]) add(n);
     for (let i = 0; i <= 20; i++) { add(String(i)); if (TEXT[lang]['num.' + i]) add(TEXT[lang]['num.' + i]); }
     // Zahlen bis 100 (Rechnen, Zählen) und einzelne Buchstaben (Nachfahren, Baustelle)
     for (let i = 21; i <= 100; i++) add(String(i));

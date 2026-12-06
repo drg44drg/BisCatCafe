@@ -11,12 +11,13 @@ import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
 import { t, wordEl } from './i18n.js';
+import { festNow, xmasTree, Snow, lightString } from './feste.js';
 
 const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -88, X_MAX = 54;
+const X_MIN = -88, X_MAX = 88;
 
 const SHOPS = [
   { id: 'groom', x: -50, color: '#fbd3e3', awning: ['#d94f8a', '#ffffff'], sign: 'street.groom', icon: '🛁', open: true },
@@ -30,11 +31,14 @@ const SHOPS = [
   { id: 'school', x: 30, color: '#f2c9a0', awning: ['#3c8ce8', '#ffd23f'], sign: 'street.school', icon: '🏫', open: true },
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
-const PLAIN_HOUSES = [];
+const PLAIN_HOUSES = [{ x: 90, color: '#e6d2b0', opt: { floors: 6, balcony: 0 } }, { x: 100, color: '#dfe6ea', opt: { floors: 5, erker: 3.3 } }];
 // fertige Orte auf den Bauplätzen (Häuser mit Laden)
 const LOT_SHOPS = {
   icecream: { id: 'icecream', color: '#fde2ec', awning: ['#ff8fb8', '#ffffff'], sign: 'street.icecream', icon: '🍦', opt: { floors: 5, erker: 0, base: '#fff0f6' } },
   dogschool: { id: 'dogschool', color: '#ffe7c2', awning: ['#ff8f3c', '#ffffff'], sign: 'street.dogschool', icon: '🐕', opt: { floors: 5, balcony: 3.3, base: '#fff4e0' } },
+  vet: { id: 'vet', color: '#d6eee6', awning: ['#3cb4a0', '#ffffff'], sign: 'street.vet', icon: '🩺', opt: { floors: 5, erker: -3.3, base: '#eef8f4' } },
+  bakery: { id: 'bakery', color: '#f6e3c4', awning: ['#b8503c', '#ffffff'], sign: 'street.bakery', icon: '🥨', opt: { floors: 6, balcony: 0, base: '#fbf1e0' } },
+  patisserie: { id: 'patisserie', color: '#f3e4f0', awning: ['#9a7ec8', '#ffffff'], sign: 'street.patisserie', icon: '🧁', opt: { floors: 5, erker: 3.3, base: '#faf0f8' } },
 };
 // solange ein Bauplatz noch zu ist, steht dort ein normales Haus
 const CLOSED_HOUSE = { dogschool: { color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } } };
@@ -102,15 +106,15 @@ export class Street {
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.ground = true;
     s.add(ground);
     // Straße
-    const road = rbox(150, 0.1, 6, '#5c6170', 0.04); at(road, -20, 0, 0); road.userData.ground = true; s.add(road);
-    for (let x = -92; x < 52; x += 4) { if (Math.abs(x - ZEBRA_X) < 3) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
+    const road = rbox(190, 0.1, 6, '#5c6170', 0.04); at(road, 0, 0, 0); road.userData.ground = true; s.add(road);
+    for (let x = -92; x < 92; x += 4) { if (Math.abs(x - ZEBRA_X) < 3) continue; const d = rbox(1.8, 0.02, 0.18, '#f2f2f2', 0.01); at(d, x, 0.06, 0); s.add(d); }
     // Gehwege mit Bordstein
     for (const [z, d] of [[CURB_NEAR + 4, 8], [CURB_FAR - 1.75, 3.5]]) {
-      const w = rbox(150, 0.24, d, '#e6ddd0', 0.05); at(w, -20, 0.06, z); w.userData.ground = true; s.add(w);
-      const curb = rbox(150, 0.28, 0.3, '#c9c0b4', 0.06); at(curb, -20, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
+      const w = rbox(190, 0.24, d, '#e6ddd0', 0.05); at(w, 0, 0.06, z); w.userData.ground = true; s.add(w);
+      const curb = rbox(190, 0.28, 0.3, '#c9c0b4', 0.06); at(curb, 0, 0.08, z > 0 ? CURB_NEAR : CURB_FAR); curb.userData.ground = true; s.add(curb);
     }
     // Pflasterfugen
-    for (let x = -86; x < 47; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
+    for (let x = -86; x < 87; x += 1.5) for (const z of [CURB_NEAR + 1.75, CURB_FAR - 1.75]) {
       const l = rbox(0.04, 0.01, 3.4, '#d6ccbf', 0.005); at(l, x, 0.19, z); s.add(l);
     }
   }
@@ -234,7 +238,7 @@ export class Street {
 
   // Bushaltestellen vorne am Gehweg: ganz links, in der Mitte, ganz rechts
   buildBusStops() {
-    this.busStops = [-86, -14, 47];
+    this.busStops = [-86, -14, 84];
     for (const x of this.busStops) {
       const g = new THREE.Group(); at(g, x, 0, 7.4); this.scene.add(g);
       g.add(at(rbox(3.2, 0.12, 1.4, '#3e4a5e', 0.04), 0, 2.6, 0));
@@ -292,6 +296,20 @@ export class Street {
       }
       this.lotGroups[id] = g; this.lotShops[id] = shop;
     }
+  }
+
+  // Feste: im Dezember Lichterketten, Christbaum und Schnee
+  refreshFest() {
+    const f = festNow(this.app.profile);
+    if (this.festKind === f) return;
+    this.festKind = f;
+    if (this.festGroup) { this.scene.remove(this.festGroup); this.festGroup = null; }
+    this.snow?.remove(); this.snow = null;
+    if (f !== 'xmas') return;
+    const g = new THREE.Group(); this.scene.add(g); this.festGroup = g;
+    g.add(lightString(X_MIN - 2, X_MAX + 2, 4.25, -5.75));
+    for (const x of [5, -45, 45]) { const tr = xmasTree(1.25); at(tr, x, 0, -5.0); g.add(tr); }
+    this.snow = new Snow(this.scene, 500, 30);
   }
 
   allShops() { return SHOPS.concat(Object.values(this.lotShops || {}).filter(Boolean)); }
@@ -541,6 +559,7 @@ export class Street {
     this.party = app.party;
     this.scene.add(this.party.group);
     this.refreshLots();
+    this.refreshFest();
     const fromLot = from && Object.keys(LOTS).find(id => from === id || from === 'lot_' + id || (id === 'park' && from === 'site'));
     const fromShop = fromLot ? this.lotShops[fromLot] : SHOPS.find(s => s.id === from || (from === 'market' && s.id === 'grocery'));
     if (from === 'ride') {
@@ -747,6 +766,7 @@ export class Street {
 
   update(dt, time) {
     this.party.update(dt, time);
+    this.snow?.update(dt, this.camX || 0);
     this.keepOnSidewalk(dt);
     for (const sp of this.hintSprites || []) sp.position.y = 3.95 + Math.sin(time * 3) * 0.12;
     for (const c of this.windowCats || []) {
@@ -759,7 +779,7 @@ export class Street {
     this.updateVehicles(dt, time);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -82, 48);
+    const px = clamp(this.party.leader.position.x, -82, 82);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;

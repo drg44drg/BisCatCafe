@@ -1,5 +1,5 @@
 // Sichtbare Versionsnummer (unten im ⚙️-Menü und auf dem Startbildschirm)
-export const APP_VERSION = '5.0';
+export const APP_VERSION = '5.1';
 
 // Spieldaten: Speisekarte, Katzen, Figuren, Farben.
 // Alle Texte stehen in i18n.js, hier nur Schlüssel.
@@ -87,6 +87,8 @@ export const DOG_COATS = {
 };
 export const isDog = (n) => DOG_NAMES.includes(n);
 // Welche Tiere kommen ins Café? p.pets: 'cats' (Standard) | 'dogs' | 'mixed'
+// Namen zur Auswahl für die Katzenkinder
+export const KITTEN_NAMES = ['Mausi', 'Flöckchen', 'Tiger', 'Bohne', 'Knopf', 'Kekschen', 'Wolli', 'Sternchen', 'Pünktli', 'Muffin', 'Krümelchen', 'Schnuppi', 'Löckchen', 'Zwirbel', 'Kiwi'];
 export function petPool(p) { const m = p?.pets || 'cats'; return m === 'dogs' ? DOG_NAMES : m === 'mixed' ? CAT_NAMES.concat(DOG_NAMES) : CAT_NAMES; }
 export const petSeed = (n) => isDog(n) ? 0.5 : (CAT_NAMES.indexOf(n) + 1) / 26;
 

@@ -5,7 +5,7 @@ import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { LOTS, lotDone, lotOpen } from './bauplatz.js';
 
 export const PLAN_TASKS = {
-  sport: '🤸', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜',
+  sport: '🤸', walk: '🐾', music: '🎵', pet: '🧶', cuddle: '🤗', feed: '🥣', serve: '☕', shop: '🛒', school: '🏫', read: '📖', paint: '🎨', site: '🚧', groom: '🛁', bathe: '🫧', table: '🍽️', play: '🧸', trace: '✏️', farm: '🚜', vet: '🩺',
 };
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -23,7 +23,8 @@ export function ensurePlan(app) {
   if (!p.plan || p.plan.day !== today()) {
     // Baustellen-Aufgabe nur, solange es noch eine offene Baustelle gibt
     const building = Object.keys(LOTS).some(id => lotOpen(p, id) && !(lotDone(p, id) && app.scenes?.[id]));
-    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport' && (k !== 'site' || building)).sort(() => Math.random() - 0.5);
+    const vetOpen = lotDone(p, 'vet') && !!app.scenes?.vet;
+    const others = Object.keys(PLAN_TASKS).filter(k => k !== 'sport' && (k !== 'site' || building) && (k !== 'vet' || vetOpen)).sort(() => Math.random() - 0.5);
     const n = p.level === 'big' ? 3 : 2;
     p.plan = { day: today(), tasks: ['sport', ...others.slice(0, n)].map(id => ({ id, done: false })) };
     app.saveProfile();

@@ -11,6 +11,9 @@ import { MENU, PRICE, CAT_NAMES, GROCERY, petPool } from './data.js';
 import { sfx, say, chat } from './audio.js';
 import { t, has, fill, getLang } from './i18n.js';
 import { openReading } from './leseecke.js';
+import { festNow, xmasTree, adventBoard, openAdvent } from './feste.js';
+import { buildDeco, openDecor } from './einrichten.js';
+import { Nursery } from './katzenkinder.js';
 
 const ROOM = { x0: -10, x1: 10, z0: -7, z1: 7 };
 const KITCHEN_SPOT = new THREE.Vector3(-6, 0, -4.4);
@@ -350,6 +353,10 @@ export class Cafe {
   // ---------- Betreten / Verlassen ----------
   enter() {
     const app = this.app;
+    this.refreshFest();
+    this.refreshDeco();
+    if (!this.nursery) this.nursery = new Nursery(this);
+    this.nursery.build();
     const walked = app.leash || [];   // Hunde, die Gassi waren, sind danach glücklich
     app.leash = [];   // zurück im Café: Leinen ab, die Katzen sind wieder frei
     // Hat man das Café mitten beim Füttern/Spielen verlassen, darf nichts hängen bleiben
@@ -390,6 +397,11 @@ export class Cafe {
     this.labels.push(app.labels.add(app.ui.signLabel('🚪', 'cafe.exit', () => this.goExit()), dAnchor));
     const rAnchor = new THREE.Object3D(); rAnchor.position.set(9.4, 3.2, READ.z - 0.2); this.scene.add(rAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('📖', 'cafe.read', () => this.goRead()), rAnchor));
+    const kAnchor2 = new THREE.Object3D(); kAnchor2.position.set(-6.6, 1.7, 6.0); this.scene.add(kAnchor2);
+    this.labels.push(app.labels.add(app.ui.signLabel('🍼', 'kit.title', () => this.goKitten(this.nursery.nextIndex())), kAnchor2));
+    const deAnchor = new THREE.Object3D(); deAnchor.position.set(2.6, 2.0, 6.0); this.scene.add(deAnchor);
+    this.labels.push(app.labels.add(app.ui.signLabel('🛋️', 'deco.title', () => this.goDecor()), deAnchor));
+    if (this.festKind === 'xmas') { const aAnchor = new THREE.Object3D(); aAnchor.position.set(2.8, 3.4, ROOM.z0 + 0.3); this.scene.add(aAnchor); this.labels.push(app.labels.add(app.ui.signLabel('🎄', 'fest.advent', () => this.goAdvent()), aAnchor)); }
     // hüpfender Pfeil als Wegweiser
     this.hintEl = document.createElement('div'); this.hintEl.className = 'hint-arrow'; this.hintEl.innerHTML = '<span class="hint-inner">👇</span>';
     this.hintAnchor = new THREE.Object3D(); this.scene.add(this.hintAnchor);
@@ -491,11 +503,14 @@ export class Cafe {
     if (this.busy) return;
     const o = hit.object;
     const ud = o ? collectUserData(o) : {};
+    // Kätzchen zuerst: sie sind auch Cat-Modelle, haben aber ihr eigenes Pflege-Fenster
+    if (ud.kitten !== undefined) return this.goKitten(ud.kitten === -1 ? this.nursery.nextIndex() : ud.kitten);
     if (ud.cat) return this.tapCat(ud.cat);
     const gp = ud.person && this.guests.find(g => g.person === ud.person);
     if (gp) return this.tapGuest(gp);
     const gt = ud.table !== undefined && this.guests.find(g => g.table === this.tables[ud.table]);
     if (gt) return this.tapGuest(gt);
+    if (ud.advent) return this.goAdvent();
     if (ud.kitchen) return this.goKitchen();
     if (ud.reading) return this.goRead();
     if (ud.exit) return this.goExit();
@@ -504,6 +519,41 @@ export class Cafe {
       this.walk(x, z);
       this.app.ui.tapMarker(hit.point);
     }
+  }
+
+  // Feste im Café: kleiner Christbaum und Adventskalender an der Rückwand
+  refreshFest() {
+    const f = festNow(this.app.profile);
+    if (this.festKind === f) return;
+    this.festKind = f;
+    if (this.festGroup) { this.scene.remove(this.festGroup); this.festGroup = null; }
+    if (f !== 'xmas') return;
+    const g = new THREE.Group(); this.scene.add(g); this.festGroup = g;
+    const tr = xmasTree(0.9); at(tr, 7.4, 0, -5.9); g.add(tr);
+    const board = adventBoard(); board.scale.setScalar(1.25); at(board, 2.8, 1.8, ROOM.z0 + 0.1); g.add(board);
+    if (!this.festBlocked) { this.grid.blockCircle(7.4, -5.9, 0.8); this.festBlocked = true; }
+  }
+
+  // selbst eingerichtete Sachen (Bild, Körbchen, Lichterkette)
+  refreshDeco() {
+    if (this.decoGroup) this.scene.remove(this.decoGroup);
+    this.decoGroup = buildDeco(this.app.profile.cafeDeco || {}, ROOM.z0); this.scene.add(this.decoGroup);
+    if (this.decoGroup.userData.bed && !this.bedBlocked) { this.grid.blockCircle(2.6, 6.0, 0.8); this.bedBlocked = true; }
+  }
+
+  goKitten(i) {
+    sfx.tap();
+    this.walk(-6.6 + 1.6, 6.0 - 0.6, () => { this.party.leader.faceTowards(-6.6, 6.0); this.nursery.open(i); });
+  }
+
+  goDecor() {
+    sfx.tap();
+    openDecor(this.app, () => this.refreshDeco());
+  }
+
+  goAdvent() {
+    sfx.tap();
+    this.walk(2.8, ROOM.z0 + 1.6, () => { this.party.leader.faceTowards(2.8, ROOM.z0); openAdvent(this.app); });
   }
 
   walk(x, z, cb) {
@@ -909,6 +959,7 @@ export class Cafe {
   }
 
   update(dt, time) {
+    this.nursery?.update(dt, time);
     // Erinnerung ans Einkaufen: Schild über der Küche und ab und zu ein Hinweis
     const needShop = !!(this.app.profile.shopping && !this.app.profile.basket);
     if (this.shopSign) this.shopSign.style.display = needShop ? '' : 'none';

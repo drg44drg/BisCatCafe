@@ -852,3 +852,57 @@ body:has(.pg-bar) .help-btn { display: none; }
 .ds-lic-title { font-size: 30px; font-weight: 900; }
 .ds-lic-name { font-size: 26px; font-weight: 800; color: #e85a8a; }
 .ds-lic-date { color: #8a7a6a; }
+
+/* ---------- Bäckerei / Patisserie ---------- */
+.gf-badge { display: inline-block; background: #2fa84f; color: #fff; font-weight: 900; font-size: 13px; line-height: 1; padding: 3px 5px; border-radius: 6px; vertical-align: middle; margin-left: 2px; }
+.sp-btn.sp-hold .gf-badge { position: absolute; bottom: -4px; right: -6px; font-size: 12px; }
+.sp-btn.sp-hold { position: relative; }
+.pt-price { position: absolute; bottom: -4px; right: -4px; background: #ffd23f; border-radius: 50%; width: 22px; height: 22px; font-size: 13px; line-height: 22px; font-weight: 900; }
+.pt-dots { display: flex; gap: 5px; margin-top: 4px; }
+.pt-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px dashed #c4a8e8; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; color: #7a5ea8; }
+
+/* ---------- Feste: Adventskalender ---------- */
+.advent-panel { padding: 18px 20px; background: #fff6e6; border: 6px solid #b8323c; }
+.advent-title { font-size: 26px; font-weight: 900; text-align: center; margin-bottom: 10px; }
+.advent-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.advent-door { width: 64px; height: 58px; border-radius: 10px; border: 3px dashed #b8323c; background: #ffe9c4; font-size: 24px; font-weight: 900; color: #b8323c; }
+.advent-door.today { background: #ffd23f; border-style: solid; animation: hop 1.2s infinite; }
+.advent-door.open { background: #fff; border-style: solid; border-color: #2f8f4a; font-size: 30px; }
+.advent-door.later { opacity: 0.55; }
+.advent-door.hop { animation: hop .5s; }
+@media (max-width: 600px) { .advent-door { width: 46px; height: 44px; font-size: 18px; } }
+
+/* ---------- Café einrichten ---------- */
+.deco-panel { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.deco-title { font-size: 26px; font-weight: 900; text-align: center; }
+.deco-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deco-lab { min-width: 140px; font-size: 20px; font-weight: 800; }
+.deco-btn { width: 54px; height: 54px; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.15); font-size: 28px; background: #fff6e6; }
+.deco-btn.on { border-color: #45b860; box-shadow: 0 0 0 4px #45b860; }
+.deco-btn.hop { animation: hop .5s; }
+.deco-price { font-weight: 900; color: #8a6a2a; margin-left: 4px; }
+
+/* ---------- Katzenkinder ---------- */
+.kit-panel { padding: 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.kit-title { font-size: 28px; font-weight: 900; }
+.kit-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.kit-name { font-size: 24px; font-weight: 800; padding: 12px 18px; border-radius: 16px; border: 3px solid #fff; background: #ffe7c2; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.kit-act { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px; border-radius: 16px; border: 3px solid #fff; background: #fff6e6; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.kit-act span { font-size: 40px; }
+.kit-act.done { background: #d8f3d0; opacity: 0.7; }
+.kit-grow { display: flex; gap: 4px; }
+.kit-dot { width: 24px; height: 24px; border-radius: 50%; background: #eee4d8; color: #e85a8a; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.kit-dot.on { background: #ffd6e6; }
+
+/* ---------- Tagebuch ---------- */
+.diary-panel { padding: 18px 22px; width: min(560px, 92vw); background: #fffaf0; border: 6px solid #c98b4a; }
+.diary-title { font-size: 26px; font-weight: 900; text-align: center; }
+.diary-page { min-height: 220px; padding: 10px 6px; background: repeating-linear-gradient(#fffaf0 0 34px, #e9dcc6 34px 35px); border-radius: 10px; }
+.diary-date { font-size: 22px; font-weight: 900; color: #8a5a3a; margin-bottom: 6px; }
+.diary-lead { margin-bottom: 6px; }
+.diary-places { display: flex; flex-wrap: wrap; gap: 8px; }
+.diary-place { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 12px; padding: 4px 10px; box-shadow: 0 2px 0 rgba(0,0,0,.1); }
+.diary-ico { font-size: 26px; }
+.diary-stars { margin-top: 10px; font-size: 22px; letter-spacing: 2px; }
+.diary-nav { display: flex; justify-content: space-between; margin-top: 8px; }
+.diary-btn { font-size: 26px; width: 56px; height: 48px; border-radius: 14px; border: 3px solid #fff; background: #ffe7c2; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
