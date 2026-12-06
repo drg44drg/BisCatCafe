@@ -135,6 +135,8 @@ export const sfx = {
   cluck() { for (let i = 0; i < 3; i++) tone({ type: 'square', f0: 700, f1: 500, dur: 0.05, vol: 0.05, delay: i * 0.12 }); },
   woof() { tone({ type: 'sawtooth', f0: 260, f1: 160, dur: 0.12, vol: 0.12 }); tone({ type: 'sawtooth', f0: 280, f1: 170, dur: 0.12, vol: 0.12, delay: 0.2 }); },
   whistle() { tone({ type: 'sine', f0: 880, f1: 990, dur: 0.5, vol: 0.12 }); tone({ type: 'sine', f0: 1100, f1: 1180, dur: 0.6, vol: 0.1, delay: 0.1 }); },
+  // kleine selbst geschriebene Drehorgel-Melodie fürs Karussell (eine Runde, ca. 4 s)
+  organ() { [523, 659, 784, 659, 698, 880, 784, 0, 659, 784, 1047, 784, 698, 587, 523].forEach((f, i) => { if (f) tone({ type: 'triangle', f0: f, dur: 0.22, vol: 0.07, delay: i * 0.27 }); }); },
   beep() { tone({ type: 'sine', f0: 880, dur: 0.1, vol: 0.12 }); },
 };
 

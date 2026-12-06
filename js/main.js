@@ -20,6 +20,7 @@ import { Park } from './park.js';
 import { Fahrt } from './fahrt.js';
 import { Bauernhof } from './bauernhof.js';
 import { See } from './see.js';
+import { Freizeitpark } from './freizeitpark.js';
 import { Hundeschule } from './hundeschule.js';
 import { Katzenarzt } from './katzenarzt.js';
 import { Baeckerei } from './baeckerei.js';
@@ -276,6 +277,7 @@ function startGame(p) {
   if (!app.scenes.ride) app.scenes.ride = new Fahrt(app);
   if (!app.scenes.farm) app.scenes.farm = new Bauernhof(app);
   if (!app.scenes.lake) app.scenes.lake = new See(app);
+  if (!app.scenes.fun) app.scenes.fun = new Freizeitpark(app);
   if (!app.scenes.dogschool) app.scenes.dogschool = new Hundeschule(app);
   if (!app.scenes.vet) app.scenes.vet = new Katzenarzt(app);
   if (!app.scenes.bakery) app.scenes.bakery = new Baeckerei(app);

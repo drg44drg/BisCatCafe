@@ -13,6 +13,24 @@ export const CITY_STOPS = [
   { id: 'bakery', x: 84, icon: '🥨', key: 'stop.bakery' },
 ];
 export const stopAt = (x) => CITY_STOPS.find(s => s.x === x);
+// Ziele draußen, nur mit dem Zug (zwischen ihnen direkt, ohne Umsteigen)
+export const OUT_STOPS = [
+  { id: 'farm', icon: '🚜', key: 'stop.farm' },
+  { id: 'lake', icon: '⛵', key: 'stop.lake' },
+  { id: 'fun', icon: '🎡', key: 'stop.fun' },
+];
+export const isOutStop = (id) => OUT_STOPS.some(s => s.id === id);
+
+// Abfahrt von einem Ort draußen (Bauernhof, See, Freizeitpark): Linienplan zeigen und losfahren
+export function leaveOutside(app, here) {
+  openLineMap(app, here, (to) => {
+    if (isOutStop(to)) { app.startRide(to, 'trainonly'); return; }
+    const dest = CITY_STOPS.find(st => st.id === to);
+    if (!dest) return;
+    app.busStopX = dest.x;
+    app.startRide('street', FARM_DIRECT ? 'bus' : 'train');
+  });
+}
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -24,10 +42,10 @@ export function openLineMap(app, here, onPick) {
   const box = h('div', 'panel line-panel');
   const title = h('div', 'set-title', '🗺️ '); title.appendChild(wordEl('stop.title')); box.appendChild(title);
   const map = h('div', 'line-map');
-  const all = [...CITY_STOPS, { id: 'station', icon: '🚉', key: 'stop.station' }, { id: 'farm', icon: '🚜', key: 'stop.farm' }, { id: 'lake', icon: '⛵', key: 'stop.lake' }];
+  const all = [...CITY_STOPS, { id: 'station', icon: '🚉', key: 'stop.station' }, ...OUT_STOPS];
   all.forEach((s, i) => {
     if (i > 0) {
-      const tr = s.id === 'farm' || s.id === 'lake';
+      const tr = isOutStop(s.id);
       const seg = h('div', 'line-seg ' + (tr ? 'train' : 'bus'));
       seg.innerHTML = `<span>${tr ? '🚂' : '🚌'}</span>`;
       map.appendChild(seg);

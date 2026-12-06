@@ -16,7 +16,7 @@ import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
 import { t, wordEl } from './i18n.js';
-import { openLineMap, stopAt, CITY_STOPS, FARM_DIRECT } from './linien.js';
+import { openLineMap, stopAt, CITY_STOPS, FARM_DIRECT, isOutStop } from './linien.js';
 import { makeBus } from './fahrt.js';
 import { festNow, xmasTree, Snow, lightString, easterTree, eggGarland } from './feste.js';
 
@@ -281,7 +281,7 @@ export class Street {
       this.party.leader.faceTowards(x + 2.6, 0);
       const here = stopAt(x)?.id || 'center';
       openLineMap(this.app, here, (to) => {
-        if (to === 'farm' || to === 'lake') { this.app.busStopX = x; this.app.startRide(to, FARM_DIRECT ? 'bus' : 'train'); return; }
+        if (isOutStop(to)) { this.app.busStopX = x; this.app.startRide(to, FARM_DIRECT ? 'bus' : 'train'); return; }
         const dest = CITY_STOPS.find(s => s.id === to);
         if (dest) this.startCityBus(x, dest.x);
       });
