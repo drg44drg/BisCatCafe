@@ -1039,3 +1039,13 @@ body:has(.pg-bar) .help-btn { display: none; }
 @media (max-width: 600px) { .nail-wrap { flex-direction: column; } .nail-pal { grid-template-columns: repeat(6, 44px); } .nail-stage { width: min(80vw, 40vh); } }
 @media (max-height: 460px) { .salon-chip { height: 36px; min-width: 36px; font-size: 19px; } .salon-chip.swatch { width: 36px; } .salon-chip.big { height: 44px; min-width: 50px; font-size: 24px; } .salon-bar { max-height: 60vh; padding: 6px; gap: 4px; } .nail-stage { width: min(50vw, 62vh); } }
 @media (max-height: 460px) { .salon-bar { left: auto; right: calc(8px + var(--safe-r)); transform: none; top: 64px; bottom: 6px; width: 54vw; max-height: none; } .salon-row.two { flex-direction: column; gap: 4px; } }
+
+/* Stufe beim Anlegen: zwei große Bildknöpfe */
+.level-pick { display: flex; gap: 12px; justify-content: center; margin: 8px 0; padding: 6px; border-radius: 22px; }
+.level-pick.ask { background: #fff6d6; box-shadow: 0 0 0 3px #ffd34d inset; }
+.level-btn { background: #fff; border-radius: 20px; padding: 8px 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 120px; box-shadow: 0 4px 0 rgba(0,0,0,.08); border: 4px solid transparent; }
+.level-btn.on { border-color: var(--green); background: #eefbe9; }
+.level-icon { font-size: 44px; line-height: 1.1; }
+.level-pick.wiggle { animation: lvwig .5s ease 2; }
+@keyframes lvwig { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (max-height: 500px) { .level-icon { font-size: 30px; } .level-btn { min-width: 96px; padding: 4px 10px; } }

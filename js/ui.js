@@ -11,6 +11,9 @@ import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 import { listNote, listSentence } from './shops.js';
 
+// Spielstufen: Kindergartenkind (bisher "Leicht") und Schulkind (bisher "Für Große")
+const LEVELS = [['easy', 'menu.easy', '🐥'], ['big', 'menu.big', '🦁']];
+
 const $ = (sel, root = document) => root.querySelector(sel);
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) {
@@ -649,7 +652,7 @@ export class UI {
     // 2) Einstellungen: Stufe, Ton, Tiere, Feste, Sprache, Tagesplan
     const gSet = group('set.settings', '⚙️');
     const row = h('div', 'seg');
-    for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
+    for (const [id, key, icon] of LEVELS) {
       const b = h('button', 'seg-btn' + (p?.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
       b.appendChild(wordEl(key, { cls: 'small' }));
       onTap(b, () => { p.level = id; app.saveProfile(); row.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
@@ -849,6 +852,8 @@ export class UI {
         b.appendChild(wordEl(key, { cls: 'tiny' }));
         onTap(b, () => {
           c[k] = (c[k] + 1) % PALETTE[k].length;
+          // eine Haarfarbe aus dem Friseur würde die neue Farbe sonst überdecken
+          if (k === 'hair' && p.hairdo?.[member]?.color) p.hairdo[member] = { ...p.hairdo[member], color: null };
           dot.style.background = PALETTE[k][c[k]];
           dot.classList.remove('spin'); void dot.offsetWidth; dot.classList.add('spin');
           sfx.pop(); preview.set(p);
@@ -877,12 +882,12 @@ export class UI {
     };
     renderColors();
 
-    // Stufe
-    const lvl = h('div', 'seg small-seg');
-    for (const [id, key, icon] of [['easy', 'menu.easy', '🐣'], ['big', 'menu.big', '🦁']]) {
-      const b = h('button', 'seg-btn' + (p?.level === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
-      b.appendChild(wordEl(key, { cls: 'tiny' }));
-      onTap(b, () => { p.level = id; lvl.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); });
+    // Stufe: zwei große Bildknöpfe, bei neuen Spielständen noch nichts gewählt
+    const lvl = h('div', 'level-pick' + (p.level ? '' : ' ask'));
+    for (const [id, key, icon] of LEVELS) {
+      const b = h('button', 'level-btn' + (p.level === id ? ' on' : ''), `<span class="level-icon">${icon}</span>`);
+      b.appendChild(wordEl(key, { cls: 'small' }));
+      onTap(b, () => { p.level = id; lvl.classList.remove('ask'); lvl.querySelectorAll('.level-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); say(t(key)); });
       lvl.appendChild(b);
     }
     right.appendChild(lvl);
@@ -906,6 +911,12 @@ export class UI {
     const play = h('button', 'big-btn play', '▶ ');
     play.appendChild(wordEl('menu.play', { cls: 'small' }));
     onTap(play, () => {
+      if (!p.level) {
+        // erst die Stufe antippen lassen, freundlich und ohne Fehlerton
+        lvl.classList.remove('wiggle'); void lvl.offsetWidth; lvl.classList.add('wiggle');
+        sayQueue(t('lv.pick'));
+        return;
+      }
       if (!p.name.trim()) p.name = plain(raw('fig.' + p.figure));
       // gewählte Kopfbedeckung gehört danach auch in den Kleiderschrank (Modeladen)
       p.wardrobe = p.wardrobe || [];

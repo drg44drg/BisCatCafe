@@ -190,9 +190,13 @@ export class Fahrt {
     const seats = vehicle === this.train
       ? [[1.6, 0.3], [0.4, -0.45], [-5.2 - 1.8, 0.3], [-5.2 - 0.6, 0.3], [-5.2 + 0.6, 0.3], [-5.2 + 1.8, 0.3], [-5.2, -0.45]]
       : [[-2.3, 0.3], [1.3, 0.3], [-0.5, -0.45], [0.7, -0.45]];
+    // Plätze der eigenen Figuren (auch Begleitung aus der Familie) bleiben frei
+    const base = vehicle === this.train ? -0.8 : -1.1;
+    const own = this.party.members.map((m, i) => base + i * 1.2);
+    const open = seats.filter(([x, z]) => !(Math.abs(z - 0.3) < 0.1 && own.some(ox => Math.abs(ox - x) < 0.9)));
     const fam = familyPeople(this.app);
-    const n = Math.floor(rand(2, Math.min(5, seats.length) + 0.99));
-    const free = [...seats].sort(() => Math.random() - 0.5).slice(0, n);
+    const n = Math.floor(rand(2, Math.min(5, open.length) + 0.99));
+    const free = [...open].sort(() => Math.random() - 0.5).slice(0, n);
     for (const [x, z] of free) {
       let person;
       if (fam.length && Math.random() < 0.25) person = makePerson(pick(fam));
@@ -219,7 +223,7 @@ export class Fahrt {
     vehicle.add(P.group);
     P.members.forEach((m, i) => {
       m.stop?.(); m.setPose('sit'); m.sitHeight = vehicle === this.train ? 0.95 : 1.05;
-      m.position.set((vehicle === this.train ? -0.8 : -1.1) + i * 1.2, 0, 0.3);
+      m.position.set((vehicle === this.train ? -0.8 : -1.1) + i * 1.2, 0, 0.3);   // gleiche Plätze wie in addPassengers
       m.facing = m.targetFacing = 0; m.group.rotation.y = 0;
     });
   }
