@@ -51,18 +51,27 @@ export class Person {
     const L = LOOKS[this.look] || LOOKS.boy;
     const child = this.age === 'child';
     this.colors = C;
+    const sw = this.swim || null;   // Farbe der Badesachen (nur in der Schwimmhalle)
 
     // Beine
     this.legs = [];
     for (const s of [-1, 1]) {
       const pivot = at(new THREE.Group(), s * 0.17, 0.72, 0);
-      pivot.add(at(rbox(0.28, 0.62, 0.32, C.pants, 0.1), 0, -0.3, 0));
-      pivot.add(at(rbox(0.3, 0.16, 0.42, '#3b3340', 0.07), 0, -0.64, 0.05));
+      if (sw) {
+        // Badesachen: kurze Badehose/Badeanzug-Beinteil, Beine und Füße barfuß
+        pivot.add(at(rbox(0.3, 0.24, 0.34, sw, 0.08), 0, -0.1, 0));
+        pivot.add(at(rbox(0.24, 0.42, 0.28, C.skin, 0.1), 0, -0.4, 0));
+        pivot.add(at(rbox(0.26, 0.12, 0.38, C.skin, 0.06), 0, -0.64, 0.05));
+      } else {
+        pivot.add(at(rbox(0.28, 0.62, 0.32, C.pants, 0.1), 0, -0.3, 0));
+        pivot.add(at(rbox(0.3, 0.16, 0.42, '#3b3340', 0.07), 0, -0.64, 0.05));
+      }
       b.add(pivot); this.legs.push(pivot);
     }
     // Rumpf
-    b.add(at(rbox(0.74, 0.72, 0.46, C.shirt, 0.14), 0, 1.08, 0));
-    if (L.skirt) {
+    b.add(at(rbox(0.74, 0.72, 0.46, sw || C.shirt, 0.14), 0, 1.08, 0));
+    if (sw) { for (const x of [-0.2, 0.2]) b.add(at(rbox(0.12, 0.05, 0.05, '#ffffff', 0.02), x, 1.32, 0.23)); }
+    else if (L.skirt) {
       const sk = cyl(0.36, 0.5, 0.42, C.pants, 20);
       at(sk, 0, 0.72, 0); b.add(sk);
     }
@@ -70,7 +79,8 @@ export class Person {
     this.arms = [];
     for (const s of [-1, 1]) {
       const pivot = at(new THREE.Group(), s * 0.47, 1.36, 0);
-      pivot.add(at(rbox(0.22, 0.58, 0.26, C.shirt, 0.1), 0, -0.26, 0));
+      if (sw) { pivot.add(at(rbox(0.23, 0.2, 0.27, sw, 0.08), 0, -0.08, 0)); pivot.add(at(rbox(0.19, 0.42, 0.22, C.skin, 0.09), 0, -0.34, 0)); }
+      else pivot.add(at(rbox(0.22, 0.58, 0.26, C.shirt, 0.1), 0, -0.26, 0));
       pivot.add(at(sphere(0.13, C.skin), 0, -0.6, 0));
       b.add(pivot); this.arms.push(pivot);
     }
@@ -114,7 +124,7 @@ export class Person {
     // Halteplatz für Katze im Arm
     this.holdSpot = at(new THREE.Group(), 0, 1.0, 0.45); b.add(this.holdSpot);
 
-    this.applyWear();
+    if (!sw) this.applyWear();
     b.traverse(o => { if (o.isMesh) { o.castShadow = true; o.userData.person = this; } });
   }
 
@@ -192,6 +202,8 @@ export class Person {
 
   // Sachen aus dem Modeladen tragen (Liste von Ids, siehe WEAR in data.js)
   setWear(list) { this.wear = list || []; this.rebuild(); }
+  // Badesachen an (Farbe) oder aus (null): Schwimmshirt mit kurzen Ärmeln und Badehose, nie ohne
+  setSwim(color) { if ((this.swim || null) === (color || null)) return; this.swim = color || null; this.rebuild(); }
   applyWear() {
     const w = new Set(this.wear || []);
     if (!w.size) return;
@@ -316,7 +328,7 @@ export class Person {
     const sw = walking ? Math.sin(this.walkT) : 0;
     const sitting = this.pose === 'sit';
     this.legs.forEach((l, i) => {
-      const target = sitting ? -Math.PI / 2 : sw * 0.6 * (i ? 1 : -1);
+      const target = sitting ? -Math.PI / 2 : this.pose === 'swim' ? Math.sin(time * 10) * 0.35 * (i ? 1 : -1) : sw * 0.6 * (i ? 1 : -1);
       l.rotation.x += (target - l.rotation.x) * clamp(dt * 14, 0, 1);
     });
     this.arms.forEach((a, i) => {
@@ -324,7 +336,8 @@ export class Person {
       let tz = 0;
       if (this.pose === 'tray' || this.pose === 'hold') tx = -1.3;
       if (sitting) tx = -0.5;
-      if (this.pose === 'up') tx = -2.9;                      // Arme hoch (Klettern, Reck)
+      if (this.pose === 'up') tx = -2.9;
+      if (this.pose === 'swim') tx = -1.6 + Math.sin(time * 5 + (i ? Math.PI : 0)) * 1.5;   // Kraulen                      // Arme hoch (Klettern, Reck)
       if (this.pose === 'wide') tz = i ? 1.35 : -1.35;        // Arme zur Seite (Balancieren)
       if (this.waveTimer > 0 && i === 1) { tx = -2.8; tz = Math.sin(time * 14) * 0.4; }
       a.rotation.x += (tx - a.rotation.x) * clamp(dt * 12, 0, 1);

@@ -1122,3 +1122,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 /* Museum */
 .mu-swatch { display: inline-block; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.15); vertical-align: middle; }
 .mu-code { font-size: 26px; letter-spacing: 4px; }
+/* Schwimmhalle: Seepferdchen-Abzeichen */
+.sh-badge { padding: 18px 22px; background: #f2fbff; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sh-badge-img { width: min(56vw, 240px); height: auto; }
+.sh-badge-name { font-size: 26px; font-weight: 800; color: #2f6fb8; }
