@@ -156,6 +156,8 @@ export function openIntro(app) {
     let spoken = false, waited = false;
     const go = () => { if (my !== token || !spoken || !waited || i >= TOUR.length - 1) return; i++; show(); };
     timer = setTimeout(() => { waited = true; go(); }, Math.max(3000, plain(raw(key)).length * 45));
+    // Wird das Vorlesen unterbrochen (z. B. Wort antippen), geht es trotzdem weiter: Ersatz-Zeit
+    setTimeout(() => { spoken = true; go(); }, Math.max(6000, plain(raw(key)).length * 95));
     sayLines([t(key)], { rate: 0.95, onDone: () => setTimeout(() => { spoken = true; go(); }, 350) });
   };
   onTap(next, () => { sfx.pop(); if (i < TOUR.length - 1) { i++; show(); } else finish(); });
