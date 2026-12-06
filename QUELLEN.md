@@ -70,3 +70,8 @@ Alle Melodien sind traditionell und gemeinfrei; die Töne werden im Spiel selbst
 - Reihenfolge der Buchstaben in sechs Gruppen nach der in Bayern üblichen Lernfolge; eigene Darstellung,
   keine Bilder, Namen oder Vorlagen eines Verlags.
 - Schwungübungen (Welle, Zickzack, Girlande, Arkade, Treppe, Schlaufen, Schnecke): selbst gezeichnet.
+
+## Museum (Version 6.7)
+- Alle Ausstellungsstücke (Dino-Skelett, Pyramide, Sarkophag, Rüstung, Dampflok, Rakete, Flugzeug, Zahnrad-Maschine) sind im Spiel selbst aus einfachen 3D-Formen gebaut.
+- Gemäldegalerie: vorerst sechs selbst gemalte Bilder (im Code gezeichnet) und die eigenen Bilder der Kinder aus dem Malraum.
+- Gemeinfreie Gemälde kommen nur dazu, wenn die Bilddatei aus einer Quelle mit ausdrücklicher PD/CC0-Freigabe stammt (z. B. Open-Access-Programm eines Museums mit CC0) und der Maler vor mehr als 70 Jahren gestorben ist. Jede Datei wird dann hier mit Werk, Maler, Todesjahr, Quelle und Lizenz eingetragen.
