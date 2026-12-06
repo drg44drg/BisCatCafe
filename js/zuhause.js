@@ -780,6 +780,7 @@ export class Zuhause extends SportHall {
   // Memory: Kärtchen paarweise aufdecken, nichts geht verloren
   memory() {
     const g = this.game, ui = this.app.ui, big = this.app.profile.level === 'big';
+    const board = g.board = {};
     const pairs = big ? 4 : 3;
     const icons = [...MEMO].sort(() => Math.random() - 0.5).slice(0, pairs);
     const cards = [...icons, ...icons].sort(() => Math.random() - 0.5);
@@ -796,9 +797,9 @@ export class Zuhause extends SportHall {
         const [[a, x], [b, y]] = open; open = [];
         if (x === y) {
           a.classList.add('found'); b.classList.add('found'); sfx.chime(); found++;
-          if (found === pairs) setTimeout(() => {
+          if (found === pairs) board.done = true, setTimeout(() => {
+            if (this.game !== g || g.board !== board) return;
             ui.closeModal();
-            if (this.game !== g) return;
             this.counterEl.textContent = '⭐';
             this.reward();
             setTimeout(() => { if (this.game === g) this.endGame(); }, 2200);
@@ -816,13 +817,15 @@ export class Zuhause extends SportHall {
   // Knopf zum Wechseln zwischen Memory und Puzzle
   swapBtn(icon, key, fn) {
     const b = h('button', 'big-btn puz-swap', icon); b.appendChild(wordEl(key));
-    onTap(b, () => { sfx.tap(); fn(); });
+    // nach dem Fertigwerden nicht mehr wechseln (der Stern kommt gleich)
+    onTap(b, () => { if (this.game?.board?.done) return; sfx.tap(); fn(); });
     return b;
   }
 
   // Puzzle: ein Bild in Teile geschnitten; zwei Teile antippen = tauschen. Klein 2×2, groß 3×3.
   puzzle() {
     const g = this.game, ui = this.app.ui, big = this.app.profile.level === 'big';
+    const board = g.board = {};
     const n = big ? 3 : 2, S = 300;
     const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     const scenes = [['#bfe6ff', '#9fd38a', '🐱', '☀️', '🌷'], ['#ffe0ea', '#ffd9a0', '🐶', '🎈', '🦴'], ['#d6f0ff', '#8fd0ff', '🐟', '🫧', '🐚'], ['#fff3c4', '#a8dc9a', '🐰', '🥕', '🌼']];
@@ -855,10 +858,10 @@ export class Zuhause extends SportHall {
           [order[sel], order[pos]] = [order[pos], order[sel]]; sel = null; sfx.pop();
           draw();
           if (order.every((v, i) => v === i)) {
-            done = true; sfx.chime(); ui.confetti(grid, ['⭐', '🧩', '✨']);
+            done = true; board.done = true; sfx.chime(); ui.confetti(grid, ['⭐', '🧩', '✨']);
             setTimeout(() => {
+              if (this.game !== g || g.board !== board) return;
               ui.closeModal();
-              if (this.game !== g) return;
               this.counterEl.textContent = '⭐';
               this.reward();
               setTimeout(() => { if (this.game === g) this.endGame(); }, 2200);
