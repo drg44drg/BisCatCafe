@@ -3,7 +3,7 @@
 // Man muss nichts tun, nur schauen (ca. 20 Sekunden). Mit ⏩ geht es schneller.
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, at, rand, pick, signTexture } from './toy.js';
-import { sfx, chat } from './audio.js';
+import { sfx, chat, say } from './audio.js';
 import { t, wordEl } from './i18n.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -11,7 +11,10 @@ function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation
 
 export function makeBus() {
   const g = new THREE.Group();
-  g.add(at(rbox(6.0, 2.2, 2.3, '#ffc93c', 0.3), 0, 1.6, 0));
+  // offener Aufbau (unten, Dach, Fensterstreben), damit man die Fahrgäste durch die Fenster sieht
+  g.add(at(rbox(6.0, 1.1, 2.3, '#ffc93c', 0.25), 0, 1.05, 0));
+  g.add(at(rbox(6.0, 0.4, 2.3, '#ffc93c', 0.2), 0, 2.75, 0));
+  for (const x of [-2.9, -1.72, -0.67, 0.38, 1.43, 2.9]) g.add(at(rbox(0.2, 1.2, 2.3, '#ffc93c', 0.04), x, 2.1, 0));
   g.add(at(rbox(6.05, 0.3, 2.35, '#3c8ce8', 0.1), 0, 0.75, 0));
   for (let i = 0; i < 5; i++) g.add(at(rbox(0.9, 0.8, 0.05, '#9fd3f0', 0.05, { transparent: true, opacity: 0.3 }), -2.2 + i * 1.05, 2.05, 1.16));
   g.add(at(rbox(0.05, 1.0, 1.9, '#9fd3f0', 0.05), 3.01, 2.0, 0));
@@ -26,8 +29,15 @@ export function makeBus() {
 export function makeTrain() {
   const g = new THREE.Group();
   const car = (x, col, loco) => {
-    g.add(at(rbox(loco ? 4.2 : 5.0, 2.2, 2.2, col, 0.2), x, 1.6, 0));
-    g.add(at(rbox(loco ? 4.2 : 5.0, 0.3, 2.25, '#ffffff', 0.05), x, 2.3, 0));
+    const L = loco ? 4.2 : 5.0;
+    if (loco) g.add(at(rbox(L, 2.2, 2.2, col, 0.2), x, 1.6, 0));
+    else {
+      // Wagen offen gebaut: unten, Dach, Streben – die Fahrgäste schauen aus dem Fenster
+      g.add(at(rbox(L, 1.0, 2.2, col, 0.15), x, 1.0, 0));
+      g.add(at(rbox(L, 0.4, 2.2, col, 0.15), x, 2.8, 0));
+      for (let i = 0; i <= 4; i++) g.add(at(rbox(0.2, 1.2, 2.2, col, 0.03), x - L / 2 + 0.1 + i * (L - 0.2) / 4, 2.1, 0));
+    }
+    g.add(at(rbox(L, 0.2, 2.25, '#ffffff', 0.05), x, loco ? 2.3 : 2.65, 0));
     if (!loco) for (let i = 0; i < 4; i++) g.add(at(rbox(0.8, 0.7, 0.05, '#9fd3f0', 0.04, { transparent: true, opacity: 0.3 }), x - 1.8 + i * 1.2, 1.9, 1.11));
     else { g.add(at(rbox(0.05, 0.9, 1.6, '#9fd3f0', 0.04), x + 2.11, 2.0, 0)); g.add(at(sphere(0.18, '#fff7cf', 8, 6), x + 2.12, 1.0, 0.6)); }
     for (const dx of [-1.5, 1.5]) for (const z of [-0.9, 0.9]) { const w = cyl(0.35, 0.35, 0.2, '#3b3b42', 12); w.rotation.x = Math.PI / 2; at(w, x + dx, 0.4, z); g.add(w); }
@@ -64,6 +74,7 @@ export class Fahrt {
     this.buildLand();
     this.bus = makeBus(); this.train = makeTrain();
     this.scene.add(this.bus, this.train);
+    this.bus.userData.item = true; this.train.userData.item = true;   // antippbar beim Umsteigen
   }
 
   // lange Landschaft: Wiesen, Hügel, Bäume, Kühe, Fluss mit Brücke, Storchennest, Bahnhof
@@ -111,6 +122,8 @@ export class Fahrt {
     // Bahnhof in der Mitte der Strecke
     const BX = 60;
     s.add(at(rbox(16, 0.6, 2.4, '#d8cfc2', 0.05), BX, 0.3, -5.5));
+    s.add(at(rbox(18, 0.3, 1.8, '#d8cfc2', 0.05), BX, 0.15, -0.8));   // Umsteige-Bahnsteig zwischen Bus und Zug
+    s.add(at(rbox(18, 0.05, 0.2, '#ffd23f', 0.02), BX, 0.31, -1.55));  // gelbe Linie
     const hall = new THREE.Group(); at(hall, BX, 0, -8.5); s.add(hall);
     hall.add(at(rbox(10, 4, 3, '#f4ead2', 0.1), 0, 2, 0));
     hall.add(at(rbox(10.6, 0.6, 3.6, '#b8503c', 0.1), 0, 4.2, 0));
@@ -125,28 +138,44 @@ export class Fahrt {
   }
 
   // app.ride = { via: 'bus' | 'train', to: 'farm' | 'street' }
+  // Hinfahrt (zum Hof) fährt nach rechts, Rückfahrt (in die Stadt) nach links.
+  // Mit Umsteigen: am Bahnhof steigen alle aus, und man tippt selbst auf Zug bzw. Bus (er wartet immer).
   enter() {
     const r = this.app.ride || { via: 'bus', to: 'farm' };
     this.ride = r;
     this.t = 0; this.speed = 1;
-    this.phase = r.via === 'train' ? 'bus1' : 'bus';
+    this.dir = r.to === 'farm' ? 1 : -1;
     this.party = this.app.party;
-    this.bus.visible = true; this.train.visible = r.via === 'train';
-    this.bus.position.set(-6, 0, 2.0);
-    this.train.position.set(this.stationX - 6, 0, -3.0);
-    this.sit(this.bus);
+    this.party.group.visible = true;
+    const toFarm = this.dir > 0;
+    // Startfahrzeug und Positionen (Stadt-Ende bei x 0, Bahnhof bei stationX, Hof-Ende bei LEN)
+    this.first = r.via === 'train' && !toFarm ? this.train : this.bus;
+    this.second = r.via === 'train' ? (toFarm ? this.train : this.bus) : null;
+    this.bus.visible = r.via !== 'train' || true;
+    this.train.visible = r.via === 'train';
+    this.bus.scale.x = this.dir; this.train.scale.x = this.dir;
+    const S = this.stationX;
+    if (r.via === 'train') {
+      if (toFarm) { this.bus.position.set(-6, 0, 2.0); this.train.position.set(S - 6, 0, -3.0); }
+      else { this.train.position.set(LEN + 6, 0, -3.0); this.bus.position.set(S - 14, 0, 2.0); }
+    } else {
+      this.bus.position.set(toFarm ? -6 : LEN - 4, 0, 2.0);
+    }
+    this.phase = 'go1';
+    this.sit(this.first);
     this.app.ui.showHud(true);
     // ⏩ schneller
     this.ff = h('button', 'round-btn ride-ff', '⏩');
     onTap(this.ff, () => { sfx.tap(); this.speed = this.speed > 1 ? 1 : 3; this.ff.classList.toggle('on', this.speed > 1); });
     document.body.appendChild(this.ff);
     const tag = h('div', 'ride-tag');
-    tag.appendChild(wordEl(r.to === 'farm' ? 'ride.tofarm' : 'ride.tocity', { cls: 'small' }));
-    tag.insertAdjacentText('afterbegin', r.to === 'farm' ? '🚜 ' : '🏙️ ');
+    tag.appendChild(wordEl(toFarm ? 'ride.tofarm' : 'ride.tocity', { cls: 'small' }));
+    tag.insertAdjacentText('afterbegin', toFarm ? '🚜 ' : '🏙️ ');
     document.body.appendChild(tag); this.tag = tag;
     sfx.honk();
-    chat(t(r.to === 'farm' ? 'ride.tofarm' : 'ride.tocity'));
-    this.camX = 0;
+    chat(t(toFarm ? 'ride.tofarm' : 'ride.tocity'));
+    this.camX = this.first.position.x;
+    this.startWeather();
   }
 
   // Figuren sitzen am Fenster
@@ -155,48 +184,202 @@ export class Fahrt {
     vehicle.add(P.group);
     P.members.forEach((m, i) => {
       m.stop?.(); m.setPose('sit'); m.sitHeight = 1.1;
-      m.position.set((vehicle === this.train ? -0.8 : -1.1) + i * 1.2, 0, 0.7);
+      m.position.set((vehicle === this.train ? -0.8 : -1.1) + i * 1.2, 0, 0.3);
       m.facing = m.targetFacing = 0; m.group.rotation.y = 0;
     });
   }
 
+  // Umsteigen: alle stehen auf dem Bahnsteig, Knopf "Einsteigen" (oder Fahrzeug antippen)
+  getOut() {
+    const P = this.party;
+    this.scene.add(P.group);
+    P.group.scale.set(1, 1, 1);
+    const S = this.stationX;
+    P.members.forEach((m, i) => {
+      m.sitHeight = undefined; m.setPose('stand');
+      m.position.set(S - 3 + i * 1.0, 0.3, -0.6);
+      m.facing = m.targetFacing = 0; m.group.rotation.y = 0;
+    });
+    const next = this.second === this.train ? 'train' : 'bus';
+    this.second.visible = true;
+    const b = h('button', 'big-btn ride-board', next === 'train' ? '🚂 ' : '🚌 ');
+    b.appendChild(wordEl('ride.board'));
+    onTap(b, () => this.board());
+    document.body.appendChild(b); this.boardBtn = b;
+    sfx.bell();
+    say(t(next === 'train' ? 'ride.totrain' : 'ride.tobus'));
+  }
+
+  board() {
+    if (this.phase !== 'wait') return;
+    sfx.pop(); this.boardBtn?.remove(); this.boardBtn = null;
+    this.sit(this.second);
+    sfx.whistle?.();
+    this.phase = 'go2';
+  }
+
   exit() {
-    this.ff?.remove(); this.tag?.remove();
+    this.ff?.remove(); this.tag?.remove(); this.boardBtn?.remove(); this.boardBtn = null;
+    this.stopWeather();
     this.party.members.forEach(m => { m.sitHeight = undefined; m.setPose('stand'); });
     this.scene.remove(this.party.group);
     this.party.group.parent?.remove(this.party.group);
   }
 
-  onTap() {}
+  // Zug oder Bus antippen = einsteigen
+  onTap(hit) {
+    if (this.phase !== 'wait' || !hit?.object) return;
+    let o = hit.object; while (o && o !== this.second) o = o.parent;
+    if (o === this.second) this.board();
+  }
 
   update(dt, time) {
-    const d = dt * this.speed;
+    const d = dt * this.speed, dir = this.dir;
     this.t += d;
-    const V = 9;
-    if (this.phase === 'bus') {
-      this.bus.position.x += V * d;
-      if (this.bus.position.x > LEN - 10) this.arrive();
-    } else if (this.phase === 'bus1') {
-      // bis zum Bahnhof, dann umsteigen
-      const target = this.stationX - 14;
-      this.bus.position.x = Math.min(target, this.bus.position.x + V * d);
-      if (this.bus.position.x >= target) { this.phase = 'change'; this.changeT = 0; sfx.bell(); chat(t('ride.change')); }
-    } else if (this.phase === 'change') {
-      this.changeT += d;
-      if (this.changeT > 1.6 && this.party.group.parent !== this.train) { this.sit(this.train); sfx.whistle(); }
-      if (this.changeT > 2.6) this.phase = 'train';
-    } else if (this.phase === 'train') {
-      this.train.position.x += V * 1.3 * d;
-      if (this.train.position.x > LEN - 10) this.arrive();
+    const V = 9, S = this.stationX;
+    const toFarm = dir > 0;
+    if (this.phase === 'go1') {
+      const veh = this.first;
+      const v = veh === this.train ? V * 1.3 : V;
+      if (this.second) {
+        // bis zum Bahnhof
+        const target = veh === this.bus ? S - 14 : S + 1;
+        veh.position.x += dir * v * d;
+        if ((veh.position.x - target) * dir >= 0) { veh.position.x = target; this.phase = 'wait'; this.getOut(); }
+      } else {
+        veh.position.x += dir * v * d;
+        if (toFarm ? veh.position.x > LEN - 10 : veh.position.x < -6) this.arrive();
+      }
+    } else if (this.phase === 'go2') {
+      const veh = this.second;
+      veh.position.x += dir * (veh === this.train ? V * 1.3 : V) * d;
+      if (toFarm ? veh.position.x > LEN - 10 : veh.position.x < -6) this.arrive();
+      // das erste Fahrzeug fährt langsam weiter und verschwindet
+      this.first.position.x += dir * V * 0.6 * d;
     }
-    const veh = this.phase === 'train' || (this.phase === 'change' && this.changeT > 1.6) ? this.train : this.bus;
+    const veh = this.phase === 'go2' ? this.second : this.phase === 'wait' ? null : this.first;
     this.party.update(dt, time);
-    this.party.members.forEach(m => { m.position.y = 0; });
+    if (this.phase !== 'wait') this.party.members.forEach(m => { m.position.y = 0.05; });
     if (this.stork) this.stork.rotation.y = Math.sin(time * 0.5) * 0.4;
-    this.camX += (veh.position.x + 3 - this.camX) * Math.min(1, dt * 3);
+    const fx = veh ? veh.position.x + 3 * dir : S - 2;
+    this.camX += (fx - this.camX) * Math.min(1, dt * 3);
     const portrait = this.camera.aspect < 1;
     this.camera.position.set(this.camX, portrait ? 9 : 6.5, portrait ? 24 : 17);
     this.camera.lookAt(this.camX, 1.5, -1);
+    this.updateWeather(dt, time);
+  }
+
+  // ---------- Wetter und Vögel: bei jeder Fahrt eine freundliche Stimmung ----------
+  startWeather() {
+    this.stopWeather();
+    const s = this.scene;
+    const mood = pick(['sun', 'clouds', 'rain']);
+    this.mood = mood;
+    const W = this.weather = { objs: [], clouds: [], birds: [], mood };
+    const add = (o) => { s.add(o); W.objs.push(o); return o; };
+    const sky = { sun: '#bfe6ff', clouds: '#d6e4ee', rain: '#b9c7d3' }[mood];
+    s.background = new THREE.Color(sky); s.fog.color = new THREE.Color(sky);
+    // Sonne (bei Regen versteckt, kommt danach für den Regenbogen)
+    const sun = new THREE.Group();
+    sun.add(new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 14), new THREE.MeshBasicMaterial({ color: '#ffe066' })));
+    for (let i = 0; i < 10; i++) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 0.2), new THREE.MeshBasicMaterial({ color: '#ffd23f' })); const a = i / 10 * Math.PI * 2; r.position.set(Math.cos(a) * 5, Math.sin(a) * 5, 0); r.rotation.z = a + Math.PI / 2; sun.add(r); }
+    sun.visible = mood !== 'rain';
+    W.sun = add(sun);
+    // Wolken
+    const nClouds = { sun: 4, clouds: 12, rain: 14 }[mood];
+    const ccol = mood === 'rain' ? '#9aa6b2' : '#ffffff';
+    for (let i = 0; i < nClouds; i++) {
+      const c = new THREE.Group();
+      for (let k = 0; k < 4; k++) c.add(at(new THREE.Mesh(new THREE.SphereGeometry(rand(1.6, 2.6), 12, 8), new THREE.MeshStandardMaterial({ color: ccol, roughness: 1 })), k * 2 - 3, rand(-0.4, 0.6), rand(-0.5, 0.5)));
+      c.userData.off = rand(-40, 40); c.userData.y = rand(13, 19); c.userData.z = rand(-45, -25); c.userData.v = rand(0.4, 1.2);
+      W.clouds.push(add(c));
+    }
+    // Regen: Tropfen als Punkte um die Kamera, dazu Tropfen an der Scheibe
+    if (mood === 'rain') {
+      const N = 700, pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) { pos[i * 3] = rand(-30, 30); pos[i * 3 + 1] = rand(0, 20); pos[i * 3 + 2] = rand(-20, 12); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      W.rain = add(new THREE.Points(geo, new THREE.PointsMaterial({ color: '#5b8fd6', size: 0.18 })));
+      const drops = h('div', 'ride-drops');
+      for (let i = 0; i < 14; i++) { const dEl = h('span', 'ride-drop'); dEl.style.left = rand(2, 98) + '%'; dEl.style.animationDelay = rand(0, 3) + 's'; dEl.style.animationDuration = rand(2, 4) + 's'; drops.appendChild(dEl); }
+      document.body.appendChild(drops); W.drops = drops;
+      // Regenbogen erscheint, wenn der Regen aufhört
+      const bow = new THREE.Group();
+      ['#e8463c', '#ff8f3c', '#ffd23f', '#45b860', '#3c8ce8', '#9a7ec8'].forEach((col, i) => {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(26 - i * 1.1, 0.55, 6, 48, Math.PI), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0 }));
+        bow.add(m);
+      });
+      bow.visible = false;
+      W.bow = add(bow);
+    }
+    // Vögel fliegen vorbei
+    for (let i = 0; i < 4; i++) {
+      const b = new THREE.Group();
+      const col = '#3b3b42';
+      b.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshStandardMaterial({ color: col })));
+      const wl = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.05, 0.3), new THREE.MeshStandardMaterial({ color: col })); wl.position.x = -0.35;
+      const wr = wl.clone(); wr.position.x = 0.35;
+      const pl = new THREE.Group(); pl.add(wl); const pr = new THREE.Group(); pr.add(wr);
+      b.add(pl, pr); b.userData.wings = [pl, pr];
+      b.userData.off = rand(-25, 25); b.userData.y = rand(6, 11); b.userData.z = rand(-14, -4); b.userData.v = rand(2.5, 4.5); b.userData.ph = rand(0, 6);
+      b.rotation.y = Math.PI / 2;
+      W.birds.push(add(b));
+    }
+  }
+
+  updateWeather(dt, time) {
+    const W = this.weather;
+    if (!W) return;
+    const cx = this.camX;
+    if (W.sun) W.sun.position.set(cx + 18, 22, -60);
+    if (W.sun) W.sun.rotation.z = time * 0.1;
+    for (const c of W.clouds) { c.userData.off += c.userData.v * dt; if (c.userData.off > 45) c.userData.off = -45; c.position.set(cx + c.userData.off, c.userData.y, c.userData.z); }
+    for (const b of W.birds) {
+      b.userData.off += b.userData.v * dt;
+      if (b.userData.off > 30) { b.userData.off = -30; b.userData.y = rand(6, 11); }
+      b.position.set(cx + b.userData.off, b.userData.y + Math.sin(time * 1.5 + b.userData.ph) * 0.5, b.userData.z);
+      const f = Math.sin(time * 10 + b.userData.ph) * 0.6;
+      b.userData.wings[0].rotation.z = f; b.userData.wings[1].rotation.z = -f;
+    }
+    if (W.rain) {
+      // Regen hört nach etwa 8 Sekunden auf, dann kommen Sonne und Regenbogen
+      const raining = this.t < 8;
+      W.rain.visible = raining;
+      if (W.drops) W.drops.style.opacity = raining ? '1' : '0';
+      if (raining) {
+        const pos = W.rain.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) { let y = pos.getY(i) - 18 * dt; if (y < 0) y = 20; pos.setY(i, y); }
+        pos.needsUpdate = true;
+        W.rain.position.x = cx;
+      } else if (!W.cleared) {
+        W.cleared = true;
+        W.sun.visible = true;
+        this.scene.background = new THREE.Color('#c9e6f7'); this.scene.fog.color = new THREE.Color('#c9e6f7');
+        W.clouds.forEach(c => c.children.forEach(m => m.material.color.set('#ffffff')));
+        W.bow.visible = true;
+      }
+      if (W.bow?.visible) {
+        W.bow.position.set(cx - 6, 0, -55);
+        W.bow.children.forEach(m => { m.material.opacity = Math.min(0.75, m.material.opacity + dt * 0.25); });
+      }
+    }
+  }
+
+  stopWeather() {
+    const W = this.weather;
+    if (!W) return;
+    // GPU-Speicher freigeben (geteilte Geometrien/Materialien nur einmal)
+    const geos = new Set(), mats = new Set();
+    W.objs.forEach(o => {
+      o.traverse(x => {
+        if (x.geometry) geos.add(x.geometry);
+        [].concat(x.material || []).forEach(m => mats.add(m));
+      });
+      this.scene.remove(o);
+    });
+    geos.forEach(g => g.dispose()); mats.forEach(m => { m.map?.dispose(); m.dispose(); });
+    W.drops?.remove();
+    this.weather = null;
   }
 
   arrive() {

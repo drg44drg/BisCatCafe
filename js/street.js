@@ -11,6 +11,8 @@ import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
 import { t, wordEl } from './i18n.js';
+import { openLineMap, stopAt, CITY_STOPS, FARM_DIRECT } from './linien.js';
+import { makeBus } from './fahrt.js';
 import { festNow, xmasTree, Snow, lightString, easterTree, eggGarland } from './feste.js';
 
 const ZEBRA_X = -5;
@@ -249,30 +251,73 @@ export class Street {
       const hs = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ map: signTexture('H', { bg: '#ffd23f', fg: '#2f8f4a', w: 128, h: 128 }) }));
       at(hs, -2.0, 2.9, -0.55); g.add(hs);
       const bus = iconSprite('🚌', 0.9); at(bus, 0, 3.3, 0); g.add(bus); bus.userData.item = true;
+      // Linienplan hängt im Wartehäuschen
+      g.add(at(rbox(1.0, 0.8, 0.05, '#ffffff', 0.03), 0.9, 1.7, -0.6));
+      const map = iconSprite('🗺️', 0.6); at(map, 0.9, 1.7, -0.5); g.add(map); map.userData.item = true;
       g.traverse(o => { o.userData.busstop = x; });
     }
   }
 
-  // Haltestelle angetippt: hinlaufen und aussuchen, wohin es geht
+  // Haltestelle angetippt: hinlaufen, Linienplan ansehen und ein Ziel antippen
   goBusStop(x) {
-    if (this.crossing && this.crossing.phase !== 'done') return;
+    if ((this.crossing && this.crossing.phase !== 'done') || this.cityRide) return;
     sfx.tap();
     this.walkPlayerTo(x + 2.6, 5.4, () => {
       this.party.leader.faceTowards(x + 2.6, 0);
-      const ui = this.app.ui;
-      const box = document.createElement('div'); box.className = 'panel bus-panel';
-      const title = document.createElement('div'); title.className = 'bus-title'; title.textContent = '🚏 '; title.appendChild(wordEl('bus.where', { cls: 'small' })); box.appendChild(title);
-      const row = document.createElement('div'); row.className = 'bus-row';
-      for (const [via, icons, key] of [['bus', '🚌 ➜ 🚜', 'bus.direct'], ['train', '🚌 ➜ 🚂 ➜ 🚜', 'bus.train']]) {
-        const b = document.createElement('button'); b.className = 'bus-btn';
-        b.innerHTML = `<span class="bus-ico">${icons}</span>`; b.appendChild(wordEl(key, { cls: 'small' }));
-        b.addEventListener('click', (e) => { e.stopPropagation(); sfx.pop(); ui.closeModal(); this.app.busStopX = x; this.app.startRide('farm', via); });
-        row.appendChild(b);
-      }
-      box.appendChild(row); box.appendChild(ui.closeBtn());
-      ui.openModal(box, 'center');
-      say(t('bus.where'));
+      const here = stopAt(x)?.id || 'center';
+      openLineMap(this.app, here, (to) => {
+        if (to === 'farm') { this.app.busStopX = x; this.app.startRide('farm', FARM_DIRECT ? 'bus' : 'train'); return; }
+        const dest = CITY_STOPS.find(s => s.id === to);
+        if (dest) this.startCityBus(x, dest.x);
+      });
     });
+  }
+
+  // Stadtbus von Haltestelle zu Haltestelle: fährt je nach Ziel nach links oder rechts,
+  // hält wie alle Autos an der Ampel und vor Menschen auf der Fahrbahn.
+  startCityBus(fromX, toX) {
+    const dir = toX > fromX ? 1 : -1;
+    const g = makeBus();
+    g.scale.x = dir;      // Fenster bleiben zur Kamera, die Front zeigt in Fahrtrichtung
+    const v = { group: g, len: 6, speed: 7, v: 0, dir, z: dir > 0 ? 1.3 : -1.3, x: fromX, isBus: true, toX };
+    g.position.set(v.x, 0.05, v.z);
+    // Fahrzeuge direkt an der Einstiegsstelle wegräumen
+    this.vehicles = this.vehicles.filter(o => { const near = o.dir === dir && Math.abs(o.x - fromX) < 9; if (near) this.scene.remove(o.group); return !near; });
+    this.scene.add(g); this.vehicles.push(v);
+    sfx.honk?.();
+    // einsteigen: Figuren (und Katzen an der Leine) sind im Bus
+    this.cityRide = { v, toX, dir };
+    this.setPartyHidden(true);
+  }
+
+  setPartyHidden(hidden) {
+    this.party.group.visible = !hidden;
+    const L = this.app.leashObj;
+    L?.cats?.forEach(c => { if (c.group) c.group.visible = !hidden; });
+    L?.lines?.forEach(l => { l.visible = !hidden; });
+  }
+
+  updateCityBus(dt) {
+    const r = this.cityRide;
+    if (!r) return;
+    const v = r.v;
+    // Figuren reisen unsichtbar im Bus mit (auf dem Gehweg, damit die Kamera folgt)
+    this.party.members.forEach((m, i) => m.position.set(v.x - i * 0.9, 0, 5.4));
+    if ((r.toX - v.x) * r.dir <= 0.2 || r.arrived) {
+      v.x = r.toX; v.v = 0; v.group.position.x = v.x;
+      if (!r.arrived) {
+        r.arrived = true; sfx.chime();
+        r.timer = setTimeout(() => {
+          if (this.cityRide !== r || this.app.current !== this) return;
+          this.party.placeAt(r.toX + 2.6, 5.4, 0);
+          this.setPartyHidden(false);
+          this.app.busStopX = r.toX;
+          // Bus fährt weiter und verschwindet
+          v.isBus = false; v.v = 0;
+          this.cityRide = null;
+        }, 700);
+      }
+    }
   }
 
   // Bauplätze: Baustelle, fertiger Ort oder (noch) ein normales Haus. Wird beim Betreten der Straße aktualisiert.
@@ -530,6 +575,7 @@ export class Street {
         const gap = (o.x - v.x) * v.dir - (o.len + v.len) / 2;
         if (gap > 0 && gap < 6) target = Math.min(target, Math.max(0, gap - 0.8) * 1.5);
       }
+      if (v.isBus) target = Math.min(target, Math.max(0, (v.toX - v.x) * v.dir) * 1.2);   // Stadtbus hält an der Ziel-Haltestelle
       v.v += (target - v.v) * clamp(dt * (target < v.v ? 7 : 3), 0, 1);   // kräftig bremsen, sanft anfahren
       v.x += v.dir * v.v * dt;
       v.group.position.x = v.x;
@@ -622,6 +668,8 @@ export class Street {
   removeWindowCats() { (this.windowCats || []).forEach(c => this.cafeHouse.remove(c.group)); this.windowCats = []; }
 
   exit() {
+    if (this.cityRide) { clearTimeout(this.cityRide.timer); this.cityRide.v.isBus = false; this.cityRide = null; }
+    this.setPartyHidden(false);
     this.removeWindowCats();
     this.allShops().forEach(s => { s.doorOpen = false; if (s.doorPivot) s.doorPivot.rotation.y = 0; });
     this.entering = false;
@@ -636,6 +684,7 @@ export class Street {
 
   onTap(hit) {
     if (this.crossing && this.crossing.phase !== 'done') return; // während des Überquerens kurz warten
+    if (this.cityRide) return;                                    // im Stadtbus: nur zuschauen
     const shop = hit.object?.userData.shop;
     if (shop) return this.goShop(shop);
     if (hit.object?.userData.busstop !== undefined) return this.goBusStop(hit.object.userData.busstop);
@@ -782,6 +831,7 @@ export class Street {
     for (const s of all) if (s.barrier) s.barrier.rotation.z += ((s.doorOpen ? 1.35 : 0) - s.barrier.rotation.z) * clamp(dt * 5, 0, 1);
     for (const s of all) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
     this.updateVehicles(dt, time);
+    this.updateCityBus(dt);
     this.updateCrossing(dt);
     // Kamera folgt
     const px = clamp(this.party.leader.position.x, -82, 82);

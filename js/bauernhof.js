@@ -10,6 +10,7 @@ import { sfx, say, sayQueue, chat } from './audio.js';
 import { t, raw } from './i18n.js';
 import { SportHall } from './sport.js';
 import { makeCow } from './fahrt.js';
+import { openLineMap, CITY_STOPS, FARM_DIRECT } from './linien.js';
 import { openFarmShop } from './hofladen.js';
 import { planDone } from './tagesplan.js';
 
@@ -270,7 +271,12 @@ export class Bauernhof extends SportHall {
   goExit() {
     if (this.game) this.endGame();
     sfx.tap();
-    this.walk(this.doorSpot.x, this.doorSpot.z, () => this.app.startRide('street', 'bus'));
+    this.walk(this.doorSpot.x, this.doorSpot.z, () => openLineMap(this.app, 'farm', (to) => {
+      const dest = CITY_STOPS.find(st => st.id === to);
+      if (!dest) return;
+      this.app.busStopX = dest.x;
+      this.app.startRide('street', FARM_DIRECT ? 'bus' : 'train');
+    }));
   }
 
   harvest(id, n = 1) {
