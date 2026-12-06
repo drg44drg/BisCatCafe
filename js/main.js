@@ -212,7 +212,7 @@ function toProfiles() {
   app.ui.showHud(false);
   app.ui.profilesScreen(save.profiles(), {
     onPlay: (p) => startGame(p),
-    onNew: () => openCreator(newProfile(), true),
+    onNew: () => openCreator({ ...newProfile(), level: null }, true),
     onEdit: (p) => openCreator(structuredClone(p), false),
   });
 }
