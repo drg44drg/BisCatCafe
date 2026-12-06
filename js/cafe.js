@@ -355,6 +355,8 @@ export class Cafe {
   enter() {
     const app = this.app;
     this.refreshFest();
+    // Ostereier bei jedem Betreten neu legen (an einem neuen Tag liegen wieder alle fünf da)
+    if (this.festKind === 'easter') this.placeEggs();
     this.refreshDeco();
     if (!this.nursery) this.nursery = new Nursery(this);
     this.nursery.build();
@@ -550,7 +552,7 @@ export class Cafe {
   placeEggs() {
     if (!this.festGroup) return;
     const hunt = eggHunt(this.app.profile);
-    this.eggs?.forEach(e => e.parent?.remove(e));
+    this.eggs?.forEach(e => e?.parent?.remove(e));
     this.eggs = EGG_SPOTS.map(([x, y, z], i) => {
       if (hunt.found.includes(i)) return null;
       const e = easterEgg(['#ffb3c6', '#ffe27a', '#a8dc9a', '#9fd3f0', '#d7b8f3'][i], 1.6); at(e, x, y, z);
