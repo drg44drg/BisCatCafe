@@ -860,3 +860,14 @@ body:has(.pg-bar) .help-btn { display: none; }
 .pt-price { position: absolute; bottom: -4px; right: -4px; background: #ffd23f; border-radius: 50%; width: 22px; height: 22px; font-size: 13px; line-height: 22px; font-weight: 900; }
 .pt-dots { display: flex; gap: 5px; margin-top: 4px; }
 .pt-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px dashed #c4a8e8; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; color: #7a5ea8; }
+
+/* ---------- Feste: Adventskalender ---------- */
+.advent-panel { padding: 18px 20px; background: #fff6e6; border: 6px solid #b8323c; }
+.advent-title { font-size: 26px; font-weight: 900; text-align: center; margin-bottom: 10px; }
+.advent-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.advent-door { width: 64px; height: 58px; border-radius: 10px; border: 3px dashed #b8323c; background: #ffe9c4; font-size: 24px; font-weight: 900; color: #b8323c; }
+.advent-door.today { background: #ffd23f; border-style: solid; animation: hop 1.2s infinite; }
+.advent-door.open { background: #fff; border-style: solid; border-color: #2f8f4a; font-size: 30px; }
+.advent-door.later { opacity: 0.55; }
+.advent-door.hop { animation: hop .5s; }
+@media (max-width: 600px) { .advent-door { width: 46px; height: 44px; font-size: 18px; } }

@@ -11,6 +11,7 @@ import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
 import { t, wordEl } from './i18n.js';
+import { festNow, xmasTree, Snow, lightString } from './feste.js';
 
 const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
@@ -297,6 +298,20 @@ export class Street {
     }
   }
 
+  // Feste: im Dezember Lichterketten, Christbaum und Schnee
+  refreshFest() {
+    const f = festNow(this.app.profile);
+    if (this.festKind === f) return;
+    this.festKind = f;
+    if (this.festGroup) { this.scene.remove(this.festGroup); this.festGroup = null; }
+    this.snow?.remove(); this.snow = null;
+    if (f !== 'xmas') return;
+    const g = new THREE.Group(); this.scene.add(g); this.festGroup = g;
+    g.add(lightString(X_MIN - 2, X_MAX + 2, 4.25, -5.75));
+    for (const x of [5, -45, 45]) { const tr = xmasTree(1.25); at(tr, x, 0, -5.0); g.add(tr); }
+    this.snow = new Snow(this.scene, 500, 30);
+  }
+
   allShops() { return SHOPS.concat(Object.values(this.lotShops || {}).filter(Boolean)); }
 
   // offener Marktplatz zwischen den Häusern: Pflaster, bunte Stände, Maibaum, Bogen mit Schild
@@ -544,6 +559,7 @@ export class Street {
     this.party = app.party;
     this.scene.add(this.party.group);
     this.refreshLots();
+    this.refreshFest();
     const fromLot = from && Object.keys(LOTS).find(id => from === id || from === 'lot_' + id || (id === 'park' && from === 'site'));
     const fromShop = fromLot ? this.lotShops[fromLot] : SHOPS.find(s => s.id === from || (from === 'market' && s.id === 'grocery'));
     if (from === 'ride') {
@@ -750,6 +766,7 @@ export class Street {
 
   update(dt, time) {
     this.party.update(dt, time);
+    this.snow?.update(dt, this.camX || 0);
     this.keepOnSidewalk(dt);
     for (const sp of this.hintSprites || []) sp.position.y = 3.95 + Math.sin(time * 3) * 0.12;
     for (const c of this.windowCats || []) {

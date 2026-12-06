@@ -639,6 +639,13 @@ export class UI {
       }
       box.appendChild(prow);
     }
+    // Feste (im Dezember weihnachtlich) an/aus
+    if (app.profile) {
+      const fe = h('button', 'seg-btn wide' + (!app.profile.festOff ? ' on' : ''), '<span class="seg-icon">🎄</span>');
+      fe.appendChild(wordEl('fest.show', { cls: 'small' }));
+      onTap(fe, () => { const p = app.profile; p.festOff = !p.festOff; app.saveProfile(); fe.classList.toggle('on', !p.festOff); sfx.tap(); app.current?.refreshFest?.(); });
+      box.appendChild(fe);
+    }
     box.appendChild(this.langRow(() => this.closeModal()));
     const pl = h('button', 'seg-btn wide' + (app.profile && !app.profile.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
     pl.appendChild(wordEl('plan.show', { cls: 'small' }));
