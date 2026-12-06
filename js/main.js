@@ -244,7 +244,6 @@ function startGame(p) {
   document.querySelector('#hud-portrait').src = app.profile.portrait || '';
   app.ui.setCoins(app.profile.coins);
   app.ui.shoppingHud(app.profile.shopping);
-  planButton(app);
   // Café-Einrichtung gehört zum Spielstand: bei anderem Kind neu bauen
   if (app.scenesFor !== app.profile.id) { app.scenes = {}; app.scenesFor = app.profile.id; app.todayCats = null; }
   if (!app.scenes.street) app.scenes.street = new Street(app);
@@ -273,6 +272,8 @@ function startGame(p) {
   if (!app.scenes.lot_dogschool) app.scenes.lot_dogschool = new Baustelle(app, 'dogschool');
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);
+  // Tagesplan erst jetzt: er prüft, welche Orte schon gebaut sind
+  planButton(app);
   fade(() => enterScene('street', null));
   // beim allerersten Spielen erklärt Biscat kurz, wie alles geht
   // neue Spielstände: erst fragen, wer zu Hause wohnt (nur ich / meine Familie), dann die Einleitung
