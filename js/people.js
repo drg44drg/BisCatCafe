@@ -181,10 +181,17 @@ export class Person {
     h.add(at(sphere(0.045, '#ffffff'), -0.3, 0.7, 0.24));
   }
 
-  setHairdo(hd) { this.hairdo = hd || null; this.build(); }
+  setHairdo(hd) { this.hairdo = hd || null; this.rebuild(); }
+  // Neu aufbauen (Frisur, Kleidung) und dabei einen getragenen Einkaufskorb mitnehmen
+  rebuild() {
+    const carry = !!this.basket?.visible;
+    this.basket = null;
+    this.build();
+    if (carry) this.setBasket(true);
+  }
 
   // Sachen aus dem Modeladen tragen (Liste von Ids, siehe WEAR in data.js)
-  setWear(list) { this.wear = list || []; this.build(); }
+  setWear(list) { this.wear = list || []; this.rebuild(); }
   applyWear() {
     const w = new Set(this.wear || []);
     if (!w.size) return;
@@ -241,7 +248,7 @@ export class Person {
     }
   }
 
-  setColors(idx) { this.colorIdx = { ...idx }; this.build(); }
+  setColors(idx) { this.colorIdx = { ...idx }; this.rebuild(); }
 
   get position() { return this.group.position; }
 
