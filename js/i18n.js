@@ -1,3 +1,6 @@
+import { autoSyllables } from './silben.js';
+import ES from './lang/es.js';
+import FR from './lang/fr.js';
 // Alle Texte des Spiels. "|" trennt Silben (werden farbig angezeigt),
 // beim Vorlesen werden die Striche entfernt.
 // Neue Sprachen (en, pl) einfach als weiteren Block ergänzen;
@@ -1793,9 +1796,15 @@ const TEXT = {
   },
 };
 
+// Weitere Sprachen: eigene Datei in js/lang/ (ohne Silbenstriche) und hier eintragen.
+// AUTO = Sprachen, deren Silben das Spiel selbst setzt.
+TEXT.es = ES;
+TEXT.fr = FR;
+const AUTO = { es: 1, fr: 1 };
+
 let lang = 'de';
 
-export const LANGS = [{ id: 'de', flag: '🇩🇪' }, { id: 'en', flag: '🇬🇧' }, { id: 'pl', flag: '🇵🇱' }];
+export const LANGS = [{ id: 'de', flag: '🇩🇪' }, { id: 'en', flag: '🇬🇧' }, { id: 'pl', flag: '🇵🇱' }, { id: 'es', flag: '🇪🇸' }, { id: 'fr', flag: '🇫🇷' }];
 export function setLang(l) { if (TEXT[l]) { lang = l; document.documentElement.lang = l; } }
 export function has(key) { return !!(TEXT[lang] && TEXT[lang][key]); }
 // "zwei Münzen" / "two coins" / "pięć monet"
@@ -1809,11 +1818,15 @@ export function coinsText(n) {
 export function rawFill(key, vals) { return raw(key).replace(/\{(\w+)\}/g, (_, k) => vals[k] ?? ''); }
 export function fill(key, vals) { return t(key).replace(/\{(\w+)\}/g, (_, k) => vals[k] ?? ''); }
 export function getLang() { return lang; }
+// Freier Text (Wortlisten, Geschichten): in Sprachen mit Auto-Silben hier trennen
+export function sylText(s) { return AUTO[lang] && !s.includes('|') ? autoSyllables(s, lang) : s; }
 export function speechLang() { return t('speechLang'); }
 
 // Text mit Silbenstrichen
 export function raw(key) {
-  return (TEXT[lang] && TEXT[lang][key]) ?? TEXT.de[key] ?? key;
+  const own = TEXT[lang] && TEXT[lang][key];
+  if (own && AUTO[lang]) return autoSyllables(own, lang);
+  return own ?? TEXT.de[key] ?? key;
 }
 // Text ohne Silbenstriche (zum Vorlesen)
 export function t(key) { return raw(key).replace(/\|/g, ''); }
@@ -1830,7 +1843,7 @@ export function syllableHTML(s) {
 
 // Ein Element mit farbigen Silben, das beim Antippen vorgelesen wird.
 export function wordEl(keyOrText, { isKey = true, cls = '' } = {}) {
-  const s = isKey ? raw(keyOrText) : keyOrText;
+  const s = isKey ? raw(keyOrText) : sylText(keyOrText);
   const el = document.createElement('span');
   el.className = 'word ' + cls;
   el.innerHTML = syllableHTML(s);

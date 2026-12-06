@@ -17,21 +17,21 @@ const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) {
 
 // Lesewörter: [Bild, deutsch, englisch, polnisch] mit Silbenstrichen
 const WORDS_EASY = [
-  ['🐱', 'Kat|ze', 'cat', 'kot'], ['🐶', 'Hund', 'dog', 'pies'], ['🐭', 'Maus', 'mouse', 'mysz'],
-  ['⚽', 'Ball', 'ball', 'pił|ka'], ['🏠', 'Haus', 'house', 'dom'], ['☀️', 'Son|ne', 'sun', 'słoń|ce'],
-  ['🌙', 'Mond', 'moon', 'księ|życ'], ['🌳', 'Baum', 'tree', 'drze|wo'], ['🚗', 'Au|to', 'car', 'au|to'],
-  ['🐟', 'Fisch', 'fish', 'ry|ba'], ['🍎', 'Ap|fel', 'ap|ple', 'jabł|ko'], ['🌸', 'Blu|me', 'flow|er', 'kwiat'],
-  ['📖', 'Buch', 'book', 'książ|ka'], ['🦆', 'En|te', 'duck', 'kacz|ka'], ['🐮', 'Kuh', 'cow', 'kro|wa'],
-  ['🍌', 'Ba|na|ne', 'ba|na|na', 'ba|nan'], ['🎈', 'Bal|lon', 'bal|loon', 'ba|lon'], ['🐸', 'Frosch', 'frog', 'żab|ka'],
+  ['🐱', 'Kat|ze', 'cat', 'kot', 'ga|to', 'chat'], ['🐶', 'Hund', 'dog', 'pies', 'pe|rro', 'chien'], ['🐭', 'Maus', 'mouse', 'mysz', 'ra|tón', 'sou|ris'],
+  ['⚽', 'Ball', 'ball', 'pił|ka', 'pe|lo|ta', 'bal|lon'], ['🏠', 'Haus', 'house', 'dom', 'ca|sa', 'mai|son'], ['☀️', 'Son|ne', 'sun', 'słoń|ce', 'sol', 'so|leil'],
+  ['🌙', 'Mond', 'moon', 'księ|życ', 'lu|na', 'lu|ne'], ['🌳', 'Baum', 'tree', 'drze|wo', 'ár|bol', 'ar|bre'], ['🚗', 'Au|to', 'car', 'au|to', 'co|che', 'voi|tu|re'],
+  ['🐟', 'Fisch', 'fish', 'ry|ba', 'pez', 'pois|son'], ['🍎', 'Ap|fel', 'ap|ple', 'jabł|ko', 'man|za|na', 'pom|me'], ['🌸', 'Blu|me', 'flow|er', 'kwiat', 'flor', 'fleur'],
+  ['📖', 'Buch', 'book', 'książ|ka', 'li|bro', 'li|vre'], ['🦆', 'En|te', 'duck', 'kacz|ka', 'pa|to', 'ca|nard'], ['🐮', 'Kuh', 'cow', 'kro|wa', 'va|ca', 'va|che'],
+  ['🍌', 'Ba|na|ne', 'ba|na|na', 'ba|nan', 'plá|ta|no', 'ba|na|ne'], ['🎈', 'Bal|lon', 'bal|loon', 'ba|lon', 'glo|bo', 'bal|lon'], ['🐸', 'Frosch', 'frog', 'żab|ka', 'ra|na', 'gre|nouil|le'],
 ];
 const WORDS_BIG = [
-  ['🦋', 'Schmet|ter|ling', 'but|ter|fly', 'mo|tyl'], ['🍓', 'Erd|bee|re', 'straw|ber|ry', 'tru|skaw|ka'],
-  ['🌈', 'Re|gen|bo|gen', 'rain|bow', 'tę|cza'], ['⛄', 'Schnee|mann', 'snow|man', 'bał|wan'],
-  ['🐘', 'E|le|fant', 'el|e|phant', 'słoń'], ['🦒', 'Gi|raf|fe', 'gi|raffe', 'ży|ra|fa'],
-  ['🐧', 'Pin|gu|in', 'pen|guin', 'pin|gwin'], ['🎃', 'Kür|bis', 'pump|kin', 'dy|nia'],
-  ['🚲', 'Fahr|rad', 'bi|cy|cle', 'ro|wer'], ['🍦', 'Eis|wa|gen', 'ice cream', 'lo|dy'],
-  ['🦔', 'I|gel', 'hedge|hog', 'jeż'], ['🧸', 'Ted|dy|bär', 'ted|dy bear', 'mi|sio'],
-  ['🐢', 'Schild|krö|te', 'tur|tle', 'żółw'], ['🚂', 'Ei|sen|bahn', 'train', 'po|ciąg'],
+  ['🦋', 'Schmet|ter|ling', 'but|ter|fly', 'mo|tyl', 'ma|ri|po|sa', 'pa|pil|lon'], ['🍓', 'Erd|bee|re', 'straw|ber|ry', 'tru|skaw|ka', 'fre|sa', 'frai|se'],
+  ['🌈', 'Re|gen|bo|gen', 'rain|bow', 'tę|cza', 'ar|co|í|ris', 'arc-en-ciel'], ['⛄', 'Schnee|mann', 'snow|man', 'bał|wan', 'mu|ñe|co de nie|ve', 'bon|hom|me de nei|ge'],
+  ['🐘', 'E|le|fant', 'el|e|phant', 'słoń', 'e|le|fan|te', 'é|lé|phant'], ['🦒', 'Gi|raf|fe', 'gi|raffe', 'ży|ra|fa', 'ji|ra|fa', 'gi|ra|fe'],
+  ['🐧', 'Pin|gu|in', 'pen|guin', 'pin|gwin', 'pin|güi|no', 'pin|gouin'], ['🎃', 'Kür|bis', 'pump|kin', 'dy|nia', 'ca|la|ba|za', 'ci|trouil|le'],
+  ['🚲', 'Fahr|rad', 'bi|cy|cle', 'ro|wer', 'bi|ci|cle|ta', 'vé|lo'], ['🍦', 'Eis|wa|gen', 'ice cream', 'lo|dy', 'he|la|do', 'gla|ce'],
+  ['🦔', 'I|gel', 'hedge|hog', 'jeż', 'e|ri|zo', 'hé|ris|son'], ['🧸', 'Ted|dy|bär', 'ted|dy bear', 'mi|sio', 'o|si|to', 'nou|nours'],
+  ['🐢', 'Schild|krö|te', 'tur|tle', 'żółw', 'tor|tu|ga', 'tor|tue'], ['🚂', 'Ei|sen|bahn', 'train', 'po|ciąg', 'tren', 'train'],
 ];
 WORDS_BIG[9][1] = 'Eis'; // ein Eis (kurz und eindeutig)
 
@@ -73,8 +73,32 @@ const ANIMALS = {
     ['🦋', 'Mo|tyl', 'Mo|tyl był wcze|śniej gą|sie|ni|cą.', 'W poczwarce gąsienica zamienia się w motyla. Wiele motyli smakuje nóżkami.'],
     ['🐝', 'Psz|czo|ła', 'Psz|czo|ła ro|bi miód.', 'Na jeden słoik miodu pszczoły razem przelatują dystans kilka razy dookoła Ziemi. Tańczą, by pokazać sobie, gdzie jest jedzenie.'],
   ],
+  es: [
+    ['🐱', 'Gato', 'El gato ronronea cuando está a gusto.', 'Los gatos duermen de 12 a 16 horas al día. Con los bigotes notan si caben por un hueco estrecho.'],
+    ['🐶', 'Perro', 'El perro mueve la cola cuando está contento.', 'Los perros huelen miles de veces mejor que las personas. Por eso ayudan a buscar a personas atrapadas.'],
+    ['🐘', 'Elefante', 'El elefante bebe con la trompa.', 'Los elefantes son los animales terrestres más grandes. Su trompa tiene unos 40.000 músculos y puede coger un cacahuete.'],
+    ['🦒', 'Jirafa', 'La jirafa tiene el cuello largo.', 'Las jirafas tienen las mismas vértebras en el cuello que nosotros: siete. Solo que cada una es mucho más larga.'],
+    ['🐧', 'Pingüino', 'El pingüino no puede volar, pero nada muy bien.', 'Los papás pingüino emperador calientan el huevo sobre sus patas durante semanas, en pleno invierno antártico.'],
+    ['🦔', 'Erizo', 'El erizo tiene muchas púas.', 'Un erizo tiene unas 7.000 púas. En invierno hiberna y respira solo unas pocas veces por minuto.'],
+    ['🦉', 'Búho', 'El búho está despierto por la noche.', 'Los búhos pueden girar la cabeza muchísimo, casi hasta mirar hacia atrás. Sus plumas hacen que vuelen casi sin ruido.'],
+    ['🐬', 'Delfín', 'El delfín salta fuera del agua.', 'Los delfines son mamíferos y respiran aire por un agujero en lo alto de la cabeza. Se llaman entre sí con silbidos.'],
+    ['🦋', 'Mariposa', 'La mariposa antes era una oruga.', 'Dentro de la crisálida, la oruga se convierte en mariposa. Muchas mariposas saborean con las patas.'],
+    ['🐝', 'Abeja', 'La abeja hace miel.', 'Para un tarro de miel, las abejas vuelan juntas una distancia de varias vueltas a la Tierra. Bailan para mostrarse dónde hay comida.'],
+  ],
+  fr: [
+    ['🐱', 'Chat', 'Le chat ronronne quand il se sent bien.', 'Les chats dorment de 12 à 16 heures par jour. Avec leurs moustaches, ils sentent s’ils passent dans un trou étroit.'],
+    ['🐶', 'Chien', 'Le chien remue la queue quand il est content.', 'Les chiens sentent des milliers de fois mieux que nous. C’est pour cela qu’ils aident à retrouver des personnes ensevelies.'],
+    ['🐘', 'Éléphant', 'L’éléphant boit avec sa trompe.', 'Les éléphants sont les plus grands animaux terrestres. Leur trompe a environ 40 000 muscles et peut ramasser une cacahuète.'],
+    ['🦒', 'Girafe', 'La girafe a un long cou.', 'Les girafes ont autant de vertèbres dans le cou que nous : sept. Chacune est simplement beaucoup plus longue.'],
+    ['🐧', 'Pingouin', 'Le pingouin ne vole pas, mais il nage très bien.', 'Les papas manchots empereurs gardent l’œuf au chaud sur leurs pattes pendant des semaines, en plein hiver antarctique.'],
+    ['🦔', 'Hérisson', 'Le hérisson a beaucoup de piquants.', 'Un hérisson a environ 7 000 piquants. En hiver, il hiberne et ne respire que quelques fois par minute.'],
+    ['🦉', 'Chouette', 'La chouette est réveillée la nuit.', 'Les chouettes peuvent tourner la tête très loin, presque jusqu’en arrière. Leurs plumes rendent leur vol presque silencieux.'],
+    ['🐬', 'Dauphin', 'Le dauphin saute hors de l’eau.', 'Les dauphins sont des mammifères et respirent de l’air par un trou sur le haut de la tête. Ils s’appellent avec des sifflements.'],
+    ['🦋', 'Papillon', 'Le papillon était d’abord une chenille.', 'Dans la chrysalide, la chenille se transforme en papillon. Beaucoup de papillons goûtent avec leurs pattes.'],
+    ['🐝', 'Abeille', 'L’abeille fait du miel.', 'Pour un pot de miel, les abeilles parcourent ensemble une distance de plusieurs fois le tour de la Terre. Elles dansent pour se montrer où trouver à manger.'],
+  ],
 };
-const LI = { de: 1, en: 2, pl: 3 };
+const LI = { de: 1, en: 2, pl: 3, es: 4, fr: 5 };
 const GOAL = 5;   // nach 5 richtigen Antworten gibt es einmal pro Besuch einen Stern
 
 const DESKS = {

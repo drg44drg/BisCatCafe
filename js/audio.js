@@ -224,6 +224,18 @@ const AUSSPRACHE = {
     ['Pancaki', 'Pankejki'],
     ['Café', 'Kafe'],
   ],
+  es: [
+    ['Biscat', 'Bisket'], ['BisCat', 'Bisket'],
+    ['Krümel', 'Crímel'], ['Pünktchen', 'Píncjen'], ['Bärli', 'Berli'], ['Schnurri', 'Chnurri'],
+    ['Flocke', 'Floke'], ['Zimt', 'Tsimt'], ['Wolke', 'Volke'], ['Socke', 'Soke'],
+    ['Fussel', 'Fusel'], ['Honig', 'Jónij'], ['Minka', 'Minca'], ['Stephanie', 'Estefani'],
+  ],
+  fr: [
+    ['Biscat', 'Biskètt'], ['BisCat', 'Biskètt'],
+    ['Krümel', 'Krumel'], ['Pünktchen', 'Pinktchenne'], ['Bärli', 'Berli'], ['Schnurri', 'Chnourri'],
+    ['Flocke', 'Flokeu'], ['Zimt', 'Tsimt'], ['Wolke', 'Volkeu'], ['Socke', 'Zokeu'], ['Fussel', 'Foussel'],
+    ['Honig', 'Honic'], ['Pauli', 'Paouli'], ['Lulu', 'Loulou'],
+  ],
 };
 const ausspracheRe = {};
 function aussprache(text, lang) {

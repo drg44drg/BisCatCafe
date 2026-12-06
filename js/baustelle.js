@@ -30,6 +30,8 @@ const PATTERNS = [[0, 1], [0, 0, 1], [0, 1, 1], [0, 1, 2]];
 const WORDS = {
   de: [['🐱', 'KATZE'], ['🏠', 'HAUS'], ['⚽', 'BALL'], ['☀️', 'SONNE'], ['🌳', 'BAUM'], ['🚗', 'AUTO'], ['🐟', 'FISCH'], ['🌙', 'MOND']],
   en: [['🐱', 'CAT'], ['🏠', 'HOUSE'], ['⚽', 'BALL'], ['☀️', 'SUN'], ['🌳', 'TREE'], ['🚗', 'CAR'], ['🐟', 'FISH'], ['🌙', 'MOON']],
+  es: [['🐱', 'GATO'], ['🏠', 'CASA'], ['☀️', 'SOL'], ['🦆', 'PATO'], ['🐟', 'PEZ'], ['🌙', 'LUNA'], ['🐶', 'PERRO'], ['🐮', 'VACA']],
+  fr: [['🐱', 'CHAT'], ['🌙', 'LUNE'], ['☀️', 'SOLEIL'], ['🌳', 'ARBRE'], ['🚗', 'AUTO'], ['🐶', 'CHIEN'], ['🐮', 'VACHE'], ['🍎', 'POMME']],
   pl: [['🐱', 'KOT'], ['🏠', 'DOM'], ['⚽', 'PIŁKA'], ['🌳', 'DRZEWO'], ['🚗', 'AUTO'], ['🐟', 'RYBA'], ['🌙', 'KSIĘŻYC'], ['🐶', 'PIES']],
 };
 const ABC = 'ABCDEFGHIJKLMNOPRSTUWZ';

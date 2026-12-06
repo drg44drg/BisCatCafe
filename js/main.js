@@ -33,6 +33,7 @@ import { planButton, openPlan, planDone } from './tagesplan.js';
 import { Leash } from './leine.js';
 import { unlockAudio, setSound, soundOn, sfx, say } from './audio.js';
 import { setLang, t } from './i18n.js';
+import { warmCache } from './stimme.js';
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -120,6 +121,7 @@ setLang(save.settings().lang || 'de');
 // Sprache wechseln: Szenen mit Schildern neu bauen
 app.setLang = (l) => {
   setLang(l); save.setSetting('lang', l);
+  warmCache(l); // nur die Aufnahmen dieser Sprache aufs Gerät
   const playing = !!app.current;
   leaveWorld();
   app.scenes = {};
