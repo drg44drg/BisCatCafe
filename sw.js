@@ -1,6 +1,6 @@
 // Offline-Speicher: alle Dateien werden beim ersten Öffnen gemerkt.
 // Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'biscat-v35';
+const VERSION = 'biscat-v36';
 const AUDIO = 'biscat-audio'; // Sprachaufnahmen: bleiben über Versionen hinweg gespeichert
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',

@@ -24,6 +24,7 @@ ap.add_argument('--betonung', type=float, default=0.667, help='noise_scale: grö
 ap.add_argument('--rhythmus', type=float, default=0.8, help='noise_w_scale: größer = freierer Sprechrhythmus')
 ap.add_argument('--satzpause', type=float, default=0.0, help='Sekunden Pause zwischen Sätzen in einer Aufnahme')
 ap.add_argument('--warm', action='store_true', help='wärmerer Klang und gleichmäßige Lautstärke')
+ap.add_argument('--kbit', type=int, default=24, help='MP3-Bitrate in kbit/s (24 reicht für Sprache und hält das Spiel klein)')
 ap.add_argument('--modelle', default='/tmp/piper-stimmen')
 a = ap.parse_args()
 
@@ -39,13 +40,13 @@ def model(name):
 
 TRIM = 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02'
 WARM = 'equalizer=f=180:t=q:w=1:g=2,highshelf=f=6000:g=-3,loudnorm=I=-18:TP=-2'
-SETTINGS = f'{a.tempo}/{a.betonung}/{a.rhythmus}/{a.satzpause}/{int(a.warm)}'
+SETTINGS = f'{a.tempo}/{a.betonung}/{a.rhythmus}/{a.satzpause}/{int(a.warm)}' + ('' if a.kbit == 40 else f'/{a.kbit}k')
 def to_mp3(voice, text, out):
     buf = io.BytesIO()
     with wave.open(buf, 'wb') as f:
         voice.synthesize_wav(text, f, syn_config=SynthesisConfig(length_scale=a.tempo, noise_scale=a.betonung, noise_w_scale=a.rhythmus, sentence_silence=a.satzpause))
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'wav', '-i', 'pipe:0', '-af', f'{TRIM},areverse,{TRIM},areverse' + (',' + WARM if a.warm else ''),
-                    '-ac', '1', '-ar', '22050', '-b:a', '40k', out], input=buf.getvalue(), check=True)
+                    '-ac', '1', '-ar', '22050', '-b:a', f'{a.kbit}k', out], input=buf.getvalue(), check=True)
 
 data = json.load(open(a.phrasen))
 man_path = os.path.join(AUDIO, 'manifest.json')

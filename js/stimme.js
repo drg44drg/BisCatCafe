@@ -88,6 +88,9 @@ export async function warmCache(firstLang) {
   const flag = 'biscat-audio-ok:' + manifest.v + ':' + total;
   try { if (localStorage.getItem(flag)) return; } catch (e) {}
   const cache = await caches.open('biscat-audio');
+  // Aufnahmen einer älteren Stimm-Version wegräumen, damit das Gerät nicht vollläuft
+  const cur = 'v=' + encodeURIComponent(manifest.v || '1');
+  try { for (const req of await cache.keys()) if (!req.url.includes(cur)) await cache.delete(req); } catch (e) {}
   const langs = Object.keys(manifest.langs).sort((a, b) => (a === lang2(firstLang) ? -1 : b === lang2(firstLang) ? 1 : 0));
   const urls = [];
   for (const l of langs) for (const id of new Set(Object.values(manifest.langs[l]))) urls.push(new URL(clipUrl(l, id), location.href).href);
