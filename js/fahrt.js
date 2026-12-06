@@ -2,7 +2,7 @@
 // dort in den Zug umsteigen. Unterwegs: Bäume, Kühe, ein Fluss mit Brücke, ein Storch im Nest.
 // Man muss nichts tun, nur schauen (ca. 20 Sekunden). Mit ⏩ geht es schneller.
 import * as THREE from './vendor/three.module.min.js';
-import { rbox, cyl, sphere, at, rand, pick, signTexture } from './toy.js';
+import { rbox, cyl, sphere, at, rand, pick, signTexture, disposeOwned } from './toy.js';
 import { sfx, chat, say } from './audio.js';
 import { t, wordEl } from './i18n.js';
 import { Person } from './people.js';
@@ -209,7 +209,7 @@ export class Fahrt {
   }
 
   clearPassengers() {
-    (this.passengers || []).forEach(p => p.group.parent?.remove(p.group));
+    (this.passengers || []).forEach(p => { p.group.parent?.remove(p.group); disposeOwned(p.group); });
     this.passengers = [];
   }
 
