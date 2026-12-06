@@ -3,6 +3,9 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite } from './toy.js';
 import { tbox } from './texturen.js';
+import { Leben } from './leben.js';
+import { Antippen, findPoke } from './antippen.js';
+import { Passanten } from './passanten.js';
 import { houseStyle, windowDeco, flowerBox, houseExtras, shopDisplay, mergeStatic, sbox, stbox } from './fassade.js';
 import { buildPark, makeDigger, makePile } from './baustelle.js';
 import { LOTS, lotDone, lotOpen, lotCount, buildLotPreview, miniStall, STRIPES } from './bauplatz.js';
@@ -147,6 +150,7 @@ export class Street {
     }
     // Fenster
     const cols = [-3.3, 0, 3.3];
+    const spots = [];   // Fenster für js/leben.js (gehen ab und zu auf)
     for (let f = 0; f < floors; f++) for (const wx of cols) {
       const y = 3.8 + f * FH + 1.35;
       const inErker = erkerX !== null && Math.abs(wx - erkerX) < 1 && f >= 1 && f <= 3;
@@ -163,8 +167,10 @@ export class Street {
         flowerBox(g, wx, y - 0.88, 0.75, style.r, 1.8);
         g.add(at(cyl(0.2, 0.15, 0.35, '#c56a3c', 10), wx - 0.75, y - 0.82, 0.3));
         g.add(at(sphere(0.32, '#4f9d3a', 10, 8), wx + 0.75 - 1.5, y - 0.42, 0.3));
-      } else if (!inErker && !(shop && f === 0) && style.r() < 0.3) { // nicht vor dem Ladenschild
-        flowerBox(g, wx, y - 0.8, 0.32, style.r);
+      } else {
+        const box = !inErker && !(shop && f === 0) && style.r() < 0.3; // nicht vor dem Ladenschild
+        if (box) flowerBox(g, wx, y - 0.8, 0.32, style.r);
+        spots.push({ wx, y, box, ok: !inErker && !(shop && f === 0 && wx === 0) });   // Mitte im 1. Stock verdeckt das Ladenschild
       }
     }
     houseExtras(g, { W, H, shop, x, trim });
@@ -196,6 +202,9 @@ export class Street {
     }
     mergeStatic(g);   // feste Teile zusammenfassen: viel weniger Arbeit für iPhone und iPad
     this.scene.add(g);
+    // Leben am Haus: Fenster gehen auf, Katzen, Windrädchen, Wäsche, Tauben
+    this.life ||= new Leben(this.scene);
+    this.life.addHouse(g, { W, FH, spots, balcony: opt.balcony, balY: 3.8 + FH + 1.35, erker: erkerX, shop });
     return g;
   }
 
@@ -507,6 +516,9 @@ export class Street {
       if (bx !== 7.2) { const bike = this.makeBike(true); bike.group.position.set(bx + 0.3, 0.1, 6.8); bike.group.rotation.y = Math.PI / 2; s.add(bike.group); }
     }
     // Poller
+    // Büsche in Kübeln zum Antippen (Vogel fliegt heraus, Schmetterlinge)
+    this.pokes = new Antippen(s);
+    this.pokes.addBushes([-66, -52.5, -40.5, -28.5, -10.5, 1.5, 10.5, 25.5, 37.5, 58, 68, 92], CURB_NEAR + 0.65);   // zwischen den Pollern, hinter der Figur
     for (let x = -57; x <= 35; x += 3) { if (ZEBRAS.some(z => Math.abs(x - z) < 2.5)) continue; const p = cyl(0.12, 0.14, 0.8, '#3e4a5e', 10); at(p, x, 0.5, CURB_NEAR + 0.6); s.add(p); const c = sphere(0.13, '#3e4a5e', 10, 6); at(c, x, 0.9, CURB_NEAR + 0.6); s.add(c); }
     // Hängelampen über der Straße: Kabel vom Haus hinten zu einem schlanken Mast am vorderen Bordstein
     const wireM = new THREE.LineBasicMaterial({ color: '#555' });
@@ -698,6 +710,8 @@ export class Street {
   onTap(hit) {
     if (this.crossing && this.crossing.phase !== 'done') return; // während des Überquerens kurz warten
     if (this.cityRide) return;                                    // im Stadtbus: nur zuschauen
+    const poke = findPoke(hit.object);   // Busch, Katze am Fenster, Taube, Leute am Fenster
+    if (poke) return poke();
     const shop = hit.object?.userData.shop;
     if (shop) return this.goShop(shop);
     if (hit.object?.userData.busstop !== undefined) return this.goBusStop(hit.object.userData.busstop);
@@ -847,6 +861,9 @@ export class Street {
     const all = this.allShops();
     for (const s of all) if (s.barrier) s.barrier.rotation.z += ((s.doorOpen ? 1.35 : 0) - s.barrier.rotation.z) * clamp(dt * 5, 0, 1);
     for (const s of all) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
+    this.pokes?.update(dt, time, this.camX || 0);
+    (this.walkers ||= new Passanten(this)).update(dt, time, this.camX || 0);   // Spaziergänger
+    this.life?.update(dt, time, this.camX || 0, this.camera.aspect < 1 ? 17 : 11);   // nur Fenster, die man auch sieht
     this.updateVehicles(dt, time);
     this.updateCityBus(dt);
     this.updateCrossing(dt);
