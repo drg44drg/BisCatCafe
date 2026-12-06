@@ -14,6 +14,12 @@ import { Spielplatz } from './spielplatz.js';
 import { Schule } from './schule.js';
 import { Kletterhalle, Turnhalle } from './sport.js';
 import { Baustelle } from './baustelle.js';
+import { Marktplatz } from './marktplatz.js';
+import { Eisdiele } from './eisdiele.js';
+import { Park } from './park.js';
+import { Fahrt } from './fahrt.js';
+import { Bauernhof } from './bauernhof.js';
+import { Hundeschule } from './hundeschule.js';
 import { Katzenfriseur } from './friseur.js';
 import { Zuhause, askFamily, applyCompanion } from './zuhause.js';
 import { openMap, helpButton, openIntro, markVisited } from './stadtplan.js';
@@ -248,6 +254,16 @@ function startGame(p) {
   if (!app.scenes.climb) app.scenes.climb = new Kletterhalle(app);
   if (!app.scenes.gym) app.scenes.gym = new Turnhalle(app);
   if (!app.scenes.site) app.scenes.site = new Baustelle(app);
+  // Bauplätze und die fertigen Orte (welcher davon zu sehen ist, entscheidet die Straße)
+  if (!app.scenes.lot_marketplace) app.scenes.lot_marketplace = new Baustelle(app, 'marketplace');
+  if (!app.scenes.marketplace) app.scenes.marketplace = new Marktplatz(app);
+  if (!app.scenes.lot_icecream) app.scenes.lot_icecream = new Baustelle(app, 'icecream');
+  if (!app.scenes.icecream) app.scenes.icecream = new Eisdiele(app);
+  if (!app.scenes.park) app.scenes.park = new Park(app);
+  if (!app.scenes.ride) app.scenes.ride = new Fahrt(app);
+  if (!app.scenes.farm) app.scenes.farm = new Bauernhof(app);
+  if (!app.scenes.dogschool) app.scenes.dogschool = new Hundeschule(app);
+  if (!app.scenes.lot_dogschool) app.scenes.lot_dogschool = new Baustelle(app, 'dogschool');
   if (!app.scenes.groom) app.scenes.groom = new Katzenfriseur(app);
   if (!app.scenes.home) app.scenes.home = new Zuhause(app);
   fade(() => enterScene('street', null));
@@ -278,9 +294,9 @@ function enterScene(name, from) {
   markVisited(app, name);
   helpButton(app);
   // Münzen nur dort zeigen, wo man sie braucht (Café, Läden); sonst stehen sie im Rädchen-Menü
-  document.getElementById('coins').classList.toggle('away', !['cafe', 'market', 'catshop', 'fashion'].includes(name));
+  document.getElementById('coins').classList.toggle('away', !['cafe', 'market', 'catshop', 'fashion', 'marketplace', 'icecream'].includes(name));
   // Katzen an der Leine kommen überallhin mit, nur im Café sind sie wieder frei
-  if (name !== 'cafe' && app.leash?.length) { app.leashObj = new Leash(app.current.scene, app); planDone(app, 'walk'); }
+  if (name !== 'cafe' && name !== 'ride' && app.leash?.length) { app.leashObj = new Leash(app.current.scene, app); planDone(app, 'walk'); }
   resize();
   // Katzen-Knöpfe: Biscat und Eva sind immer erreichbar
   if (name === 'cafe') app.ui.hudCats(app.current.cats, (c) => app.current.tapCat(c), true);
@@ -353,6 +369,8 @@ document.getElementById('btn-swap').addEventListener('click', (e) => { e.stopPro
 document.getElementById('btn-plan').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); openPlan(app); });
 document.getElementById('btn-map').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); if (app.profile && !fading && !app.ui.isOpen()) openMap(app); });
 // Stadtplan: sofort am Ort sein, ohne hinzulaufen
+// Bus (und Zug) über Land: to = 'farm' | 'street', via = 'bus' | 'train'
+app.startRide = (to, via = 'bus') => { app.ride = { to, via }; app.go('ride', app.currentName); };
 app.jump = (id) => { if (!app.scenes[id] || fading) return; app.go(id, id === 'street' ? (app.currentName === 'street' ? null : app.currentName) : 'street'); };
 app.openIntro = () => openIntro(app);
 document.getElementById('btn-settings').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); app.ui.settings(); });

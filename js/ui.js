@@ -4,7 +4,7 @@ import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang
 import { sfx, say, sayQueue, sayLines, stopSpeech, chat, chatQ, chatty, setChatty } from './audio.js';
 import { planButton } from './tagesplan.js';
 import { openParents } from './stadtplan.js';
-import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION } from './data.js';
+import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION, DOG_NAMES, petPool } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
 import { listNote, listSentence } from './shops.js';
@@ -532,13 +532,14 @@ export class UI {
     const box = h('div', 'panel album');
     const head = h('div', 'album-head');
     head.appendChild(wordEl('album.title', { cls: 'big' }));
-    head.appendChild(h('div', 'album-count', `<b>${p.stickers.length}</b> / ${CAT_NAMES.length}`));
+    const pool = petPool(p).includes('Bello') ? (p.pets === 'dogs' ? ['Biscat', 'Eva', ...DOG_NAMES] : CAT_NAMES.concat(DOG_NAMES)) : CAT_NAMES;
+    head.appendChild(h('div', 'album-count', `<b>${p.stickers.filter(n => pool.includes(n)).length}</b> / ${pool.length}`));
     box.appendChild(head);
     const hint = h('div', 'album-hint'); hint.appendChild(wordEl('album.hint', { cls: 'tiny' })); box.appendChild(hint);
     const grid = h('div', 'album-grid');
     const render = () => {
       grid.innerHTML = '';
-      CAT_NAMES.forEach(n => {
+      pool.forEach(n => {
         const got = p.stickers.includes(n);
         const card = h('div', 'sticker' + (got ? ' got' : ''));
         if (got) {
@@ -623,6 +624,21 @@ export class UI {
     ch.appendChild(wordEl('menu.chatty', { cls: 'small' }));
     onTap(ch, () => { setChatty(!chatty()); ch.classList.toggle('on', chatty()); sfx.tap(); });
     box.appendChild(ch);
+    // Tiere im Café: Katzen, Hunde oder gemischt (Biscat und Eva sind immer da)
+    if (app.profile) {
+      const prow = h('div', 'seg');
+      for (const [id, icon] of [['cats', '🐱'], ['dogs', '🐶'], ['mixed', '🐱🐶']]) {
+        const b = h('button', 'seg-btn' + ((app.profile.pets || 'cats') === id ? ' on' : ''), `<span class="seg-icon">${icon}</span>`);
+        b.appendChild(wordEl('pets.' + id, { cls: 'small' }));
+        onTap(b, () => {
+          const p = app.profile; if ((p.pets || 'cats') === id) return;
+          p.pets = id; app.saveProfile(); app.todayCats = null; app.petsChanged = true;
+          prow.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx.pop(); say(t('pets.' + id));
+        });
+        prow.appendChild(b);
+      }
+      box.appendChild(prow);
+    }
     box.appendChild(this.langRow(() => this.closeModal()));
     const pl = h('button', 'seg-btn wide' + (app.profile && !app.profile.planOff ? ' on' : ''), '<span class="seg-icon">🐝</span>');
     pl.appendChild(wordEl('plan.show', { cls: 'small' }));

@@ -8,6 +8,7 @@ import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, raw, getLang } from './i18n.js';
 import { ROOM } from './markt.js';
 import { SportHall } from './sport.js';
+import { LOTS, lotCount, lotDone, lotWork, addLotWork, buildLotPreview } from './bauplatz.js';
 
 const ease = (k) => k * k * (3 - 2 * k);
 export const PARK_MAX = 12;   // so viele Sterne, bis der Park fertig aussieht
@@ -70,14 +71,14 @@ export function makePile(r = 1.1, color = '#e2c27a') {
 }
 
 // Der wachsende Park: n Sterne = so viele Teile sind schon fertig (ca. 4 x 5 groß, Mitte bei 0,0)
-export function buildPark(n) {
+export function buildPark(n, { sign = true } = {}) {
   const g = new THREE.Group();
   n = Math.min(PARK_MAX, n || 0);
   // Schild "Hier entsteht ein Park" mit Fortschritt
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshStandardMaterial({ map: signTexture(t('bs.park'), { bg: '#ffffff', fg: '#2f8f4a', icon: '🌳' }), transparent: true }));
-  at(board, 0, 1.75, -2.3); g.add(board);
-  for (const dx of [-1.1, 1.1]) g.add(at(cyl(0.05, 0.05, 1.6, '#8a5a3a', 6), dx, 0.8, -2.35));
-  for (let i = 0; i < PARK_MAX; i++) {
+  at(board, 0, 1.75, -2.3); if (sign) g.add(board);
+  if (sign) for (const dx of [-1.1, 1.1]) g.add(at(cyl(0.05, 0.05, 1.6, '#8a5a3a', 6), dx, 0.8, -2.35));
+  if (sign) for (let i = 0; i < PARK_MAX; i++) {
     const dot = sphere(0.075, i < n ? '#45b860' : '#d8d2c4', 8, 6); at(dot, -1.1 + i * 0.2, 1.3, -2.28); g.add(dot);
   }
   const lawn = (x, z, w, d) => g.add(at(rbox(w, 0.08, d, '#8fcf7a', 0.03), x, 0.04, z));
@@ -117,8 +118,10 @@ export function addHelmet(person) {
 
 // ======================= Baustelle =======================
 export class Baustelle extends SportHall {
-  constructor(app) {
-    super(app, { tiles: ['#d9c9a8', '#cdbb96'], accent: '#ffc93c', street: 'site' });
+  // lot: was hier entsteht ('park' = die erste Baustelle am Straßenende, sonst Marktplatz, Eisdiele ...)
+  constructor(app, lot = 'park') {
+    super(app, { tiles: ['#d9c9a8', '#cdbb96'], accent: '#ffc93c', street: lot === 'park' ? 'site' : 'lot_' + lot });
+    this.lot = lot;
     this.prefix = 'bs.';
     this.helloKey = 'bs.hello';
     this.planId = 'site';
@@ -219,14 +222,15 @@ export class Baustelle extends SportHall {
   // fertiger Gehweg vorne, größerer Sandhaufen, gelieferte Steine am Park.
   refreshPark(pop) {
     if (this.park) this.scene.remove(this.park);
-    this.park = buildPark(this.app.profile?.site || 0);
+    const n = lotCount(this.app.profile, this.lot);
+    this.park = this.lot === 'park' ? buildPark(n) : buildLotPreview(this.lot, n);
     at(this.park, PARK.x, 0, PARK.z); this.park.scale.setScalar(1.15); this.scene.add(this.park);
     if (pop) { this.park.scale.setScalar(0.9); this.tween(0.6, (k) => this.park.scale.setScalar(0.9 + 0.25 * ease(k))); }
     this.refreshWork(pop);
   }
 
   refreshWork(pop) {
-    const w = this.app.profile?.siteWork || {};
+    const w = this.app.profile ? lotWork(this.app.profile, this.lot) : {};
     if (this.work) this.scene.remove(this.work);
     const g = new THREE.Group(); this.work = g; this.scene.add(g);
     // fertiger Gehweg: je Runde Pflastern zwei Reihen bunter Steine vom Tor Richtung Park
@@ -293,12 +297,26 @@ export class Baustelle extends SportHall {
 
   addWork(type) {
     const app = this.app, p = app.profile;
-    p.siteWork = p.siteWork || {};
-    p.siteWork[type] = (p.siteWork[type] || 0) + 1;
-    p.site = (p.site || 0) + 1;
+    if (lotDone(p, this.lot)) return;
+    addLotWork(p, this.lot, type);
     app.saveProfile();
     this.refreshPark(true);
-    setTimeout(() => { if (this.app.current === this) { this.worker?.wave(); chatQ(t('bs.thanks')); } }, 1200);
+    if (lotDone(p, this.lot) && app.scenes[this.lot]) return this.finished();
+    setTimeout(() => { if (this.app.current === this) { this.worker?.wave(); chatQ(t(this.lot === 'park' ? 'bs.thanks' : 'lot.thanks')); } }, 1200);
+  }
+
+  // Alles gebaut: kleines Fest, dann steht man am neuen Ort
+  finished() {
+    const app = this.app;
+    this.finishing = true;
+    setTimeout(() => {
+      if (app.current !== this) return;
+      this.worker?.wave(); this.party.leader.jump?.();
+      sfx.chime();
+      app.ui.confetti(this.counterEl || document.getElementById('coins'), ['🎉', '⭐', '✨', LOTS[this.lot].icon]);
+      sayQueue(t('lot.done.' + this.lot));
+      setTimeout(() => { this.finishing = false; if (app.current === this && app.scenes[this.lot]) { this.endGame(true); app.go(this.lot, 'street'); } }, 3800);
+    }, 900);
   }
 
   begin(type) {

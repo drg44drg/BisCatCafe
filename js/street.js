@@ -3,19 +3,20 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite } from './toy.js';
 import { buildPark, makeDigger, makePile } from './baustelle.js';
+import { LOTS, lotDone, lotOpen, lotCount, buildLotPreview, miniStall, STRIPES } from './bauplatz.js';
 import { familyPeople, makePerson, randomColors } from './familie.js';
 import { Person } from './people.js';
 import { Cat, coatFor } from './cats.js';
 import { CAT_NAMES } from './data.js';
 import { pickCats } from './cafe.js';
 import { sfx, say, chat } from './audio.js';
-import { t } from './i18n.js';
+import { t, wordEl } from './i18n.js';
 
 const ZEBRA_X = -5;
 const NEAR_Z = 4.2;   // Gehweg vorne
 const FAR_Z = -4.4;   // Gehweg hinten (Läden)
 const CURB_NEAR = 3.1, CURB_FAR = -3.1;
-const X_MIN = -74, X_MAX = 44;
+const X_MIN = -88, X_MAX = 54;
 
 const SHOPS = [
   { id: 'groom', x: -50, color: '#fbd3e3', awning: ['#d94f8a', '#ffffff'], sign: 'street.groom', icon: '🛁', open: true },
@@ -27,14 +28,16 @@ const SHOPS = [
   { id: 'cafe', x: 0, color: '#f6e7a8', awning: ['#e85a8a', '#ffffff'], sign: 'street.cafe', icon: '🐱', open: true },
   { id: 'catshop', x: 10, color: '#e8e2f2', awning: ['#3c8ce8', '#ffffff'], sign: 'street.catshop', icon: '🧶', open: true },
   { id: 'school', x: 30, color: '#f2c9a0', awning: ['#3c8ce8', '#ffd23f'], sign: 'street.school', icon: '🏫', open: true },
-  { id: 'site', x: 40, color: '#ffc93c', awning: ['#ffc93c', '#3b3b42'], sign: 'street.site', icon: '🚧', open: true },
   { id: 'fashion', x: 20, color: '#f8e1ec', awning: ['#e85aa8', '#ffffff'], sign: 'street.fashion', icon: '👗', open: true },
 ];
-const PLAIN_HOUSES = [
-  { x: -60, color: '#f1e3c4', opt: { floors: 5, erker: 0 } },   // hier kommt später Caspars-Eis hin
-  { x: -80, color: '#dfe9d6', opt: { floors: 5, erker: 3.3 } },  // hier kommt später der Marktplatz hin
-  { x: 50, color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } },
-];
+const PLAIN_HOUSES = [];
+// fertige Orte auf den Bauplätzen (Häuser mit Laden)
+const LOT_SHOPS = {
+  icecream: { id: 'icecream', color: '#fde2ec', awning: ['#ff8fb8', '#ffffff'], sign: 'street.icecream', icon: '🍦', opt: { floors: 5, erker: 0, base: '#fff0f6' } },
+  dogschool: { id: 'dogschool', color: '#ffe7c2', awning: ['#ff8f3c', '#ffffff'], sign: 'street.dogschool', icon: '🐕', opt: { floors: 5, balcony: 3.3, base: '#fff4e0' } },
+};
+// solange ein Bauplatz noch zu ist, steht dort ein normales Haus
+const CLOSED_HOUSE = { dogschool: { color: '#dfe6ea', opt: { floors: 6, erker: 0, awning: '#b8323c' } } };
 const SHOP_OPT = { grocery: { floors: 5, balcony: 0, base: '#e9efe4' }, cafe: { floors: 6, erker: 3.3, base: '#fbe3ea' }, catshop: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, fashion: { floors: 6, erker: 3.3, base: '#fde8f1' }, playground: { floors: 5, erker: -3.3, base: '#e9f4df' }, school: { floors: 5, balcony: -3.3, base: '#e6f0fb' }, climb: { floors: 5, erker: 3.3, base: '#fff1e0' }, gym: { floors: 5, balcony: 0, base: '#fde8f1' }, groom: { floors: 5, erker: -3.3, base: '#fff0f6' }, home: { floors: 6, balcony: 3.3, base: '#f4ecf8' } };
 
 // Ampelmännchen auf schwarzem Grund (weiß, wird über die Materialfarbe rot/grün)
@@ -73,9 +76,11 @@ export class Street {
     this.labels = [];
     this.lights();
     this.buildGround();
-    SHOPS.forEach(s => s.id === 'site' ? this.buildSite(s) : this.buildHouse(s.x, s.color, s, SHOP_OPT[s.id]));
+    SHOPS.forEach(s => this.buildHouse(s.x, s.color, s, SHOP_OPT[s.id]));
+    this.lotState = {}; this.lotGroups = {}; this.lotShops = {};
     PLAIN_HOUSES.forEach(h => this.buildHouse(h.x, h.color, null, h.opt));
     this.buildCrossing();
+    this.buildBusStops();
     this.buildGreenery();
   }
 
@@ -179,11 +184,13 @@ export class Street {
       if (opt.awning) { const aw = this.awning([opt.awning, opt.awning]); aw.scale.x = 0.6; at(aw, -1.8, 3.1, 0.75); g.add(aw); }
     }
     this.scene.add(g);
+    return g;
   }
 
   // Baustelle zwischen den Häusern: Bauzaun, Schranke als Eingang, Bagger, Sandhaufen, hinten wächst der Park
   buildSite(shop) {
     const g = new THREE.Group(); g.position.set(shop.x, 0, -6.2);
+    g.userData.lot = shop.lot;
     const sand = rbox(9.8, 0.12, 9, '#d9c9a8', 0.03); at(sand, 0, 0.06, -4.5); g.add(sand);
     // Bauzaun vorne mit Lücke für die Schranke (Eingang rechts wie bei den Ladentüren)
     for (const [x0, x1] of [[-4.8, 1.6], [3.6, 4.8]]) {
@@ -215,26 +222,121 @@ export class Street {
     const jib = rbox(7, 0.35, 0.35, '#ffc93c', 0.04); at(jib, 1.6, 9.0, -7.8); g.add(jib);
     g.add(at(cyl(0.02, 0.02, 3, '#555', 4), -1.2, 7.5, -7.8));
     g.add(at(rbox(0.6, 0.3, 0.6, '#3b3b42', 0.05), -1.2, 6.0, -7.8));
-    this.siteGroup = g; this.siteShop = shop;
+    // hinten zeigt die Vorschau, wie weit der Bau schon ist
+    const n = lotCount(this.app.profile, shop.lot);
+    const prev = shop.lot === 'park' ? buildPark(n) : buildLotPreview(shop.lot, n);
+    at(prev, 1.8, 0.1, -6.0); prev.scale.setScalar(1.1); g.add(prev);
     g.traverse(o => { if (o.isMesh) o.userData.shop = shop; });
     shop.door = new THREE.Vector3(shop.x + 2.6, 0, FAR_Z - 0.9);
     this.scene.add(g);
+    return g;
   }
 
-  // Park hinten auf der Baustelle zeigt, wie weit sie schon ist
-  refreshSite() {
-    const n = this.app.profile?.site || 0;
-    if (this.sitePark && this.siteParkN === n) return;
-    if (this.sitePark) this.siteGroup.remove(this.sitePark);
-    this.sitePark = buildPark(n); this.siteParkN = n;
-    at(this.sitePark, 1.8, 0.1, -6.0); this.sitePark.scale.setScalar(1.1);
-    this.sitePark.traverse(o => { if (o.isMesh) o.userData.shop = this.siteShop; });
-    this.siteGroup.add(this.sitePark);
+  // Bushaltestellen vorne am Gehweg: ganz links, in der Mitte, ganz rechts
+  buildBusStops() {
+    this.busStops = [-86, -14, 47];
+    for (const x of this.busStops) {
+      const g = new THREE.Group(); at(g, x, 0, 7.4); this.scene.add(g);
+      g.add(at(rbox(3.2, 0.12, 1.4, '#3e4a5e', 0.04), 0, 2.6, 0));
+      g.add(at(rbox(3.0, 2.3, 0.06, '#cfefff', 0.02, { transparent: true, opacity: 0.25 }), 0, 1.35, -0.65));
+      for (const dx of [-1.5, 1.5]) g.add(at(rbox(0.1, 2.6, 0.1, '#3e4a5e', 0.02), dx, 1.3, 0.6));
+      g.add(at(rbox(2.2, 0.12, 0.5, '#e8a23a', 0.04), 0, 0.55, 0.3));
+      g.add(at(cyl(0.06, 0.06, 2.9, '#8a8f98', 6), -2.0, 1.45, -0.6));
+      const hs = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), new THREE.MeshBasicMaterial({ map: signTexture('H', { bg: '#ffd23f', fg: '#2f8f4a', w: 128, h: 128 }) }));
+      at(hs, -2.0, 2.9, -0.55); g.add(hs);
+      const bus = iconSprite('🚌', 0.9); at(bus, 0, 3.3, 0); g.add(bus); bus.userData.item = true;
+      g.traverse(o => { o.userData.busstop = x; });
+    }
+  }
+
+  // Haltestelle angetippt: hinlaufen und aussuchen, wohin es geht
+  goBusStop(x) {
+    if (this.crossing && this.crossing.phase !== 'done') return;
+    sfx.tap();
+    this.walkPlayerTo(x + 2.6, 5.4, () => {
+      this.party.leader.faceTowards(x + 2.6, 0);
+      const ui = this.app.ui;
+      const box = document.createElement('div'); box.className = 'panel bus-panel';
+      const title = document.createElement('div'); title.className = 'bus-title'; title.textContent = '🚏 '; title.appendChild(wordEl('bus.where', { cls: 'small' })); box.appendChild(title);
+      const row = document.createElement('div'); row.className = 'bus-row';
+      for (const [via, icons, key] of [['bus', '🚌 ➜ 🚜', 'bus.direct'], ['train', '🚌 ➜ 🚂 ➜ 🚜', 'bus.train']]) {
+        const b = document.createElement('button'); b.className = 'bus-btn';
+        b.innerHTML = `<span class="bus-ico">${icons}</span>`; b.appendChild(wordEl(key, { cls: 'small' }));
+        b.addEventListener('click', (e) => { e.stopPropagation(); sfx.pop(); ui.closeModal(); this.app.busStopX = x; this.app.startRide('farm', via); });
+        row.appendChild(b);
+      }
+      box.appendChild(row); box.appendChild(ui.closeBtn());
+      ui.openModal(box, 'center');
+      say(t('bus.where'));
+    });
+  }
+
+  // Bauplätze: Baustelle, fertiger Ort oder (noch) ein normales Haus. Wird beim Betreten der Straße aktualisiert.
+  refreshLots() {
+    const p = this.app.profile;
+    for (const [id, L] of Object.entries(LOTS)) {
+      // fertig erst, wenn es den neuen Ort auch schon gibt (sonst bleibt die Baustelle spielbar)
+      const state = !lotOpen(p, id) ? 'closed' : (lotDone(p, id) && this.app.scenes[id]) ? 'done' : 'lot' + Math.min(lotCount(p, id), L.max);
+      if (this.lotState[id] === state) continue;
+      this.lotState[id] = state;
+      if (this.lotGroups[id]) this.scene.remove(this.lotGroups[id]);
+      let shop = null, g;
+      if (state === 'closed') g = this.buildHouse(L.x, CLOSED_HOUSE[id].color, null, CLOSED_HOUSE[id].opt);
+      else if (state === 'done') {
+        if (id === 'marketplace') { shop = { id, x: L.x, sign: L.key, icon: L.icon }; g = this.buildMarketFront(shop); }
+        else if (id === 'park') { shop = { id, x: L.x, sign: L.key, icon: L.icon }; g = this.buildParkFront(shop); }
+        else { const d = LOT_SHOPS[id]; shop = { ...d, x: L.x }; g = this.buildHouse(L.x, d.color, shop, d.opt); }
+      } else {
+        shop = { id: id === 'park' ? 'site' : 'lot_' + id, lot: id, x: L.x, color: '#ffc93c', awning: ['#ffc93c', '#3b3b42'], sign: 'street.site', icon: '🚧' };
+        g = this.buildSite(shop);
+      }
+      this.lotGroups[id] = g; this.lotShops[id] = shop;
+    }
+  }
+
+  allShops() { return SHOPS.concat(Object.values(this.lotShops || {}).filter(Boolean)); }
+
+  // offener Marktplatz zwischen den Häusern: Pflaster, bunte Stände, Maibaum, Bogen mit Schild
+  buildMarketFront(shop) {
+    const g = new THREE.Group(); g.position.set(shop.x, 0, -6.2);
+    g.add(at(rbox(9.8, 0.1, 9, '#d8cfc2', 0.03), 0, 0.05, -4.5));
+    for (let i = 0; i < 6; i++) { const st = miniStall(STRIPES[i], ['#ffd23f', '#e8463c', '#45b860']); st.scale.setScalar(1.6); at(st, -3.3 + (i % 3) * 3.0, 0, -2.2 - Math.floor(i / 3) * 3.4); g.add(st); }
+    // Maibaum weiß-blau
+    g.add(at(cyl(0.12, 0.15, 9, '#ffffff', 10), -4.2, 4.5, -7.5));
+    for (let i = 0; i < 10; i++) g.add(at(cyl(0.16, 0.16, 0.3, '#3c8ce8', 10), -4.2, 1 + i * 0.8, -7.5));
+    g.add(at(sphere(0.6, '#45b860', 12, 8), -4.2, 9.2, -7.5));
+    // Eingangsbogen mit Schild
+    for (const dx of [-2.4, 2.4]) g.add(at(rbox(0.3, 3.4, 0.3, '#8a5a3a', 0.05), 2.6 + dx * 0.55, 1.7, 0.2));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.9), new THREE.MeshStandardMaterial({ map: signTexture(t(shop.sign), { bg: '#fff8e8', fg: '#2f8f4a', icon: shop.icon }), transparent: true }));
+    at(sign, 1.4, 3.7, 0.4); g.add(sign);
+    const back = rbox(10, 6, 0.4, '#efe6d8', 0.05); at(back, 0, 3, -9.2); g.add(back);
+    g.traverse(o => { if (o.isMesh) o.userData.shop = shop; });
+    shop.door = new THREE.Vector3(shop.x + 2.6, 0, FAR_Z - 0.9);
+    this.scene.add(g);
+    return g;
+  }
+
+  // fertiger Park: Wiese, Bäume, Teich, grünes Tor
+  buildParkFront(shop) {
+    const g = new THREE.Group(); g.position.set(shop.x, 0, -6.2);
+    g.add(at(rbox(9.8, 0.12, 9, '#8fcf7a', 0.03), 0, 0.06, -4.5));
+    const park = buildPark(12, { sign: false }); park.scale.setScalar(1.3); at(park, 0.5, 0.1, -5.0); g.add(park);
+    const pond = cyl(1.4, 1.4, 0.06, '#8fd0ff', 24); pond.scale.z = 0.6; at(pond, -2.6, 0.14, -2.0); g.add(pond);
+    for (let x = -4.8; x < 4.9; x += 0.8) if (Math.abs(x - 2.6) > 1.0) { g.add(at(rbox(0.1, 1.0, 0.1, '#2f6b4f', 0.02), x, 0.5, 0.1)); }
+    g.add(at(rbox(9.8, 0.08, 0.08, '#2f6b4f', 0.02), 0, 0.95, 0.1));
+    for (const dx of [-1.0, 1.0]) g.add(at(rbox(0.3, 2.6, 0.3, '#2f6b4f', 0.05), 2.6 + dx, 1.3, 0.15));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.85), new THREE.MeshStandardMaterial({ map: signTexture(t(shop.sign), { bg: '#ffffff', fg: '#2f8f4a', icon: shop.icon }), transparent: true }));
+    at(sign, 2.6, 2.95, 0.35); g.add(sign);
+    const back = rbox(10, 6, 0.4, '#e9e1d4', 0.05); at(back, 0, 3, -9.2); g.add(back);
+    g.traverse(o => { if (o.isMesh) o.userData.shop = shop; });
+    shop.door = new THREE.Vector3(shop.x + 2.6, 0, FAR_Z - 0.9);
+    this.scene.add(g);
+    return g;
   }
 
   shopWindow(g, shop) {
     // kleine Deko im Schaufenster
-    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'], playground: ['#45b860', '#ffd23f', '#3c8ce8', '#ff5d8f'], school: ['#e8463c', '#3c8ce8', '#ffd23f'], climb: ['#ff8f3c', '#45b860', '#3c8ce8', '#ff5d8f'], gym: ['#e85aa8', '#ffd23f', '#9a7ec8'], groom: ['#ff8fb8', '#ffffff', '#9a7ec8', '#ffd23f'], home: ['#9a7ec8', '#ffd23f', '#ff8fb8', '#45b860'] }[shop.id];
+    const items = { grocery: ['#ff4d4d', '#ffd23f', '#45b860', '#ff8f3c'], cafe: ['#ff9fbf', '#ffe0a3', '#c98b5a'], catshop: ['#3c8ce8', '#ff5d8f', '#ffd23f'], fashion: ['#e85aa8', '#ffd23f', '#9a7ec8', '#ffffff'], playground: ['#45b860', '#ffd23f', '#3c8ce8', '#ff5d8f'], school: ['#e8463c', '#3c8ce8', '#ffd23f'], climb: ['#ff8f3c', '#45b860', '#3c8ce8', '#ff5d8f'], gym: ['#e85aa8', '#ffd23f', '#9a7ec8'], groom: ['#ff8fb8', '#ffffff', '#9a7ec8', '#ffd23f'], home: ['#9a7ec8', '#ffd23f', '#ff8fb8', '#45b860'], icecream: ['#ffb3c6', '#fff3c4', '#8a5a3a', '#9fe0b0'], dogschool: ['#ff8f3c', '#3c8ce8', '#ffd23f'] }[shop.id] || ['#ffd23f'];
     if (shop.id === 'cafe') {
       // Fensterbank: hier laufen ein, zwei Katzen aus dem Café entlang (siehe windowCats)
       const sill = rbox(4.6, 0.16, 0.8, '#e4c494', 0.05); at(sill, -1.9, 0.62, 0.5); g.add(sill);
@@ -438,8 +540,12 @@ export class Street {
     const app = this.app;
     this.party = app.party;
     this.scene.add(this.party.group);
-    const fromShop = SHOPS.find(s => s.id === from || (from === 'market' && s.id === 'grocery'));
-    if (fromShop) {
+    this.refreshLots();
+    const fromLot = from && Object.keys(LOTS).find(id => from === id || from === 'lot_' + id || (id === 'park' && from === 'site'));
+    const fromShop = fromLot ? this.lotShops[fromLot] : SHOPS.find(s => s.id === from || (from === 'market' && s.id === 'grocery'));
+    if (from === 'ride') {
+      this.party.placeAt((this.app.busStopX ?? -14) + 2.6, 5.4, 0);
+    } else if (fromShop) {
       this.party.placeAt(fromShop.door.x, FAR_Z + 0.4, 0);
       // kommt gerade aus der Tür: Tür steht offen und geht hinter einem zu
       fromShop.doorOpen = true; if (fromShop.doorPivot) fromShop.doorPivot.rotation.y = -1.4;
@@ -463,7 +569,6 @@ export class Street {
       });
     }
     this.refreshSigns();
-    this.refreshSite();
     this.addWindowCats();
     for (let i = 0; i < 3; i++) this.spawnVehicleAtRandom();
     this.camX = this.party.leader.position.x;
@@ -494,7 +599,7 @@ export class Street {
 
   exit() {
     this.removeWindowCats();
-    SHOPS.forEach(s => { s.doorOpen = false; if (s.doorPivot) s.doorPivot.rotation.y = 0; });
+    this.allShops().forEach(s => { s.doorOpen = false; if (s.doorPivot) s.doorPivot.rotation.y = 0; });
     this.entering = false;
     this.labels.forEach(l => l.remove()); this.labels = [];
     this.scene.remove(this.party.group);
@@ -509,6 +614,7 @@ export class Street {
     if (this.crossing && this.crossing.phase !== 'done') return; // während des Überquerens kurz warten
     const shop = hit.object?.userData.shop;
     if (shop) return this.goShop(shop);
+    if (hit.object?.userData.busstop !== undefined) return this.goBusStop(hit.object.userData.busstop);
     if (!hit.point) return;
     let { x, z } = hit.point;
     x = clamp(x, X_MIN, X_MAX);
@@ -628,28 +734,9 @@ export class Street {
           setTimeout(() => { this.entering = false; }, 1500);
         }, 450);
       };
-      if (shop.id === 'cafe') {
-        walkIn(() => this.app.go('cafe'));
-      } else if (shop.id === 'grocery') {
-        walkIn(() => this.app.go('market'));
-      } else if (shop.id === 'catshop') {
-        walkIn(() => this.app.go('catshop'));
-      } else if (shop.id === 'fashion') {
-        walkIn(() => this.app.go('fashion'));
-      } else if (shop.id === 'playground') {
-        walkIn(() => this.app.go('playground'));
-      } else if (shop.id === 'school') {
-        walkIn(() => this.app.go('school'));
-      } else if (shop.id === 'climb') {
-        walkIn(() => this.app.go('climb'));
-      } else if (shop.id === 'groom') {
-        walkIn(() => this.app.go('groom'));
-      } else if (shop.id === 'site') {
-        walkIn(() => this.app.go('site'));
-      } else if (shop.id === 'home') {
-        walkIn(() => this.app.go('home'));
-      } else if (shop.id === 'gym') {
-        walkIn(() => this.app.go('gym'));
+      const scene = shop.id === 'grocery' ? 'market' : shop.id;
+      if (this.app.scenes[scene]) {
+        walkIn(() => this.app.go(scene));
       } else {
         L.jump();
         this.app.ui.bubble(L.group, '🚧', 'street.soon', 2.5);
@@ -666,12 +753,13 @@ export class Street {
       c.update(dt, time, () => new THREE.Vector3(rand(-3.8, 0.1), 0, 0.5));
       c.position.y = 0.7; c.position.z = 0.5;
     }
-    for (const s of SHOPS) if (s.barrier) s.barrier.rotation.z += ((s.doorOpen ? 1.35 : 0) - s.barrier.rotation.z) * clamp(dt * 5, 0, 1);
-    for (const s of SHOPS) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
+    const all = this.allShops();
+    for (const s of all) if (s.barrier) s.barrier.rotation.z += ((s.doorOpen ? 1.35 : 0) - s.barrier.rotation.z) * clamp(dt * 5, 0, 1);
+    for (const s of all) if (s.doorPivot) s.doorPivot.rotation.y += ((s.doorOpen ? -1.4 : 0) - s.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
     this.updateVehicles(dt, time);
     this.updateCrossing(dt);
     // Kamera folgt
-    const px = clamp(this.party.leader.position.x, -68, 40);
+    const px = clamp(this.party.leader.position.x, -82, 48);
     this.camX += (px - this.camX) * clamp(dt * 2.5, 0, 1);
     const aspect = this.camera.aspect;
     const dist = aspect < 1 ? 1.7 : aspect < 1.4 ? 1.25 : aspect > 1.9 ? 0.82 : 1;

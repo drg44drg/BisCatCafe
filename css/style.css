@@ -773,3 +773,82 @@ body:has(.pg-bar) .help-btn { display: none; }
   .mu-pads { gap: 10px; }
   .mu-pad { width: 96px; height: 96px; font-size: 44px; }
 }
+
+/* ---------- Marktplatz ---------- */
+.mp-list { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 6px 12px; gap: 10px; flex-direction: row; align-items: center; max-width: 70vw; }
+.mp-list .note-row { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.mp-list .note-row.got { opacity: .55; }
+.mp-tick { color: #2f8f4a; font-weight: 900; font-size: 22px; }
+.mp-pic { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; font-size: 32px; border-radius: 50%; }
+.mp-gf { background: #2f8f4a; color: #fff; font-size: 12px; font-weight: 900; border-radius: 8px; padding: 1px 5px; margin-left: -12px; align-self: flex-start; }
+.mp-stall { width: min(900px, 96vw); max-height: 92vh; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-top: 10px solid var(--c); }
+.mp-head { display: flex; align-items: center; gap: 10px; }
+.mp-face { font-size: 54px; }
+.mp-name { font-size: 26px; font-weight: 800; }
+.mp-wares { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; overflow: auto; }
+.mp-ware { background: #fffdf4; border-radius: 20px; padding: 10px 6px; box-shadow: 0 5px 0 rgba(0,0,0,.08), inset 0 0 0 3px #f0e3c0; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.mp-ware .mp-pic { width: 70px; height: 70px; font-size: 54px; }
+.mp-ware.wanted { box-shadow: 0 5px 0 rgba(0,0,0,.08), inset 0 0 0 4px #ffd23f; }
+.mp-ware.wanted::after { content: '📝'; position: absolute; top: 4px; right: 8px; font-size: 22px; }
+.mp-ware .mp-gf { position: absolute; top: 8px; left: 10px; margin: 0; font-size: 14px; }
+.mp-gfword { color: #2f8f4a; font-weight: 800; }
+.mp-price { color: #e0a800; font-size: 20px; letter-spacing: 2px; }
+.mp-foot { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.mp-bag { flex: 1; min-height: 56px; background: #f3e2c4; border-radius: 18px; display: flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: 34px; flex-wrap: wrap; }
+.mp-bag-ico { opacity: .6; }
+.mp-in { animation: bump .4s; }
+.map-build { position: absolute; top: -8px; right: -6px; font-size: 22px; }
+@media (max-width: 600px) {
+  .mp-wares { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .mp-ware .mp-pic { width: 52px; height: 52px; font-size: 40px; }
+  .mp-list { bottom: 76px; } .mp-list .note-row .word { display: none; }
+  .mp-list .mp-pic { width: 32px; height: 32px; font-size: 24px; }
+}
+
+/* ---------- Caspars-Eis ---------- */
+.ice-panel { width: min(1000px, 96vw); max-height: 94vh; display: grid; grid-template-columns: 260px 1fr; gap: 14px; padding: 16px; border-top: 10px solid #ff8fb8; overflow: auto; }
+.ice-left { display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: #fff0f6; border-radius: 22px; padding: 12px; }
+.ice-view { flex: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 260px; }
+.ice-stack { display: flex; flex-direction: column; align-items: center; }
+.ice-scoop { width: 96px; height: 84px; border-radius: 50% 50% 44% 44%; margin-bottom: -26px; box-shadow: inset -8px -8px 0 rgba(0,0,0,.08); position: relative; animation: bump .35s; }
+.ice-scoop.dots { background-image: radial-gradient(#5a3a2a 2px, transparent 3px) !important; background-size: 14px 14px !important; background-color: #f6f0e4 !important; }
+.ice-scoop.sprinkles::after { content: ''; position: absolute; inset: 8px 12px 30px; background-image: radial-gradient(#e8463c 2px, transparent 3px), radial-gradient(#3c8ce8 2px, transparent 3px), radial-gradient(#45b860 2px, transparent 3px); background-size: 18px 14px, 22px 18px, 16px 20px; background-position: 0 0, 6px 4px, 10px 8px; }
+.ice-scoop.sauce::before { content: ''; position: absolute; left: 6px; right: 6px; top: 0; height: 26px; background: #6b3f26; border-radius: 40px 40px 20px 20px; }
+.ice-cone { width: 0; height: 0; border-left: 46px solid transparent; border-right: 46px solid transparent; border-top: 120px solid #e0b070; margin-top: 18px; z-index: -1; }
+.ice-cup { width: 110px; height: 70px; background: #ffffff; border-radius: 6px 6px 40px 40px; box-shadow: inset 0 -8px 0 #ffd6e6, 0 4px 0 rgba(0,0,0,.08); margin-top: 16px; z-index: 0; }
+.ice-cream-top { width: 70px; height: 46px; background: #ffffff; border-radius: 50% 50% 40% 40%; margin-bottom: -18px; z-index: 2; box-shadow: inset -4px -4px 0 #eee; }
+.ice-wafer { width: 14px; height: 60px; background: #e0b070; border-radius: 6px; margin-bottom: -30px; transform: rotate(18deg) translateX(20px); }
+.ice-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.ice-price { color: #e0a800; font-size: 26px; letter-spacing: 2px; }
+.ice-right { display: flex; flex-direction: column; gap: 8px; }
+.ice-title { font-weight: 800; color: #e85a8a; }
+.ice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ice-btn { background: #fffdf4; border-radius: 18px; padding: 6px 10px; min-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 4px 0 rgba(0,0,0,.08), inset 0 0 0 3px #f6dce6; }
+.ice-btn.on { box-shadow: 0 4px 0 rgba(0,0,0,.08), inset 0 0 0 4px #ff8fb8; background: #fff0f6; }
+.ice-btn.undo { font-size: 30px; min-width: 64px; justify-content: center; }
+.ice-ico { font-size: 34px; }
+.ice-dot { width: 40px; height: 40px; border-radius: 50%; display: inline-block; box-shadow: inset -4px -4px 0 rgba(0,0,0,.1); }
+.ice-dot.dots { background-image: radial-gradient(#5a3a2a 2px, transparent 3px) !important; background-size: 10px 10px !important; background-color: #f6f0e4 !important; }
+@media (max-width: 700px) {
+  .ice-panel { grid-template-columns: 1fr; }
+  .ice-view { min-height: 170px; transform: scale(.75); transform-origin: bottom center; }
+  .ice-btn { min-width: 70px; padding: 4px 6px; }
+  .ice-ico { font-size: 26px; } .ice-dot { width: 30px; height: 30px; }
+}
+
+/* ---------- Bus, Fahrt ---------- */
+.bus-panel { padding: 18px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.bus-title { font-size: 24px; font-weight: 800; }
+.bus-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.bus-btn { background: #fffdf4; border-radius: 22px; padding: 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 5px 0 rgba(0,0,0,.08), inset 0 0 0 3px #f0e3c0; min-width: 220px; }
+.bus-ico { font-size: 40px; }
+.ride-ff { position: fixed; right: 14px; bottom: 14px; z-index: 6; font-size: 28px; }
+.ride-ff.on { background: #ffd23f; }
+.ride-tag { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #fff; border-radius: 20px; padding: 8px 16px; font-size: 22px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.08); z-index: 5; }
+
+/* ---------- Hundeschule ---------- */
+.ds-license { padding: 24px 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; border: 8px double #ff8f3c; background: #fffdf4; }
+.ds-lic-icon { font-size: 64px; }
+.ds-lic-title { font-size: 30px; font-weight: 900; }
+.ds-lic-name { font-size: 26px; font-weight: 800; color: #e85a8a; }
+.ds-lic-date { color: #8a7a6a; }

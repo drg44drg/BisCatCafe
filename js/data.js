@@ -1,5 +1,5 @@
 // Sichtbare Versionsnummer (unten im ⚙️-Menü und auf dem Startbildschirm)
-export const APP_VERSION = '4.9';
+export const APP_VERSION = '5.0';
 
 // Spieldaten: Speisekarte, Katzen, Figuren, Farben.
 // Alle Texte stehen in i18n.js, hier nur Schlüssel.
@@ -77,6 +77,19 @@ export const CAT_INFO = {
 };
 
 // Feste Felle
+// Hunde (Tier-Schalter im Rädchen: Katzen, Hunde oder gemischt). Biscat und Eva sind immer da.
+export const DOG_NAMES = ['Bello', 'Waldi', 'Lumpi', 'Paula', 'Fiete', 'Kalle', 'Frieda', 'Bruno', 'Sammy', 'Wuschel', 'Toffee', 'Pepper'];
+export const DOG_COATS = {
+  Bello: { base: '#c98b4a', ear: '#8a5a3a' }, Waldi: { base: '#7a4a2a', ear: '#4a2a1a', long: true }, Lumpi: { base: '#ffffff', ear: '#3b3b42', spots: '#3b3b42' },
+  Paula: { base: '#e8c890', ear: '#c98b4a' }, Fiete: { base: '#3b3b42', ear: '#2b2b30', chest: '#ffffff' }, Kalle: { base: '#b8b8c0', ear: '#8a8a92' },
+  Frieda: { base: '#f4e6d0', ear: '#d9b88a', fluffy: true }, Bruno: { base: '#5a3a2a', ear: '#3a2418', chest: '#c98b4a' }, Sammy: { base: '#ffd9a0', ear: '#e8b060' },
+  Wuschel: { base: '#ffffff', ear: '#f0e6d8', fluffy: true }, Toffee: { base: '#b07a4a', ear: '#ffffff', chest: '#ffffff' }, Pepper: { base: '#2b2b30', ear: '#2b2b30', spots: '#ffffff' },
+};
+export const isDog = (n) => DOG_NAMES.includes(n);
+// Welche Tiere kommen ins Café? p.pets: 'cats' (Standard) | 'dogs' | 'mixed'
+export function petPool(p) { const m = p?.pets || 'cats'; return m === 'dogs' ? DOG_NAMES : m === 'mixed' ? CAT_NAMES.concat(DOG_NAMES) : CAT_NAMES; }
+export const petSeed = (n) => isDog(n) ? 0.5 : (CAT_NAMES.indexOf(n) + 1) / 26;
+
 export const FIXED_COATS = {
   Biscat: {
     base: '#c9c1b4', stripe: '#6f6a66', white: '#f7f4ef', pattern: 'tabby',
