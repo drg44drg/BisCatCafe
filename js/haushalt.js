@@ -78,6 +78,11 @@ export function openPiggy(app, onChange) {
   pig.appendChild(wordEl('hh.save', { cls: 'small' })); pig.appendChild(pigN);
   give.appendChild(wordEl('hh.give', { cls: 'small' })); give.appendChild(giveN);
   pots.append(pig, give); box.appendChild(pots);
+  // Gespartes wieder herausnehmen (Lukas 6.12.): Münze für Münze in den eigenen Geldbeutel,
+  // damit kann man überall bezahlen (Eis, Kleider, Patisserie ...). Spenden bleiben Spenden.
+  const out = h('button', 'house-out', '<span class="house-pic">🐷➜👛</span>');
+  out.appendChild(wordEl('hh.takeout', { cls: 'small' }));
+  box.appendChild(out);
   const purse = h('div', 'house-coins'); box.appendChild(purse);
   const msg = h('div', 'house-msg'); box.appendChild(msg);
   const draw = () => {
@@ -86,6 +91,7 @@ export function openPiggy(app, onChange) {
     if (done) task.appendChild(wordEl('hh.taskdone'));
     else task.innerHTML = `🐷 ${Math.min(H.saved, g.save)}/${g.save} &nbsp; 💝 ${Math.min(H.gave, g.give)}/${g.give}`;
     pigN.textContent = String(p.piggy || 0);
+    out.classList.toggle('off', !(p.piggy > 0));
     giveN.textContent = String(p.donated || 0);
     purse.innerHTML = '';
     const n = houseCash(p);
@@ -110,9 +116,17 @@ export function openPiggy(app, onChange) {
     draw(); onChange?.();
   };
   onTap(pig, () => put('save', pig));
+  onTap(out, () => {
+    if (!(p.piggy > 0)) { sfx.boing(); say(t('hh.pigempty')); return; }
+    p.piggy--; p.coins = (p.coins || 0) + 1;
+    ui.setCoins(p.coins); sfx.coin(1); sayQueue(String(p.coins));
+    out.classList.remove('hop'); void out.offsetWidth; out.classList.add('hop');
+    app.saveProfile(); draw(); onChange?.();
+  });
   onTap(give, () => put('give', give));
   draw();
   const hint = h('div', 'house-hint'); hint.appendChild(wordEl('hh.giveinfo', { cls: 'tiny' })); box.appendChild(hint);
+  const hint2 = h('div', 'house-hint'); hint2.appendChild(wordEl('hh.pigout', { cls: 'tiny' })); box.appendChild(hint2);
   box.appendChild(ui.closeBtn());
   ui.openModal(box, 'center');
 }
