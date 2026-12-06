@@ -1182,3 +1182,92 @@ body:has(.pg-bar) .help-btn { display: none; }
   .lh-monster { font-size: 46px; } .lh-monrow { font-size: 26px; padding: 3px 16px; } .lh-monrows { gap: 5px; }
   .lh-choice { font-size: 22px; min-width: 110px; } .lh-big { font-size: 26px; }
 }
+
+/* ---------- Rechenheft ---------- */
+.rh-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.rh-task { padding: 10px 6px; font-size: 18px; }
+.rh-q { font-size: 26px; text-align: center; }
+.rh-num, .rh-gap { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 64px; padding: 0 8px; border-radius: 16px; font-size: 38px; font-weight: 900; background: #fff; color: #333; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+.rh-num.start { background: #fff0b8; }
+.rh-num.big, .rh-gap.big { min-width: 90px; height: 84px; font-size: 52px; }
+.rh-gap { border: 3px dashed #c9bfa8; color: #bbb; background: #fffdf6; cursor: pointer; }
+.rh-gap.sel { border-color: var(--pink); background: #fff0f6; animation: rhPulse 1.2s infinite; }
+.rh-gap.filled { border: 3px solid #7ccf7c; color: #2a7d2a; background: #e9fae6; animation: none; }
+.rh-gap.pic { min-width: 84px; height: 84px; font-size: 52px; }
+@keyframes rhPulse { 50% { transform: scale(1.06); } }
+.rh-cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.rh-card { min-width: 70px; height: 70px; border: 0; border-radius: 18px; font-size: 38px; font-weight: 900; background: #ffcf4a; color: #533; box-shadow: 0 5px 0 #d9a520; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rh-card.used { visibility: hidden; }
+.rh-card.lift { opacity: .35; }
+.rh-card.hop { animation: hop .45s; }
+.rh-ghost { position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%) scale(1.12); }
+.rh-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.rh-chain { gap: 4px; }
+.rh-arrow { display: inline-flex; flex-direction: column; align-items: center; font-size: 26px; color: #888; line-height: 1; }
+.rh-arrow b { font-size: 22px; color: var(--pink); }
+.rh-house { display: flex; flex-direction: column; align-items: center; }
+.rh-roof { width: 0; height: 0; border-left: 150px solid transparent; border-right: 150px solid transparent; border-bottom: 70px solid #e2795a; }
+.rh-flats { display: flex; gap: 10px; background: #fff3d6; padding: 12px 16px; border-radius: 0 0 14px 14px; border: 4px solid #e2795a; border-top: 0; width: 300px; justify-content: center; }
+.rh-flat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rh-flat small { font-weight: 900; color: #b06a00; font-size: 16px; }
+.rh-hands { display: flex; gap: 10px; }
+.rh-hand { width: 120px; height: 144px; }
+.rh-hand.flip { transform: scaleX(-1); }
+.rh-dice { display: flex; gap: 16px; }
+.rh-die { width: 120px; height: 120px; }
+.rh-tens { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.rh-ten { display: grid; grid-template-columns: repeat(5, 52px); grid-template-rows: repeat(2, 52px); border: 4px solid #555; background: #fff; }
+.rh-cell { border: 2px solid #999; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.rh-cell:nth-child(5) ~ .rh-cell { }
+.rh-dot { width: 36px; height: 36px; border-radius: 50%; background: #e03b4c; box-shadow: inset -4px -4px 0 rgba(0,0,0,.15); }
+.rh-heap { display: flex; flex-wrap: wrap; gap: 6px 10px; max-width: 560px; justify-content: center; font-size: 40px; background: #fff7dc; border-radius: 18px; padding: 8px 14px; }
+.rh-heap span { cursor: pointer; transition: transform .15s; }
+.rh-heap .ticked { opacity: .35; transform: scale(.85); }
+.rh-sky { display: flex; gap: 18px; min-height: 110px; align-items: flex-end; }
+.rh-balloon { font-size: 70px; cursor: pointer; transition: transform 1.2s ease-in, opacity 1.2s; }
+.rh-balloon.away { transform: translateY(-420px) rotate(12deg); opacity: 0; pointer-events: none; }
+.rh-qpic { font-size: 54px; background: #fff; border-radius: 50%; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+.rh-kids { display: flex; align-items: flex-end; gap: 16px; }
+.rh-flag { font-size: 40px; }
+.rh-kid { display: flex; flex-direction: column; align-items: center; }
+.rh-hat { font-size: 34px; margin-bottom: -10px; position: relative; z-index: 1; }
+.rh-kidface { font-size: 62px; }
+.rh-story { display: flex; gap: 12px; }
+.rh-scell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rh-scell small { font-weight: 900; font-size: 20px; color: #b06a00; }
+@media (max-height: 500px), (max-width: 500px) {
+  .rh-grid { gap: 6px; } .rh-task { padding: 4px; font-size: 13px; }
+  .rh-q { font-size: 17px; }
+  .rh-num, .rh-gap { min-width: 44px; height: 44px; font-size: 26px; border-radius: 12px; }
+  .rh-num.big, .rh-gap.big, .rh-gap.pic { min-width: 60px; height: 54px; font-size: 34px; }
+  .rh-card { min-width: 50px; height: 50px; font-size: 28px; border-radius: 14px; } .rh-cards { gap: 8px; }
+  .rh-roof { border-left-width: 110px; border-right-width: 110px; border-bottom-width: 36px; } .rh-flats { width: 220px; padding: 6px 10px; }
+  .rh-hand { width: 76px; height: 92px; } .rh-die { width: 74px; height: 74px; }
+  .rh-ten { grid-template-columns: repeat(5, 32px); grid-template-rows: repeat(2, 32px); } .rh-dot { width: 22px; height: 22px; }
+  .rh-heap { font-size: 26px; padding: 4px 8px; } .rh-sky { min-height: 70px; } .rh-balloon { font-size: 44px; }
+  .rh-qpic { width: 52px; height: 52px; font-size: 34px; } .rh-kidface { font-size: 40px; } .rh-hat { font-size: 22px; }
+}
+
+/* ---------- Ziffern schreiben (groß und unterschiedlich) ---------- */
+.zh-pick { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 620px; }
+.zh-digit { width: 84px; height: 96px; font-size: 60px; font-weight: 900; border: 0; border-radius: 18px; background: #fff; color: #444; box-shadow: 0 5px 0 rgba(0,0,0,.12); }
+.zh-digit.full { background: #e4f8e0; color: #2a7d2a; }
+.zh-steps { display: flex; gap: 10px; }
+.zh-steps span { width: 34px; height: 34px; border-radius: 50%; background: #eee; color: #999; display: flex; align-items: center; justify-content: center; font-weight: 900; }
+.zh-steps span.on { background: var(--pink); color: #fff; } .zh-steps span.ok { background: #45b860; color: #fff; }
+.zh-huge { width: min(52vh, 80vw); height: min(52vh, 80vw); background: #fff; border-radius: 20px; touch-action: none; }
+.zh-sizes { display: flex; align-items: flex-end; gap: 18px; }
+.zh-size, .zh-box { background: #fff; border-radius: 14px; touch-action: none; opacity: .55; transition: opacity .3s; }
+.zh-size.on, .zh-box.on { opacity: 1; box-shadow: 0 0 0 3px var(--pink); }
+.zh-size.l { width: 36vh; height: 36vh; } .zh-size.m { width: 24vh; height: 24vh; } .zh-size.s { width: 15vh; height: 15vh; }
+.zh-boxes { display: flex; align-items: flex-end; gap: 0; border: 2px solid #9cc0e6; background-image: linear-gradient(#cfe0f5 1px, transparent 1px), linear-gradient(90deg, #cfe0f5 1px, transparent 1px); background-size: 16px 16px; padding: 8px; border-radius: 8px; flex-wrap: wrap; justify-content: center; }
+.zh-box { border-radius: 4px; margin: 4px; border: 2px solid #9cc0e6; }
+.zh-box.b0 { width: 170px; height: 170px; } .zh-box.b1 { width: 148px; height: 148px; } .zh-box.b2 { width: 128px; height: 128px; }
+.zh-box.b3 { width: 108px; height: 108px; } .zh-box.b4 { width: 90px; height: 90px; } .zh-box.b5 { width: 74px; height: 74px; }
+@media (max-height: 500px), (max-width: 500px) {
+  .zh-digit { width: 56px; height: 62px; font-size: 40px; } .zh-pick { gap: 6px; max-width: 720px; }
+  .zh-huge { width: 62vh; height: 62vh; } .zh-steps span { width: 24px; height: 24px; font-size: 13px; }
+  .zh-size.l { width: 52vh; height: 52vh; } .zh-size.m { width: 36vh; height: 36vh; } .zh-size.s { width: 24vh; height: 24vh; }
+  .zh-box.b0 { width: 96px; height: 96px; } .zh-box.b1 { width: 84px; height: 84px; } .zh-box.b2 { width: 72px; height: 72px; }
+  .zh-box.b3 { width: 62px; height: 62px; } .zh-box.b4 { width: 52px; height: 52px; } .zh-box.b5 { width: 44px; height: 44px; }
+}
