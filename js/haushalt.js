@@ -97,7 +97,7 @@ export function openPiggy(app, onChange) {
   const put = (where, el) => {
     if (wallet(p) <= 0) { sfx.boing(); say(t(H.got ? 'hh.empty' : 'hh.first')); return; }
     spend(app, 1);
-    if (where === 'save') { p.piggy = (p.piggy || 0) + 1; H.saved++; sayQueue(t('num.' + p.piggy)); }
+    if (where === 'save') { p.piggy = (p.piggy || 0) + 1; H.saved++; sayQueue(String(p.piggy)); }
     else { p.donated = (p.donated || 0) + 1; H.gave++; sayQueue(t('hh.thanks')); }
     sfx.coin(1); el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
     const wasDone = H.done;
