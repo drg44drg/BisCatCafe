@@ -14,6 +14,7 @@ import { openReading } from './leseecke.js';
 import { festNow, xmasTree, adventBoard, openAdvent } from './feste.js';
 import { buildDeco, openDecor } from './einrichten.js';
 import { Nursery } from './katzenkinder.js';
+import { openCook, RECIPES } from './kochen.js';
 
 const ROOM = { x0: -10, x1: 10, z0: -7, z1: 7 };
 const KITCHEN_SPOT = new THREE.Vector3(-6, 0, -4.4);
@@ -399,6 +400,9 @@ export class Cafe {
     this.labels.push(app.labels.add(app.ui.signLabel('📖', 'cafe.read', () => this.goRead()), rAnchor));
     const kAnchor2 = new THREE.Object3D(); kAnchor2.position.set(-6.6, 1.7, 6.0); this.scene.add(kAnchor2);
     this.labels.push(app.labels.add(app.ui.signLabel('🍼', 'kit.title', () => this.goKitten(this.nursery.nextIndex())), kAnchor2));
+    const ckAnchor = new THREE.Object3D(); ckAnchor.position.set(-2.4, 2.4, -5.0); this.scene.add(ckAnchor);
+    this.labels.push(app.labels.add(app.ui.signLabel('🍲', 'cook.title', () => this.goCook()), ckAnchor));
+    this.refreshSpecial();
     const deAnchor = new THREE.Object3D(); deAnchor.position.set(2.6, 2.0, 6.0); this.scene.add(deAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('🛋️', 'deco.title', () => this.goDecor()), deAnchor));
     if (this.festKind === 'xmas') { const aAnchor = new THREE.Object3D(); aAnchor.position.set(2.8, 3.4, ROOM.z0 + 0.3); this.scene.add(aAnchor); this.labels.push(app.labels.add(app.ui.signLabel('🎄', 'fest.advent', () => this.goAdvent()), aAnchor)); }
@@ -564,6 +568,23 @@ export class Cafe {
   goExit() {
     sfx.tap();
     this.walk(DOOR_SPOT.x, DOOR_SPOT.z, () => { this.doorOpen = true; sfx.bell(); setTimeout(() => this.app.go('street', 'cafe'), 450); });
+  }
+
+  // Kochen mit der Ernte: das Tagesgericht steht danach auf der Theke
+  goCook() {
+    sfx.tap();
+    this.walk(KITCHEN_SPOT.x + 1.4, KITCHEN_SPOT.z, () => {
+      this.party.leader.faceTowards(KITCHEN_SPOT.x + 1.4, -8);
+      openCook(this.app, () => { planDone(this.app, 'cook'); this.refreshSpecial(); });
+    });
+  }
+
+  refreshSpecial() {
+    if (this.specialSp) { this.scene.remove(this.specialSp); this.specialSp = null; }
+    const sp = this.app.profile?.special;
+    if (!sp || !(sp.n > 0)) return;
+    const r = RECIPES.find(x => x.id === sp.id); if (!r) return;
+    this.specialSp = iconSprite(r.icon, 0.8); this.specialSp.position.set(-4.4, 1.7, -5.0); this.scene.add(this.specialSp);
   }
 
   goKitchen() {
@@ -753,6 +774,14 @@ export class Cafe {
     this.app.ui.openPay(g.order, this.app.profile.level, (coins) => {
       this.app.profile.coins += coins;
       this.app.profile.served += 1;
+      // Tagesgericht: der Gast bekommt eine Portion dazu und gibt eine Münze extra
+      const sp = this.app.profile.special;
+      if (sp?.n > 0) {
+        sp.n--; this.app.profile.coins += 1; this.app.ui.flyCoins?.(1);
+        const r = RECIPES.find(x => x.id === sp.id);
+        if (r) this.app.ui.bubble(g.person.group, r.icon, 'cook.yum', 2.4);
+        this.refreshSpecial();
+      }
       planDone(this.app, 'serve');
       this.app.saveProfile();
       this.app.ui.setCoins(this.app.profile.coins);

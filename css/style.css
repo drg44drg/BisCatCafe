@@ -906,3 +906,25 @@ body:has(.pg-bar) .help-btn { display: none; }
 .diary-stars { margin-top: 10px; font-size: 22px; letter-spacing: 2px; }
 .diary-nav { display: flex; justify-content: space-between; margin-top: 8px; }
 .diary-btn { font-size: 26px; width: 56px; height: 48px; border-radius: 14px; border: 3px solid #fff; background: #ffe7c2; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+/* Kochen im Café */
+.cook-panel { padding: 16px 20px; background: #fff6e6; border: 6px solid #ff8f3c; width: min(640px, 92vw); box-sizing: border-box; text-align: center; }
+.cook-title { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
+.cook-now { font-size: 20px; font-weight: 800; background: #fff0c4; border-radius: 12px; padding: 6px 10px; margin-bottom: 8px; }
+.cook-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.cook-card { border: 3px solid #ff8f3c; border-radius: 14px; background: #fff; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cook-card.missing { opacity: 0.55; border-style: dashed; }
+.cook-card.hop { animation: hop 0.4s; }
+.cook-dish { font-size: 46px; }
+.cook-ing { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font-size: 20px; }
+.cook-i { padding: 1px 4px; border-radius: 8px; background: #f1ece2; }
+.cook-i.got { background: #d8f3cf; }
+.cook-i small { font-size: 13px; margin-left: 2px; }
+.cook-hint { margin-top: 10px; font-size: 18px; }
+.cook-task { font-size: 20px; margin: 6px 0; }
+.cook-pot { font-size: 110px; line-height: 1.1; transition: transform 0.2s; }
+.cook-pot.hop { animation: hop 0.4s; }
+.cook-pot.done { animation: hop 1s 2; }
+.cook-row { display: flex; justify-content: center; gap: 10px; margin: 8px 0; }
+.cook-item { font-size: 44px; width: 74px; height: 74px; border-radius: 16px; border: 3px solid #ffc93c; background: #fff; }
+.cook-item.in { opacity: 0.2; transform: scale(0.6); transition: all 0.3s; }
+.cook-stir { margin: 8px auto; }
