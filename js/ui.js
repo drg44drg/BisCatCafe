@@ -4,6 +4,7 @@ import { raw, rawFill, t, wordEl, syllableHTML, plain, coinsText, LANGS, getLang
 import { sfx, say, sayQueue, sayLines, stopSpeech, chat, chatQ, chatty, setChatty } from './audio.js';
 import { planButton } from './tagesplan.js';
 import { openParents } from './stadtplan.js';
+import { openDiary } from './tagebuch.js';
 import { MENU, PRICE, FIGURES, PALETTE, DEFAULT_COLORS, CAT_NAMES, CAT_INFO, APP_VERSION, DOG_NAMES, petPool } from './data.js';
 import { iconHTML, pick, answerChoices } from './toy.js';
 import { NEED_ICON, NEEDS } from './cats.js';
@@ -601,11 +602,13 @@ export class UI {
     const coins = h('div', 'set-coins', `<span class="coin-ico">★</span> ${p.coins}`);
     const alb = h('button', 'seg-btn', '<span class="seg-icon">📒</span>'); alb.appendChild(wordEl('menu.album', { cls: 'small' }));
     onTap(alb, () => { sfx.tap(); this.closeModal(); this.album(); });
+    const dia = h('button', 'seg-btn', '<span class="seg-icon">📔</span>'); dia.appendChild(wordEl('diary.title', { cls: 'small' }));
+    onTap(dia, () => { sfx.tap(); this.closeModal(); openDiary(app); });
     const intro = h('button', 'seg-btn', '<span class="seg-icon">🐱</span>'); intro.appendChild(wordEl('menu.intro', { cls: 'small' }));
     onTap(intro, () => { sfx.tap(); app.openIntro(); });
     const par = h('button', 'seg-btn', '<span class="seg-icon">👪</span>'); par.appendChild(wordEl('par.title', { cls: 'small' }));
     onTap(par, () => { sfx.tap(); openParents(app); });
-    top.append(coins, alb, intro, par);
+    top.append(coins, alb, dia, intro, par);
     box.appendChild(top);
     const lvlTitle = h('div', 'set-title'); lvlTitle.appendChild(wordEl('menu.level')); box.appendChild(lvlTitle);
     const row = h('div', 'seg');

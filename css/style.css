@@ -881,3 +881,28 @@ body:has(.pg-bar) .help-btn { display: none; }
 .deco-btn.on { border-color: #45b860; box-shadow: 0 0 0 4px #45b860; }
 .deco-btn.hop { animation: hop .5s; }
 .deco-price { font-weight: 900; color: #8a6a2a; margin-left: 4px; }
+
+/* ---------- Katzenkinder ---------- */
+.kit-panel { padding: 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.kit-title { font-size: 28px; font-weight: 900; }
+.kit-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.kit-name { font-size: 24px; font-weight: 800; padding: 12px 18px; border-radius: 16px; border: 3px solid #fff; background: #ffe7c2; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.kit-act { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 14px; border-radius: 16px; border: 3px solid #fff; background: #fff6e6; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.kit-act span { font-size: 40px; }
+.kit-act.done { background: #d8f3d0; opacity: 0.7; }
+.kit-grow { display: flex; gap: 4px; }
+.kit-dot { width: 24px; height: 24px; border-radius: 50%; background: #eee4d8; color: #e85a8a; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.kit-dot.on { background: #ffd6e6; }
+
+/* ---------- Tagebuch ---------- */
+.diary-panel { padding: 18px 22px; width: min(560px, 92vw); background: #fffaf0; border: 6px solid #c98b4a; }
+.diary-title { font-size: 26px; font-weight: 900; text-align: center; }
+.diary-page { min-height: 220px; padding: 10px 6px; background: repeating-linear-gradient(#fffaf0 0 34px, #e9dcc6 34px 35px); border-radius: 10px; }
+.diary-date { font-size: 22px; font-weight: 900; color: #8a5a3a; margin-bottom: 6px; }
+.diary-lead { margin-bottom: 6px; }
+.diary-places { display: flex; flex-wrap: wrap; gap: 8px; }
+.diary-place { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 12px; padding: 4px 10px; box-shadow: 0 2px 0 rgba(0,0,0,.1); }
+.diary-ico { font-size: 26px; }
+.diary-stars { margin-top: 10px; font-size: 22px; letter-spacing: 2px; }
+.diary-nav { display: flex; justify-content: space-between; margin-top: 8px; }
+.diary-btn { font-size: 26px; width: 56px; height: 48px; border-radius: 14px; border: 3px solid #fff; background: #ffe7c2; box-shadow: 0 3px 0 rgba(0,0,0,.15); }

@@ -4,6 +4,7 @@ import { t, raw, wordEl } from './i18n.js';
 import { sfx, say, sayQueue, stopSpeech, chat } from './audio.js';
 import { ensurePlan } from './tagesplan.js';
 import { lotDone, lotOpen } from './bauplatz.js';
+import { logPlace } from './tagebuch.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -40,6 +41,7 @@ const TASK_PLACES = {
 export function markVisited(app, id) {
   const p = app.profile;
   if (!p) return;
+  logPlace(app, id);
   p.visited = p.visited || {};
   if (!p.visited[id]) { p.visited[id] = true; app.saveProfile(); }
 }
