@@ -398,7 +398,7 @@ export class Cafe {
     const rAnchor = new THREE.Object3D(); rAnchor.position.set(9.4, 3.2, READ.z - 0.2); this.scene.add(rAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('📖', 'cafe.read', () => this.goRead()), rAnchor));
     const kAnchor2 = new THREE.Object3D(); kAnchor2.position.set(-6.6, 1.7, 6.0); this.scene.add(kAnchor2);
-    this.labels.push(app.labels.add(app.ui.signLabel('🍼', 'kit.title', () => this.goKitten(0)), kAnchor2));
+    this.labels.push(app.labels.add(app.ui.signLabel('🍼', 'kit.title', () => this.goKitten(this.nursery.nextIndex())), kAnchor2));
     const deAnchor = new THREE.Object3D(); deAnchor.position.set(2.6, 2.0, 6.0); this.scene.add(deAnchor);
     this.labels.push(app.labels.add(app.ui.signLabel('🛋️', 'deco.title', () => this.goDecor()), deAnchor));
     if (this.festKind === 'xmas') { const aAnchor = new THREE.Object3D(); aAnchor.position.set(2.8, 3.4, ROOM.z0 + 0.3); this.scene.add(aAnchor); this.labels.push(app.labels.add(app.ui.signLabel('🎄', 'fest.advent', () => this.goAdvent()), aAnchor)); }
@@ -503,13 +503,14 @@ export class Cafe {
     if (this.busy) return;
     const o = hit.object;
     const ud = o ? collectUserData(o) : {};
+    // Kätzchen zuerst: sie sind auch Cat-Modelle, haben aber ihr eigenes Pflege-Fenster
+    if (ud.kitten !== undefined) return this.goKitten(ud.kitten === -1 ? this.nursery.nextIndex() : ud.kitten);
     if (ud.cat) return this.tapCat(ud.cat);
     const gp = ud.person && this.guests.find(g => g.person === ud.person);
     if (gp) return this.tapGuest(gp);
     const gt = ud.table !== undefined && this.guests.find(g => g.table === this.tables[ud.table]);
     if (gt) return this.tapGuest(gt);
     if (ud.advent) return this.goAdvent();
-    if (ud.kitten !== undefined) return this.goKitten(ud.kitten);
     if (ud.kitchen) return this.goKitchen();
     if (ud.reading) return this.goRead();
     if (ud.exit) return this.goExit();

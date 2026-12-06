@@ -32,7 +32,7 @@ export class Nursery {
     g.add(at(cyl(1.0, 0.85, 0.35, '#c98b4a', 22), 0, 0.17, 0));
     g.add(at(cyl(0.85, 0.85, 0.1, '#ffe7c2', 22), 0, 0.33, 0));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.12, 8, 22), new THREE.MeshStandardMaterial({ color: '#c98b4a' })); rim.rotation.x = Math.PI / 2; at(rim, 0, 0.36, 0); g.add(rim);
-    g.traverse(o => { if (o.isMesh) o.userData.kitten = 0; });
+    g.traverse(o => { if (o.isMesh) o.userData.kitten = -1; });   // Körbchen: das nächste Kätzchen, das noch etwas braucht
     this.kits = ks.map((k, i) => {
       // Fell wie eine der Café-Katzen (bunt gemischt), aber nie Biscat oder Eva
       const c = new Cat(k.name || '?', coatFor(CAT_NAMES[2 + Math.floor(k.seed * (CAT_NAMES.length - 2))]), null);
@@ -45,6 +45,14 @@ export class Nursery {
       return c;
     });
     if (!this.blocked) { cafe.grid.blockCircle(SPOT.x, SPOT.z, 1.1); this.blocked = true; }
+  }
+
+  // welches Kätzchen ist dran? zuerst eins ohne Namen, dann eins, das heute noch Pflege mag
+  nextIndex() {
+    const ks = ensureKittens(this.cafe.app.profile);
+    let i = ks.findIndex(k => !k.name);
+    if (i < 0) i = ks.findIndex(k => k.day !== today() || k.done.length < 3);
+    return i < 0 ? 0 : i;
   }
 
   size(c, k) { c.group.scale.setScalar(0.55 + Math.min(k.care, GROWN) * 0.035); }
