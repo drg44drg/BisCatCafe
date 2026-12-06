@@ -49,13 +49,10 @@ keine Rolle, es wird nur gesprochen. Vor einem Verkauf die Liste noch einmal
 gegenprüfen lassen. Neue Texte nur aufnehmen, wenn die Lizenzlage so klar ist.
 
 ## Vorlesestimmen (Ordner `audio/`)
-Erzeugt mit [Piper](https://github.com/rhasspy/piper) (MIT) über `tools/stimme/erzeugen_frei.py`.
-- Deutsch: Piper-Stimme „dii“ (de_DE, high) von OpenVoiceOS, trainiert auf einem synthetischen Datensatz
-  (Jarbas/tts-train-synthetic-dii_de-DE). Herkunft der Trainingsdaten und Lizenz ungeklärt: vor einem Verkauf klären
-  oder durch „ramona“/„eva_k“ (M-AILABS, unbedenklich) ersetzen.
-- Englisch: Piper-Stimme „cori“ (en_GB, high), trainiert auf gemeinfreien LibriVox-Aufnahmen, von Grund auf trainiert.
-- Polnisch: Piper-Stimme „gosia“ (pl_PL, medium), Datensatz CC0, aber aus der US-Stimme „lessac“ weitertrainiert
-  (deren Datensatz erlaubt nur Forschung). Vor einem Verkauf ersetzen oder klären.
+Erzeugt mit Google Cloud Text-to-Speech, Stimme Chirp 3 HD „Achernar“ (de-DE, en-GB, pl-PL),
+über `tools/stimme/erzeugen.mjs` mit dem Google-Cloud-Konto der Familie. Nach Googles
+Bedingungen dürfen die erzeugten Aufnahmen frei genutzt werden, nur nicht zum Trainieren
+anderer Sprach-KIs. Vor einem Verkauf die aktuellen Google-Cloud-Bedingungen noch einmal prüfen.
 
 ## Melodien im Musikraum (js/musik.js)
 
