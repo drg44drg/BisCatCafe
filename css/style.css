@@ -1126,3 +1126,59 @@ body:has(.pg-bar) .help-btn { display: none; }
 .sh-badge { padding: 18px 22px; background: #f2fbff; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .sh-badge-img { width: min(56vw, 240px); height: auto; }
 .sh-badge-name { font-size: 26px; font-weight: 800; color: #2f6fb8; }
+
+/* ---------- Leseheft (Schule, nur Deutsch) ---------- */
+.panel.lh { width: min(820px, 94vw); min-height: min(520px, 86vh); }
+.lh .sc-head { width: 100%; justify-content: center; position: relative; }
+.lh-back { position: absolute; left: 0; }
+.lh-big { font-size: 40px; font-weight: 900; }
+.lh-body { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; flex: 1; justify-content: center; }
+.lh-pick { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.lh-pick .big-btn { font-size: 26px; padding: 18px 26px; }
+.lh-house { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; background: #fff7dc; border-radius: 22px; padding: 8px 14px; }
+.lh-roof { font-size: 22px; font-weight: 900; color: #b06a00; min-width: 52px; }
+.lh-sheet { display: flex; flex-direction: column; align-items: center; background: #fff; border: 0; border-radius: 16px; padding: 6px 12px; box-shadow: 0 4px 0 rgba(0,0,0,.12); min-width: 70px; }
+.lh-sheet.full { background: #e4f8e0; }
+.lh-letter { font-size: 30px; font-weight: 900; color: #333; }
+.lh-dots { font-size: 12px; color: #f0a800; letter-spacing: 2px; }
+.lh-sheet.full .lh-dots { color: #2a9d3a; font-size: 18px; font-weight: 900; }
+.lh-parts { display: grid; grid-template-columns: repeat(2, minmax(160px, 260px)); gap: 16px; }
+.lh-part { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; background: #fff; border: 0; border-radius: 22px; padding: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.12); font-size: 24px; }
+.lh-part.full { background: #e4f8e0; }
+.lh-picon { font-size: 54px; }
+.lh-check { position: absolute; right: 12px; top: 8px; color: #2a9d3a; font-size: 30px; font-weight: 900; }
+.lh-table { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding-top: 18px; }
+.lh-cell { font-size: 38px; font-weight: 800; background: #fff; border: 3px solid #e8e0cc; border-radius: 16px; padding: 8px 16px; min-width: 96px; color: #444; }
+.lh-cell.on { border-color: var(--pink); background: #fff0f6; }
+.lh-cell.seen { background: #e4f8e0; border-color: #9ad59a; }
+.lh-plane { position: absolute; font-size: 34px; transform: translate(-50%, -60%); transition: left .5s ease, top .5s ease; pointer-events: none; left: -40px; top: 0; }
+.lh-words { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; font-size: 34px; background: #fff7dc; border-radius: 18px; padding: 6px 16px; }
+.lh-sents { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 820px; }
+.lh-sent { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 6px 12px; }
+.lh-hear { flex: none; width: 44px; height: 44px; padding: 0; justify-content: center; }
+.lh-stext { font-size: 32px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; line-height: 1.25; }
+.lh-stext .word { font-weight: 600; }
+.lh-stext .word .syl + .syl { margin-left: .14em; }
+.lh-stext .lh-merk { font-weight: 900; text-decoration: underline 3px #ffcf4a; }
+.lh-pic { font-size: 1.15em; }
+.lh-monster { font-size: 80px; line-height: 1; }
+.lh-monster.hop { animation: hop .4s; }
+.lh-monrows { display: flex; flex-direction: column; gap: 10px; }
+.lh-monrow { font-size: 38px; font-weight: 800; background: #f1e9ff; border: 0; border-radius: 18px; padding: 6px 22px; }
+.lh-monrow.seen { background: #e4f8e0; }
+.lh-monword .syl + .syl { margin-left: .22em; }
+.lh-flash { transition: opacity .25s; }
+.lh-flash.hidden { opacity: 0; }
+.lh-choice { font-size: 30px; min-width: 150px; }
+.lh-quiet { font-weight: 800; }
+@media (max-height: 500px), (max-width: 500px) {
+  .lh-body { gap: 6px; }
+  .lh-house { padding: 3px 8px; gap: 6px; } .lh-roof { font-size: 15px; min-width: 34px; }
+  .lh-sheet { padding: 2px 8px; min-width: 50px; } .lh-letter { font-size: 20px; }
+  .lh-parts { gap: 8px; grid-template-columns: repeat(4, minmax(110px, 180px)); } .lh-part { padding: 8px; font-size: 16px; } .lh-picon { font-size: 34px; }
+  .lh-table { gap: 6px; padding-top: 12px; } .lh-cell { font-size: 24px; padding: 3px 10px; min-width: 64px; }
+  .lh-words { font-size: 22px; padding: 2px 10px; }
+  .lh-sents { gap: 4px; } .lh-sent { padding: 2px 8px; } .lh-stext { font-size: 21px; gap: 2px 14px; } .lh-hear { width: 34px; height: 34px; }
+  .lh-monster { font-size: 46px; } .lh-monrow { font-size: 26px; padding: 3px 16px; } .lh-monrows { gap: 5px; }
+  .lh-choice { font-size: 22px; min-width: 110px; } .lh-big { font-size: 26px; }
+}
