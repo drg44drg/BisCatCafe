@@ -223,7 +223,7 @@ export class Volksfest extends SportHall {
     // Preise: Kuscheltiere oben
     for (let i = 0; i < 5; i++) { const pz = sphere(0.22, pick(['#c98b4a', '#ffffff', '#ff9ad8', '#9ad0ff']), 10, 8); at(pz, -1.2 + i * 0.6, 2.2, -0.95); db.add(pz); db.add(at(sphere(0.12, pz.material.color.getStyle(), 8, 6), -1.2 + i * 0.6, 2.5, -0.95)); }
     this.rod = new THREE.Group(); at(this.rod, DUCKS.x + 1.5, 1.2, DUCKS.z + 1.1); s.add(this.rod);
-    this.rod.add(at(cyl(0.025, 0.03, 1.8, '#c99a62', 5), 0, 0, 0)).rotation.z = 0.9;
+    { const m_ = at(cyl(0.025, 0.03, 1.8, '#c99a62', 5), 0, 0, 0); m_.rotation.z = 0.9; this.rod.add(m_); }
     this.duckToys = [];
     mark(db, 'ducks'); mark(this.rod, 'ducks');
     this.grid.blockRect(DUCKS.x - 1.9, DUCKS.z - 1.2, DUCKS.x + 1.9, DUCKS.z + 1.2, 0.1);

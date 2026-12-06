@@ -155,7 +155,7 @@ export class Schwimmhalle extends SportHall {
     // ----- 3) Wasserball: schwimmendes Tor hinten, Bälle vorne -----
     const goal = new THREE.Group(); at(goal, BALLS.x, WATER_Y, BALLS.goalZ); s.add(goal);
     for (const x of [-1.1, 1.1]) goal.add(at(cyl(0.07, 0.07, 1.3, '#ffffff', 8), x, 0.65, 0));
-    goal.add(at(cyl(0.07, 0.07, 2.3, '#ffffff', 8), 0, 1.3, 0)).rotation.z = Math.PI / 2;
+    { const m_ = at(cyl(0.07, 0.07, 2.3, '#ffffff', 8), 0, 1.3, 0); m_.rotation.z = Math.PI / 2; goal.add(m_); }
     const net = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.25), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.25, side: THREE.DoubleSide })); at(net, 0, 0.65, -0.3); goal.add(net);
     goal.add(at(rbox(2.4, 0.18, 0.4, '#e8463c', 0.06), 0, 0.05, 0));
     this.goal3d = goal;

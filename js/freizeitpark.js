@@ -81,7 +81,7 @@ function bumperCar(col) {
   g.add(at(rbox(0.5, 0.35, 0.8, col, 0.12), -0.4, 0.75, 0));                  // Lehne
   g.add(at(cyl(0.03, 0.03, 2.2, '#8a8f98', 5), -0.55, 1.6, 0));               // Stange zur Decke
   g.add(at(sphere(0.08, '#ffd23f', 6, 5), -0.55, 2.75, 0));
-  g.add(at(cyl(0.16, 0.16, 0.04, '#2b2b33', 10), 0.35, 0.8, 0)).rotation.z = 0.5;   // Lenkrad
+  { const m_ = at(cyl(0.16, 0.16, 0.04, '#2b2b33', 10), 0.35, 0.8, 0); m_.rotation.z = 0.5; g.add(m_); }   // Lenkrad
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
@@ -207,7 +207,7 @@ export class Freizeitpark extends SportHall {
       const rim = new THREE.Mesh(new THREE.TorusGeometry(FERRIS.r, 0.1, 6, 40), new THREE.MeshStandardMaterial({ color: '#ffffff' })); at(rim, 0, 0, z); this.wheel.add(rim);
       for (let i = 0; i < 8; i++) { const sp = rbox(0.08, FERRIS.r * 2, 0.08, '#ffffff', 0.02); sp.rotation.z = i * Math.PI / 8; at(sp, 0, 0, z); this.wheel.add(sp); }
     }
-    this.wheel.add(at(cyl(0.3, 0.3, 1.6, '#ffd23f', 12), 0, 0, 0)).rotation.x = Math.PI / 2;
+    { const m_ = at(cyl(0.3, 0.3, 1.6, '#ffd23f', 12), 0, 0, 0); m_.rotation.x = Math.PI / 2; this.wheel.add(m_); }
     this.gondolas = [];
     for (let i = 0; i < 8; i++) {
       const a = -Math.PI / 2 + i / 8 * Math.PI * 2;
@@ -217,7 +217,7 @@ export class Freizeitpark extends SportHall {
       gd.add(at(rbox(1.5, 0.7, 1.1, col, 0.16), 0, -1.05, 0));
       gd.add(at(rbox(1.5, 0.08, 1.1, col, 0.03), 0, -0.05, 0));
       for (const x of [-0.7, 0.7]) gd.add(at(cyl(0.03, 0.03, 0.9, '#8a8f98', 5), x, -0.5, 0));
-      gd.add(at(cyl(0.05, 0.05, 1.2, '#8a8f98', 5), 0, 0, 0)).rotation.x = Math.PI / 2;
+      { const m_ = at(cyl(0.05, 0.05, 1.2, '#8a8f98', 5), 0, 0, 0); m_.rotation.x = Math.PI / 2; gd.add(m_); }
       gd.traverse(o => { if (o.isMesh) o.castShadow = true; });
       this.gondolas.push(gd);
     }
