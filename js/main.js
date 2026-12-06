@@ -19,6 +19,7 @@ import { Eisdiele } from './eisdiele.js';
 import { Park } from './park.js';
 import { Fahrt } from './fahrt.js';
 import { Bauernhof } from './bauernhof.js';
+import { See } from './see.js';
 import { Hundeschule } from './hundeschule.js';
 import { Katzenarzt } from './katzenarzt.js';
 import { Baeckerei } from './baeckerei.js';
@@ -272,6 +273,7 @@ function startGame(p) {
   if (!app.scenes.park) app.scenes.park = new Park(app);
   if (!app.scenes.ride) app.scenes.ride = new Fahrt(app);
   if (!app.scenes.farm) app.scenes.farm = new Bauernhof(app);
+  if (!app.scenes.lake) app.scenes.lake = new See(app);
   if (!app.scenes.dogschool) app.scenes.dogschool = new Hundeschule(app);
   if (!app.scenes.vet) app.scenes.vet = new Katzenarzt(app);
   if (!app.scenes.bakery) app.scenes.bakery = new Baeckerei(app);
@@ -387,7 +389,7 @@ document.getElementById('btn-swap').addEventListener('click', (e) => { e.stopPro
 document.getElementById('btn-plan').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); openPlan(app); });
 document.getElementById('btn-map').addEventListener('click', (e) => { e.stopPropagation(); sfx.tap(); if (app.profile && !fading && !app.ui.isOpen()) openMap(app); });
 // Stadtplan: sofort am Ort sein, ohne hinzulaufen
-// Bus (und Zug) über Land: to = 'farm' | 'street', via = 'bus' | 'train'
+// Bus (und Zug) über Land: to = 'farm' | 'lake' | 'street', via = 'bus' | 'train' | 'trainonly' (Bauernhof <-> See)
 app.startRide = (to, via = 'bus') => { app.ride = { to, via }; app.go('ride', app.currentName); };
 app.jump = (id) => { if (!app.scenes[id] || fading) return; app.go(id, id === 'street' ? (app.currentName === 'street' ? null : app.currentName) : 'street'); };
 app.openIntro = () => openIntro(app);

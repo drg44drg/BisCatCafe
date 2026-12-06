@@ -111,6 +111,13 @@ export class Fahrt {
     s.add(at(rbox(9, 0.4, 2.6, '#9aa0a6', 0.05), RX, 0.3, -3.0));
     for (const z of [3.8, 0.2, -1.6, -4.4]) s.add(at(rbox(9, 0.5, 0.1, '#8a5a3a', 0.02), RX, 0.75, z));
     for (let i = 0; i < 3; i++) { const duck = sphere(0.25, '#ffffff', 8, 6); at(duck, RX + rand(-2, 2), 0.15, -12 - i * 3); s.add(duck); }
+    // ein See am Ende der Strecke, mit Segelbooten
+    s.add(at(rbox(70, 0.05, 30, '#6fbfe8', 0.02), LEN - 5, 0.04, -26));
+    s.add(at(rbox(70, 0.06, 2.0, '#f1dca8', 0.02), LEN - 5, 0.05, -10.6));
+    for (const [bx, bz, c] of [[LEN - 20, -20, '#ffffff'], [LEN, -28, '#ffd23f'], [LEN + 14, -18, '#ff8fc8']]) {
+      s.add(at(rbox(1.8, 0.4, 0.7, '#f4f1ea', 0.12), bx, 0.25, bz));
+      const sail = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.6, 3), new THREE.MeshStandardMaterial({ color: c })); at(sail, bx, 1.8, bz); s.add(sail);
+    }
     // Storchennest auf einem Mast
     const SX = 160;
     s.add(at(cyl(0.15, 0.15, 6, '#8a8f98', 8), SX, 3, -7));
@@ -141,25 +148,29 @@ export class Fahrt {
     at(hs, 0, 2.7, 4.25); s.add(hs);
   }
 
-  // app.ride = { via: 'bus' | 'train', to: 'farm' | 'street' }
+  // app.ride = { via: 'bus' | 'train' | 'trainonly', to: 'farm' | 'lake' | 'street' }
+  // 'trainonly': Zug direkt zwischen Bauernhof und See, ohne Umsteigen
   // Hinfahrt (zum Hof) fährt nach rechts, Rückfahrt (in die Stadt) nach links.
   // Mit Umsteigen: am Bahnhof steigen alle aus, und man tippt selbst auf Zug bzw. Bus (er wartet immer).
   enter() {
     const r = this.app.ride || { via: 'bus', to: 'farm' };
     this.ride = r;
     this.t = 0; this.speed = 1;
-    this.dir = r.to === 'farm' ? 1 : -1;
+    this.dir = r.to === 'street' ? -1 : 1;
     this.party = this.app.party;
     this.party.group.visible = true;
     const toFarm = this.dir > 0;
     // Startfahrzeug und Positionen (Stadt-Ende bei x 0, Bahnhof bei stationX, Hof-Ende bei LEN)
-    this.first = r.via === 'train' && !toFarm ? this.train : this.bus;
+    const only = r.via === 'trainonly';
+    this.first = only || (r.via === 'train' && !toFarm) ? this.train : this.bus;
     this.second = r.via === 'train' ? (toFarm ? this.train : this.bus) : null;
-    this.bus.visible = r.via !== 'train' || true;
-    this.train.visible = r.via === 'train';
+    this.bus.visible = !only;
+    this.train.visible = r.via !== 'bus';
     this.bus.scale.x = this.dir; this.train.scale.x = this.dir;
     const S = this.stationX;
-    if (r.via === 'train') {
+    if (only) {
+      this.train.position.set(S + 20, 0, -3.0); this.bus.position.set(-40, 0, 2.0);
+    } else if (r.via === 'train') {
       if (toFarm) { this.bus.position.set(-6, 0, 2.0); this.train.position.set(S - 6, 0, -3.0); }
       else { this.train.position.set(LEN + 6, 0, -3.0); this.bus.position.set(S - 14, 0, 2.0); }
     } else {
@@ -176,11 +187,12 @@ export class Fahrt {
     onTap(this.ff, () => { sfx.tap(); this.speed = this.speed > 1 ? 1 : 3; this.ff.classList.toggle('on', this.speed > 1); });
     document.body.appendChild(this.ff);
     const tag = h('div', 'ride-tag');
-    tag.appendChild(wordEl(toFarm ? 'ride.tofarm' : 'ride.tocity', { cls: 'small' }));
-    tag.insertAdjacentText('afterbegin', toFarm ? '🚜 ' : '🏙️ ');
+    const tkey = r.to === 'lake' ? 'ride.tolake' : toFarm ? 'ride.tofarm' : 'ride.tocity';
+    tag.appendChild(wordEl(tkey, { cls: 'small' }));
+    tag.insertAdjacentText('afterbegin', r.to === 'lake' ? '⛵ ' : toFarm ? '🚜 ' : '🏙️ ');
     document.body.appendChild(tag); this.tag = tag;
     sfx.honk();
-    chat(t(toFarm ? 'ride.tofarm' : 'ride.tocity'));
+    chat(t(tkey));
     this.camX = this.first.position.x;
     this.startWeather();
   }

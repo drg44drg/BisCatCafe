@@ -17,18 +17,19 @@ export const stopAt = (x) => CITY_STOPS.find(s => s.x === x);
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
 
-// here: id der Haltestelle, an der man steht ('market' | 'center' | 'bakery' | 'farm')
+// here: id der Haltestelle, an der man steht ('market' | 'center' | 'bakery' | 'farm' | 'lake')
 // onPick(id): Ziel gewählt
 export function openLineMap(app, here, onPick) {
   const ui = app.ui;
   const box = h('div', 'panel line-panel');
   const title = h('div', 'set-title', '🗺️ '); title.appendChild(wordEl('stop.title')); box.appendChild(title);
   const map = h('div', 'line-map');
-  const all = [...CITY_STOPS, { id: 'station', icon: '🚉', key: 'stop.station' }, { id: 'farm', icon: '🚜', key: 'stop.farm' }];
+  const all = [...CITY_STOPS, { id: 'station', icon: '🚉', key: 'stop.station' }, { id: 'farm', icon: '🚜', key: 'stop.farm' }, { id: 'lake', icon: '⛵', key: 'stop.lake' }];
   all.forEach((s, i) => {
     if (i > 0) {
-      const seg = h('div', 'line-seg ' + (s.id === 'farm' ? 'train' : 'bus'));
-      seg.innerHTML = `<span>${s.id === 'farm' ? '🚂' : '🚌'}</span>`;
+      const tr = s.id === 'farm' || s.id === 'lake';
+      const seg = h('div', 'line-seg ' + (tr ? 'train' : 'bus'));
+      seg.innerHTML = `<span>${tr ? '🚂' : '🚌'}</span>`;
       map.appendChild(seg);
     }
     const isHere = s.id === here, isStation = s.id === 'station';

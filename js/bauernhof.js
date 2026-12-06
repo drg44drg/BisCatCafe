@@ -272,6 +272,7 @@ export class Bauernhof extends SportHall {
     if (this.game) this.endGame();
     sfx.tap();
     this.walk(this.doorSpot.x, this.doorSpot.z, () => openLineMap(this.app, 'farm', (to) => {
+      if (to === 'lake') { this.app.startRide('lake', 'trainonly'); return; }
       const dest = CITY_STOPS.find(st => st.id === to);
       if (!dest) return;
       this.app.busStopX = dest.x;
