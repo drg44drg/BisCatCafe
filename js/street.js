@@ -3,6 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { rbox, cyl, sphere, mat, at, signTexture, rand, pick, clamp, iconSprite } from './toy.js';
 import { tbox } from './texturen.js';
+import { houseStyle, windowDeco, flowerBox, houseExtras, shopDisplay, mergeStatic, sbox, stbox } from './fassade.js';
 import { buildPark, makeDigger, makePile } from './baustelle.js';
 import { LOTS, lotDone, lotOpen, lotCount, buildLotPreview, miniStall, STRIPES } from './bauplatz.js';
 import { familyPeople, makePerson, randomColors } from './familie.js';
@@ -125,6 +126,7 @@ export class Street {
     const g = new THREE.Group(); g.position.set(x, 0, -6.2);
     const W = 10, floors = opt.floors || 5, FH = 2.7, H = 3.8 + floors * FH;
     const trim = opt.trim || '#fffaf0';
+    const style = houseStyle(x);
     const wall = opt.brick ? tbox(W, H, 3, 'brick', color, 2.2, 0.12) : opt.stone ? tbox(W, H, 3, 'blocks', color, 3, 0.12) : tbox(W, H, 3, 'plaster', color, 4, 0.12); at(wall, 0, H / 2, -1.5); g.add(wall);
     // Sockel im Erdgeschoss
     const plinth = tbox(W, 3.8, 3.1, 'blocks', opt.base || trim, 3, 0.1); at(plinth, 0, 1.9, -1.5); g.add(plinth);
@@ -150,19 +152,22 @@ export class Street {
       const inErker = erkerX !== null && Math.abs(wx - erkerX) < 1 && f >= 1 && f <= 3;
       const z = inErker ? 0.98 : 0;
       const fr = rbox(1.4, 1.9, 0.3, '#ffffff', 0.1); at(fr, wx, y, z); g.add(fr);
-      const gl = tbox(1.1, 1.6, 0.2, 'glass', '#9fd3f0', 1.2, 0.06); at(gl, wx, y, z + 0.08); g.add(gl);
-      const bar = rbox(0.07, 1.6, 0.22, '#ffffff', 0.02); at(bar, wx, y, z + 0.1); g.add(bar);
-      const ped = rbox(1.7, 0.22, 0.4, trim, 0.06); at(ped, wx, y + 1.12, z + 0.1); g.add(ped);
+      const gl = stbox(1.1, 1.6, 0.2, 'glass', '#9fd3f0', 1.2); at(gl, wx, y, z + 0.08); g.add(gl);
+      const bar = sbox(0.07, 1.6, 0.22, '#ffffff'); at(bar, wx, y, z + 0.1); g.add(bar);
+      windowDeco(g, wx, y, z, style, trim);
+      const ped = sbox(1.7, 0.22, 0.4, trim); at(ped, wx, y + 1.12, z + 0.1); g.add(ped);
       if (opt.balcony && f === 1 && wx === opt.balcony) {
         const bal = rbox(2.2, 0.2, 1.1, trim, 0.06); at(bal, wx, y - 1.1, 0.5); g.add(bal);
         for (let k = -1; k <= 1; k += 0.25) { const rail = cyl(0.03, 0.03, 0.8, '#3e4a5e', 6); at(rail, wx + k, y - 0.6, 1.0); g.add(rail); }
         const hand = rbox(2.2, 0.06, 0.06, '#3e4a5e', 0.02); at(hand, wx, y - 0.2, 1.0); g.add(hand);
-        for (let i = -1; i <= 1; i++) { const f2 = sphere(0.18, pick(['#ff5d8f', '#ffd23f', '#e8463c'])); at(f2, wx + i * 0.6, y - 0.85, 0.75); g.add(f2); }
-      } else if (!inErker && !(shop && f === 0) && (f + wx + x) % 4 === 0) { // nicht vor dem Ladenschild
-        const box = rbox(1.4, 0.28, 0.4, '#a0603a', 0.06); at(box, wx, y - 1.05, 0.25); g.add(box);
-        for (let i = -1; i <= 1; i++) { const f2 = sphere(0.15, pick(['#ff5d8f', '#ffd23f', '#ff8f3c', '#e8463c'])); at(f2, wx + i * 0.42, y - 0.82, 0.3); g.add(f2); }
+        flowerBox(g, wx, y - 0.88, 0.75, style.r, 1.8);
+        g.add(at(cyl(0.2, 0.15, 0.35, '#c56a3c', 10), wx - 0.75, y - 0.82, 0.3));
+        g.add(at(sphere(0.32, '#4f9d3a', 10, 8), wx + 0.75 - 1.5, y - 0.42, 0.3));
+      } else if (!inErker && !(shop && f === 0) && style.r() < 0.3) { // nicht vor dem Ladenschild
+        flowerBox(g, wx, y - 0.8, 0.32, style.r);
       }
     }
+    houseExtras(g, { W, H, shop, x, trim });
     // Erdgeschoss
     if (shop) {
       const win = rbox(4.8, 2.4, 0.3, '#ffffff', 0.12); at(win, -1.9, 1.6, 0); g.add(win);
@@ -189,6 +194,7 @@ export class Street {
       const gl = tbox(4.2, 1.9, 0.2, 'glass', '#a9dcff', 2, 0.06); at(gl, -1.8, 1.5, 0.08); g.add(gl);
       if (opt.awning) { const aw = this.awning([opt.awning, opt.awning]); aw.scale.x = 0.6; at(aw, -1.8, 3.1, 0.75); g.add(aw); }
     }
+    mergeStatic(g);   // feste Teile zusammenfassen: viel weniger Arbeit für iPhone und iPad
     this.scene.add(g);
     return g;
   }
@@ -412,6 +418,7 @@ export class Street {
       this.cafeHouse = g;
       return;
     }
+    if (shopDisplay(g, shop)) return;
     items.forEach((c, i) => { const s = sphere(0.3, c); at(s, -3.4 + i * 1.0, 1.1, 0.35); g.add(s); });
   }
 
