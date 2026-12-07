@@ -40,7 +40,7 @@ export const DIGITS = DIGIT_SHAPES;
 export const LETTERS = LETTER_SHAPES;
 
 // Striche in gleich lange Schritte zerlegen (für gleichmäßiges Nachfahren)
-function resample(pts, aspect, step = 0.012) {
+export function resample(pts, aspect, step = 0.012) {
   if (pts.length < 2) return pts;
   const out = [pts[0]];
   for (let i = 1; i < pts.length; i++) {

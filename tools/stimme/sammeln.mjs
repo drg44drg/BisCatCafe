@@ -98,6 +98,9 @@ export async function collect() {
         for (const line of g.x.split('\n')) addAll(line);
       }
       addAll('Super gelesen!');
+      // Leseheft: Wörter, Sätze und Silben
+      const { speechList } = await import(pathToFileURL(join(ROOT, 'js/lesedaten.js')));
+      for (const x of speechList()) add(x);
     }
     out[lang] = { speechLang: TEXT[lang].speechLang, phrases: m };
   }

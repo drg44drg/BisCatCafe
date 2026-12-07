@@ -9,6 +9,8 @@ import { sfx, say, sayQueue, chat, chatQ } from './audio.js';
 import { t, wordEl, getLang } from './i18n.js';
 import { ShopRoom } from './markt.js';
 import { openAtelier } from './atelier.js';
+import { openLeseheft } from './leseheft.js';
+import { openRechenheft } from './rechenheft.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function onTap(el, fn) { el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); }); }
@@ -251,6 +253,22 @@ export class Schule extends ShopRoom {
 
   // ---------- Lesen: Wort lesen, passendes Bild antippen ----------
   openRead() {
+    // auf Deutsch gibt es zusätzlich das Leseheft mit Silben, Sätzen, Monster und Blitzwörtern
+    if (getLang() === 'de') {
+      const body = this.panel('read');
+      this.scoreEl.textContent = '';
+      const row = h('div', 'lh-pick');
+      const a = h('button', 'big-btn', '🖼️ '); a.appendChild(wordEl('lh.words', { cls: 'small' }));
+      const b = h('button', 'big-btn play', '📒 '); b.appendChild(wordEl('lh.book', { cls: 'small' }));
+      onTap(a, (e) => { if (e.target.closest('.word')) return; sfx.pop(); this.readWords(); });
+      onTap(b, (e) => { if (e.target.closest('.word')) return; sfx.pop(); openLeseheft(this.app); });
+      row.append(a, b); body.appendChild(row);
+      return;
+    }
+    this.readWords();
+  }
+
+  readWords() {
     const body = this.panel('read');
     const big = this.app.profile.level === 'big';
     const li = LI[getLang()] || 1;
@@ -282,6 +300,18 @@ export class Schule extends ShopRoom {
 
   // ---------- Rechnen: mit Bildern zum Abzählen ----------
   openMath() {
+    // Auswahl: Rechnen mit Bildern (wie bisher) oder Rechenheft mit zehn Aufgabenarten
+    const body = this.panel('math');
+    this.scoreEl.textContent = '';
+    const row = h('div', 'lh-pick');
+    const a = h('button', 'big-btn', '🍎 '); a.appendChild(wordEl('rh.calc', { cls: 'small' }));
+    const b = h('button', 'big-btn play', '📐 '); b.appendChild(wordEl('rh.book', { cls: 'small' }));
+    onTap(a, (e) => { if (e.target.closest('.word')) return; sfx.pop(); this.mathPics(); });
+    onTap(b, (e) => { if (e.target.closest('.word')) return; sfx.pop(); openRechenheft(this.app); });
+    row.append(a, b); body.appendChild(row);
+  }
+
+  mathPics() {
     const body = this.panel('math');
     const big = this.app.profile.level === 'big';
     const round = () => {
