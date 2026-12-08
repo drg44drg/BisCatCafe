@@ -79,6 +79,28 @@ const PAINT = {
     g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1;
     for (let i = 0; i < 26; i++) { const x = rnd() * S; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rr(-6, 6), S / 3, x + rr(-6, 6), S * 2 / 3, x, S); g.stroke(); }
   },
+  grass(g, S, col) {
+    g.fillStyle = css(shade(col, 0)); g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 10; i++) {
+      const cx = rnd() * S, cy = rnd() * S, R = rr(30, 80), c = shade(col, rr(-0.05, 0.04));
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R); gr.addColorStop(0, css(c, 0.8)); gr.addColorStop(1, css(c, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    }
+    // Grashalme als kleine Striche
+    g.lineWidth = 1.6; g.lineCap = 'round';
+    for (let i = 0; i < 700; i++) {
+      const x = rnd() * S, y = rnd() * S, h = rr(3, 7);
+      g.strokeStyle = css(shade(col, rr(-0.14, 0.1)), 0.7);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + rr(-2, 2), y - h); g.stroke();
+    }
+    // ein paar Gänseblümchen
+    for (let i = 0; i < 10; i++) { const x = rnd() * S, y = rnd() * S; g.fillStyle = '#ffffff'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 2.6, y + Math.sin(k * 1.26) * 2.6, 1.8, 0, 7); g.fill(); } g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
+  },
+  gravel(g, S, col) {
+    g.fillStyle = css(shade(col, 0)); g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 900; i++) { g.fillStyle = css(shade(col, rr(-0.12, 0.08))); g.beginPath(); g.ellipse(rnd() * S, rnd() * S, rr(1.5, 3.5), rr(1.2, 2.6), rnd() * 3, 0, 7); g.fill(); }
+    speckle(g, S, 600, '#fff', 0.2);
+  },
   glass(g, S) {
     const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, '#d9f0ff'); gr.addColorStop(0.55, '#8ec7ea'); gr.addColorStop(1, '#5d8fb5');
     g.fillStyle = gr; g.fillRect(0, 0, S, S);
@@ -122,5 +144,12 @@ export function tbox(w, h, d, kind, col, scale = 2, r = 0.08, front = 'xy') {
   const [a, b] = front === 'xz' ? [w, d] : [w, h];
   const m = new THREE.Mesh(rboxGeo(w, h, d, r), texMat(kind, col, a / scale, b / scale));
   m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+// Boden als eine einzige Fläche mit Muster (statt vieler Kacheln: viel weniger Arbeit fürs iPad)
+export function groundPlane(w, d, kind, col, scale = 3) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), texMat(kind, col, w / scale, d / scale));
+  m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
   return m;
 }
