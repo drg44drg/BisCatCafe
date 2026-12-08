@@ -1,7 +1,7 @@
 // Leseheft (nur Deutsch): 16 selbst geschriebene Leseblätter, je Blatt vier Teile wie im
 // Erstlese-Unterricht nach der Silbenmethode: Silbentabelle mit Flugzeug, Wörter und Bild-Sätze,
 // Silbenmonster mit Quatsch-Silben, Blitzwörter. Ohne Verlieren: alles darf beliebig oft.
-import { SHEETS, syllableTable, monsterRows, parseSentence, sentenceSpeech } from './lesedaten.js';
+import { SHEETS, HOUSES, syllableTable, monsterRows, parseSentence, sentenceSpeech } from './lesedaten.js';
 import { sfx, say, sayQueue, chatQ } from './audio.js';
 import { t, wordEl } from './i18n.js';
 import { planDone } from './tagesplan.js';
@@ -17,7 +17,6 @@ export const PARTS = [
   { id: 'mon', icon: '👾', key: 'lh.mon' },
   { id: 'blitz', icon: '👁️', key: 'lh.blitz' },
 ];
-const HOUSES = [[0, 4], [4, 10], [10, 16]];
 
 // ein Wort mit farbigen Silben, antippbar (Vorlesen über den allgemeinen .word-Tipp)
 function wEl(s, cls = '') { const e = wordEl(s, { isKey: false, cls }); e.dataset.say = plain(s); return e; }
@@ -41,25 +40,34 @@ export function openLeseheft(app) {
     head.appendChild(typeof key === 'string' && key.startsWith('lh.') ? wordEl(key, { cls: 'small' }) : h('span', 'lh-big', key));
   };
 
-  // ---------- Übersicht: drei Häuser mit Blättern ----------
+  // ---------- Übersicht: sechs Häuser, darunter die Blätter des gewählten Hauses ----------
+  let house = -1;
   const overview = () => {
     stop();
     header('📒', 'lh.book');
     body.innerHTML = '';
+    // zuerst das erste Haus mit noch nicht fertigen Blättern
+    if (house < 0) { house = HOUSES.findIndex(([a, b]) => { for (let i = a; i < b; i++) if (doneParts(i).length < 4) return true; return false; }); if (house < 0) house = 0; }
+    const tabs = h('div', 'lh-houses');
     HOUSES.forEach(([a, b], hi) => {
-      const row = h('div', 'lh-house');
-      row.appendChild(h('div', 'lh-roof', '🏠 ' + (hi + 1)));
-      for (let i = a; i < b; i++) {
-        const sh = SHEETS[i];
-        const n = doneParts(i).length;
-        const btn = h('button', 'lh-sheet' + (n === 4 ? ' full' : ''));
-        btn.appendChild(h('span', 'lh-letter', sh.title));
-        btn.appendChild(h('span', 'lh-dots', n === 4 ? '✓' : '●'.repeat(n) + '○'.repeat(4 - n)));
-        onTap(btn, () => { sfx.pop(); say(sh.letter); sheet(i); });
-        row.appendChild(btn);
-      }
-      body.appendChild(row);
+      let full = true; for (let i = a; i < b; i++) if (doneParts(i).length < 4) full = false;
+      const tb = h('button', 'lh-htab' + (hi === house ? ' on' : '') + (full ? ' full' : ''), '🏠 ' + (hi + 1) + (full ? ' ✓' : ''));
+      onTap(tb, () => { sfx.pop(); house = hi; overview(); });
+      tabs.appendChild(tb);
     });
+    body.appendChild(tabs);
+    const [a, b] = HOUSES[house];
+    const row = h('div', 'lh-house');
+    for (let i = a; i < b; i++) {
+      const sh = SHEETS[i];
+      const n = doneParts(i).length;
+      const btn = h('button', 'lh-sheet' + (n === 4 ? ' full' : ''));
+      btn.appendChild(h('span', 'lh-letter', sh.title));
+      btn.appendChild(h('span', 'lh-dots', n === 4 ? '✓' : '●'.repeat(n) + '○'.repeat(4 - n)));
+      onTap(btn, () => { sfx.pop(); say(plain(sh.words[0])); sheet(i); });
+      row.appendChild(btn);
+    }
+    body.appendChild(row);
   };
 
   // ---------- ein Blatt: vier Teile ----------
@@ -113,8 +121,8 @@ export function openLeseheft(app) {
       const free = els.map((_, k) => k).filter(k => k !== on && !els[k].classList.contains('seen'));
       on = free[Math.floor(Math.random() * free.length)];
       els.forEach((c, k) => c.classList.toggle('on', k === on));
-      plane.style.left = (els[on].offsetLeft + els[on].offsetWidth / 2) + 'px';
-      plane.style.top = (els[on].offsetTop - 6) + 'px';
+      plane.style.left = (els[on].offsetLeft + els[on].offsetWidth - 4) + 'px';
+      plane.style.top = (els[on].offsetTop + 6) + 'px';
     };
     els.forEach((c, k) => onTap(c, () => {
       say(cells[k].toLowerCase());
