@@ -1151,7 +1151,7 @@ body:has(.pg-bar) .help-btn { display: none; }
 .lh-cell { font-size: 38px; font-weight: 800; background: #fff; border: 3px solid #e8e0cc; border-radius: 16px; padding: 8px 16px; min-width: 96px; color: #444; }
 .lh-cell.on { border-color: var(--pink); background: #fff0f6; }
 .lh-cell.seen { background: #e4f8e0; border-color: #9ad59a; }
-.lh-plane { position: absolute; font-size: 34px; transform: translate(-50%, -60%); transition: left .5s ease, top .5s ease; pointer-events: none; left: -40px; top: 0; }
+.lh-plane { position: absolute; z-index: 2; font-size: 30px; transform: translate(-50%, -50%) rotate(-20deg); transition: left .5s ease, top .5s ease; pointer-events: none; left: -40px; top: 0; }
 .lh-words { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; font-size: 34px; background: #fff7dc; border-radius: 18px; padding: 6px 16px; }
 .lh-sents { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 820px; }
 .lh-sent { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 6px 12px; }
@@ -1270,4 +1270,15 @@ body:has(.pg-bar) .help-btn { display: none; }
   .zh-size.l { width: 52vh; height: 52vh; } .zh-size.m { width: 36vh; height: 36vh; } .zh-size.s { width: 24vh; height: 24vh; }
   .zh-box.b0 { width: 96px; height: 96px; } .zh-box.b1 { width: 84px; height: 84px; } .zh-box.b2 { width: 72px; height: 72px; }
   .zh-box.b3 { width: 62px; height: 62px; } .zh-box.b4 { width: 52px; height: 52px; } .zh-box.b5 { width: 44px; height: 44px; }
+}
+.lh-houses { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.lh-htab { border: 0; border-radius: 14px; padding: 8px 14px; font-size: 20px; font-weight: 900; background: #f3ecdc; color: #8a6a3a; }
+.lh-htab.on { background: #ffcf4a; color: #533; box-shadow: 0 4px 0 #d9a520; }
+.lh-htab.full { color: #2a7d2a; }
+.lh-house { max-width: 760px; }
+.lh-house .lh-sheet { min-width: 90px; padding: 10px 14px; }
+.lh-house .lh-letter { font-size: 38px; }
+@media (max-height: 500px), (max-width: 500px) {
+  .lh-htab { padding: 4px 10px; font-size: 15px; }
+  .lh-house .lh-sheet { min-width: 62px; padding: 4px 8px; } .lh-house .lh-letter { font-size: 24px; }
 }
