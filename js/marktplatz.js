@@ -9,6 +9,8 @@ import { t, wordEl, coinsText } from './i18n.js';
 import { ShopRoom } from './markt.js';
 import { planDone } from './tagesplan.js';
 import { festNow } from './feste.js';
+import { tbox, groundPlane } from './texturen.js';
+import { Antippen } from './antippen.js';
 import { wallet, houseCash, spend } from './haushalt.js';
 
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -74,15 +76,19 @@ export class Marktplatz extends ShopRoom {
   buildRoom() {
     const s = this.scene, R = this.room;
     s.background = new THREE.Color('#bfe6ff');
-    for (let i = 0; i < R.x1 - R.x0; i++) for (let j = 0; j < R.z1 - R.z0; j++) {
-      const tile = rbox(1, 0.2, 1, (i + j) % 2 ? '#d8cfc2' : '#cfc5b6', 0.02);
-      at(tile, R.x0 + 0.5 + i, -0.1, R.z0 + 0.5 + j); tile.userData.floor = true; s.add(tile);
-    }
+    // Kopfsteinpflaster als eine Fläche (vorher über 300 Kacheln)
+    const floor = groundPlane(R.x1 - R.x0, R.z1 - R.z0, 'cobble', '#d8cfc2', 2.5);
+    at(floor, (R.x0 + R.x1) / 2, 0, (R.z0 + R.z1) / 2); floor.userData.floor = true; s.add(floor);
     // Häuser hinten und rechts
     [['#f4ead2', -15], ['#e8e2f2', -7], ['#f8e1ec', 1], ['#dfe9d6', 9], ['#f6e7a8', 17]].forEach(([c, x]) => {
-      const hs = rbox(7.6, 10, 2, c, 0.1); at(hs, x, 5, -10); s.add(hs);
-      const roof = rbox(7.4, 1.6, 2.2, '#b8503c', 0.1); at(roof, x, 10.6, -10.2); s.add(roof);
-      for (const wx of [-2.2, 0, 2.2]) for (const wy of [2.5, 5, 7.5]) { const w = rbox(1, 1.4, 0.1, '#9fd3f0', 0.05); at(w, x + wx, wy, -8.95); s.add(w); }
+      const hs = tbox(7.6, 10, 2, 'plaster', c, 4, 0.1); at(hs, x, 5, -10); s.add(hs);
+      s.add(at(tbox(7.6, 1.6, 2.05, 'blocks', '#e6ddd0', 3, 0.08), x, 0.8, -10));
+      const roof = tbox(7.4, 1.6, 2.2, 'tiles', '#b8503c', 1.6, 0.1); at(roof, x, 10.6, -10.2); s.add(roof);
+      for (const wx of [-2.2, 0, 2.2]) for (const wy of [2.5, 5, 7.5]) {
+        s.add(at(rbox(1.25, 1.65, 0.1, '#ffffff', 0.05), x + wx, wy, -8.97));
+        const w = tbox(1, 1.4, 0.1, 'glass', '#9fd3f0', 1.2, 0.05); at(w, x + wx, wy, -8.92); s.add(w);
+        s.add(at(rbox(1.4, 0.12, 0.3, '#ffffff', 0.03), x + wx, wy - 0.8, -8.85));
+      }
     });
     // Tor links vorne (wie die Ladentür): zwei Pfosten mit Bogen
     this.doorPivot = at(new THREE.Group(), R.x0 + 0.15, 0, this.doorZ + 0.8); s.add(this.doorPivot);
@@ -90,6 +96,10 @@ export class Marktplatz extends ShopRoom {
     for (const dz of [-0.9, 0.9]) { const p = rbox(0.3, 3.2, 0.3, '#8a5a3a', 0.05); at(p, R.x0 + 0.1, 1.6, this.doorZ + dz); p.userData.exit = true; s.add(p); }
     const arch = rbox(0.3, 0.3, 2.1, '#8a5a3a', 0.05); at(arch, R.x0 + 0.1, 3.2, this.doorZ); arch.userData.exit = true; s.add(arch);
     const path = rbox(1.6, 0.06, 1.8, '#e6ddd0', 0.03); at(path, R.x0 + 1, 0.03, this.doorZ); path.userData.exit = true; s.add(path);
+    // Tauben picken auf dem Platz, Kübelbüsche mit Vögeln (js/antippen.js)
+    this.pokes = new Antippen(s);
+    this.pokes.addPigeons([[-3.4, 6.0], [-2.6, 6.4], [-7.6, 6.2], [3.5, 6.3]]);
+    for (const [bx, bz] of [[11, 6.2], [-11, -5.5], [11, -0.5]]) { this.pokes.addBush(bx, bz, { scale: 0.8 }); this.grid.blockCircle(bx, bz, 0.6); }
     // Maibaum (weiß-blau) und Brunnen
     s.add(at(cyl(0.16, 0.2, 11, '#ffffff', 12), -8, 5.5, 1.4));
     for (let i = 0; i < 12; i++) s.add(at(cyl(0.21, 0.21, 0.35, '#3c8ce8', 12), -8, 1.0 + i * 0.8, 1.4));

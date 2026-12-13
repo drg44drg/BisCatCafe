@@ -141,6 +141,7 @@ export class ShopRoom {
 
   updateRoom(dt, time, target, near = 0.9) {
     this.party.update(dt, time);
+    this.pokes?.update(dt, time, this.party.leader.position.x);   // Vögel, Schmetterlinge, Tauben (js/antippen.js)
     this.doorPivot.rotation.y += ((this.doorOpen ? -1.3 : 0) - this.doorPivot.rotation.y) * clamp(dt * 6, 0, 1);
     const L = this.party.leader;
     let show = !!target && !L.moving && !this.app.ui.isOpen();

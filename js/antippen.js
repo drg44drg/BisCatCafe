@@ -6,6 +6,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { sphere, cyl, at, mat, rand, pick, clamp } from './toy.js';
 import { sbox, stbox } from './fassade.js';
 import { sfx } from './audio.js';
+import { makePigeon } from './leben.js';
 
 const BIRDS = [['#3c8ce8', '#ffd23f'], ['#e8463c', '#ffffff'], ['#ffd23f', '#ff8f3c'], ['#7a5636', '#e8a070'], ['#45b860', '#ffd23f']];
 const WINGS = ['#ff8fb8', '#ffd23f', '#8fd0ff', '#c86dd7', '#ff8f3c', '#ffffff'];
@@ -53,23 +54,41 @@ export class Antippen {
   }
 
   // Busch im Kübel; xs = Stellen am vorderen Gehweg
-  addBushes(xs, z) {
-    for (const x of xs) {
-      const g = new THREE.Group(); at(g, x, 0, z); g.scale.setScalar(0.72); this.scene.add(g);
-      g.add(at(stbox(1.1, 0.7, 1.1, 'wood', '#a0603a', 1), 0, 0.42, 0));
-      g.add(at(sbox(1.2, 0.1, 1.2, '#7a4a2c'), 0, 0.8, 0));
-      const top = new THREE.Group(); at(top, 0, 0.8, 0); g.add(top);
+  addBushes(xs, z) { for (const x of xs) this.addBush(x, z); }
+
+  // pot: Kübel (Straße, Markt) oder Busch direkt auf der Wiese (Park, Bauernhof)
+  addBush(x, z, { scale = 0.72, pot = true } = {}) {
+    {
+      const g = new THREE.Group(); at(g, x, 0, z); g.scale.setScalar(scale); this.scene.add(g);
+      const base = pot ? 0.8 : -0.1;
+      if (pot) {
+        g.add(at(stbox(1.1, 0.7, 1.1, 'wood', '#a0603a', 1), 0, 0.42, 0));
+        g.add(at(sbox(1.2, 0.1, 1.2, '#7a4a2c'), 0, 0.8, 0));
+      }
+      const top = new THREE.Group(); at(top, 0, base, 0); g.add(top);
       for (const [dx, dy, dz, r] of [[0, 0.55, 0, 0.62], [-0.35, 0.35, 0.15, 0.42], [0.38, 0.38, -0.1, 0.45], [0.05, 0.95, 0.05, 0.4], [0.1, 0.4, 0.4, 0.38]]) {
         top.add(at(sphere(r, dx < 0 ? '#4f9d3a' : '#5aa845', 10, 8), dx, dy, dz));
       }
       // ein paar Blüten oder Beeren
       const bloom = pick(['#ff5d8f', '#ffffff', '#ffd23f', '#e8463c']);
       for (let i = 0; i < 6; i++) { const a = i * 1.05; top.add(at(sphere(0.07, bloom, 5, 4), Math.cos(a) * 0.55, 0.45 + (i % 3) * 0.2, Math.sin(a) * 0.45 + 0.1)); }
-      const bush = { g, top, x, z, shake: 0, birdReady: true };
+      const bush = { g, top, x, z, scale, shake: 0, birdReady: true };
       g.userData.poke = () => this.pokeBush(bush);
       this.bushes.push(bush);
       // Schmetterlinge an ungefähr jedem zweiten Busch
       if (Math.random() < 0.5) this.addButterfly(bush);
+      return bush;
+    }
+  }
+
+  // Tauben, die auf dem Boden picken; antippen = gurren und wegfliegen, später wieder landen
+  addPigeons(spots) {
+    this.pigeons ||= [];
+    for (const [x, z] of spots) {
+      const p = makePigeon(); at(p, x, 0, z); p.rotation.y = rand(0, 6); this.scene.add(p);
+      const u = p.userData; Object.assign(u, { base: x, z0: z, fly: 0, phase: rand(0, 10), turn: p.rotation.y });
+      u.poke = () => { if (u.fly) return; sfx.coo(); setTimeout(() => sfx.flap(), 250); u.fly = 0.001; };
+      this.pigeons.push(p);
     }
   }
 
@@ -91,7 +110,7 @@ export class Antippen {
       sfx.chirp();
       const b = makeBird(); this.scene.add(b);
       const dir = Math.random() < 0.5 ? -1 : 1;
-      at(b, bush.x, 1.2, bush.z);
+      at(b, bush.x, 1.2 * bush.scale / 0.72, bush.z);
       b.rotation.y = dir * Math.PI / 2;
       this.birds.push({ b, t: 0, x0: bush.x, z0: bush.z, dir });
     }, 250);
@@ -104,6 +123,22 @@ export class Antippen {
         bush.top.rotation.z = Math.sin(bush.shake * 30) * 0.12 * bush.shake;
         bush.top.rotation.x = Math.cos(bush.shake * 26) * 0.08 * bush.shake;
       }
+    }
+    for (const p of this.pigeons || []) {
+      const u = p.userData;
+      if (u.fly) {
+        u.fly += dt;
+        const t = u.fly, up = t < 3 ? t : t < 9 ? 3 : Math.max(0, 12 - t);
+        p.position.y = up * up * 1.2; p.position.z = u.z0 - up * 1.5;
+        const flap = up > 0.05 ? Math.sin(time * 28) * 0.9 : -1.3;
+        u.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * flap; });
+        if (t >= 12) { u.fly = 0; p.position.y = 0; p.position.z = u.z0; u.wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * -1.3; }); }
+        continue;
+      }
+      const ph = time * 0.8 + u.phase;
+      u.head.rotation.x = Math.max(0, Math.sin(ph * 3)) > 0.6 ? 1.0 : 0;   // picken
+      p.position.x = u.base + Math.sin(ph * 0.2) * 0.6;
+      p.rotation.y = u.turn + (Math.cos(ph * 0.2) > 0 ? 0.6 : -0.6) + Math.PI / 2;
     }
     // Vögel fliegen in einem Bogen davon
     this.birds = this.birds.filter(o => {

@@ -89,7 +89,7 @@ function makePinwheel(r) {
 }
 
 // Taube auf dem Dachsims
-function makePigeon() {
+export function makePigeon() {
   const g = new THREE.Group();
   const body = sphere(0.14, '#9aa0ae', 8, 6); body.scale.set(0.9, 0.85, 1.3); g.add(at(body, 0, 0.14, 0));
   const neck = sphere(0.08, '#6f8f8a', 6, 4); g.add(at(neck, 0, 0.25, 0.1));
